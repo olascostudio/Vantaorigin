@@ -42,10 +42,12 @@ export const GROUPS = [
   {
     name: "Walkthroughs",
     items: [
+      { name: "All four", to: "/flows" },
       { name: "Creator flow", to: "/flows/creator" },
       { name: "Reader flow", to: "/flows/buyer" },
       { name: "Printer flow", to: "/flows/printer" },
       { name: "Admin flow", to: "/flows/admin" },
+      { name: "The Monday report", to: "/flows/weekly-report" },
     ],
   },
 ];
@@ -228,6 +230,43 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
               <svg
                 viewBox="0 0 24 24"
                 className="ml-auto hidden size-5 shrink-0 text-[#6a28a8] sm:block"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+
+            {/* And the prototypes beside it. A different thing to the
+                door above: that one opens the half-built product, this
+                one opens the drawings of all of it, and the drawings are
+                what you send to somebody who has no account. */}
+            <Link
+              to="/flows"
+              className="mt-4 flex items-center gap-4 rounded-2xl border border-[#e6e8ec] bg-white px-5 py-5 transition-colors hover:border-[#908a7e]"
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1b2233] font-ui text-sm font-bold text-white"
+              >
+                22
+              </span>
+              <span className="min-w-0">
+                <span className={`block font-ui text-base font-bold ${INK}`}>
+                  The walkthroughs
+                </span>
+                <span className={`mt-0.5 block font-ui text-sm ${MUTED}`}>
+                  Clickable prototypes of all four journeys, plus the Monday report. Public, no
+                  sign in, made to be sent as a link.
+                </span>
+              </span>
+              <svg
+                viewBox="0 0 24 24"
+                className="ml-auto hidden size-5 shrink-0 text-[#39435a] sm:block"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"

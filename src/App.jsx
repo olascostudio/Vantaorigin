@@ -75,7 +75,11 @@ function StudioHome() {
 // has no footer on any Studio screen.
 function SiteFooter() {
   const { pathname } = useLocation();
-  const working = pathname.startsWith("/studio") || pathname.startsWith("/print") || pathname.startsWith("/flows");
+  const working =
+    pathname.startsWith("/studio") ||
+    pathname.startsWith("/print") ||
+    pathname.startsWith("/flows") ||
+    pathname.startsWith("/admin");
   return working ? null : <Footer />;
 }
 
