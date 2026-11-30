@@ -34,9 +34,12 @@ function SheetHead({ onBack, title }) {
         </span>
       ) : null}
       {title ? (
-        <span className="min-w-0 flex-[999_1_auto] font-ui text-sm font-semibold text-studio-ink">
+        // A heading rather than a styled span: these sheets are whole
+        // screens, and a screen with no h1 anywhere gives a screen reader
+        // nothing to land on.
+        <h1 className="min-w-0 flex-[999_1_auto] font-ui text-sm font-semibold text-studio-ink">
           {title}
-        </span>
+        </h1>
       ) : (
         <span className="inline-flex min-w-0 flex-[999_1_auto] items-center gap-1.5 font-ui text-xs font-semibold text-studio-muted">
           <Shield />
@@ -132,7 +135,7 @@ export function OnTheirSite() {
           <div className="flex gap-3.5">
             <Cover w="62px" h="86px" />
             <div className="min-w-0">
-              <h3 className="font-ui text-[17px] font-semibold text-studio-ink">Urokojin, Vol. 1</h3>
+              <h1 className="font-ui text-[17px] font-semibold text-studio-ink">Urokojin, Vol. 1</h1>
               <p className="mt-1 font-ui text-[13px] text-studio-muted">by Ola Oriola</p>
               <p className="mt-2 font-ui text-xs text-studio-muted">Full colour comic · 32 pages</p>
             </div>
