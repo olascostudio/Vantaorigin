@@ -33,6 +33,7 @@ import StudioDashboard from "./pages/StudioDashboard";
 import StudioAddBook from "./pages/StudioAddBook";
 import StudioEmbed from "./pages/StudioEmbed";
 import Flow, { FlowIndex } from "./pages/Flows";
+import WeeklyReport from "./flows/WeeklyReport.jsx";
 import StudioOrders from "./pages/StudioOrders";
 import StudioInvite from "./pages/StudioInvite";
 import RequireStudio from "./components/RequireStudio.jsx";
@@ -130,6 +131,8 @@ export default function App() {
             people who have no account and will not make one to look at a
             mock-up. Nothing behind them, so nothing to protect. */}
         <Route path="/flows" element={<FlowIndex />} />
+        {/* Before /flows/:slug, or "weekly-report" is read as a flow. */}
+        <Route path="/flows/weekly-report" element={<WeeklyReport />} />
         <Route path="/flows/:slug" element={<Flow />} />
         <Route path="/flows/:slug/:step" element={<Flow />} />
 

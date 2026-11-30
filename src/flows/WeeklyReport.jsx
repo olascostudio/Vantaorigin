@@ -1,0 +1,350 @@
+// The Monday report, as it would land in an inbox.
+//
+// design-drift: allow
+//
+// Written in tables and inline styles rather than Tailwind, on purpose.
+// This is a picture of an email, and an email is not the web: Outlook runs
+// on Word's rendering engine, so a class is worth nothing and every cell
+// needs its own background. Keeping the preview in the shape the real
+// template will take means approving this approves something portable,
+// rather than something that has to be rebuilt to be sent.
+//
+// The colours are api/src/emails/layout.js's own, which were measured
+// against white rather than picked: ink 15.9:1, body 9.9:1, muted 4.7:1,
+// and the two pinks, one for links in running text and one for button
+// fills behind white bold text.
+import { usePrivatePage } from "../data/pageMeta";
+
+const INK = "#1b2233";
+const BODY = "#39435a";
+const MUTED = "#6b7585";
+const PINK = "#df1871";
+const BRAND_PINK = "#EB1C8D";
+const RULE = "#e4e7ec";
+const PAGE = "#f4f5f7";
+const PANEL = "#ffffff";
+
+// What a week on VantaOrigin actually consists of. Every figure here is
+// something the database already counts: subscribers from
+// creator_subscriptions, likes from character_likes, and the two content
+// tables. Nothing counts a page view, so no view appears below.
+const WEEK = {
+  range: "23 Nov to 29 Nov 2026",
+  name: "Ola",
+  handle: "Vtgshadowscribe",
+  gained: 12,
+  total: 148,
+  likes: 34,
+  characters: 2,
+  highlights: 3,
+  lost: 1,
+  topCharacter: "Urokojin",
+  topLikes: 19,
+};
+
+const Cell = ({ label, value }) => (
+  <td
+    width="33.33%"
+    style={{
+      padding: "16px 8px",
+      textAlign: "center",
+      backgroundColor: PANEL,
+      borderRight: `1px solid ${RULE}`,
+    }}
+  >
+    <div
+      style={{
+        fontSize: "11px",
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        textTransform: "uppercase",
+        color: MUTED,
+      }}
+    >
+      {label}
+    </div>
+    <div style={{ marginTop: "7px", fontSize: "26px", fontWeight: 600, color: INK }}>{value}</div>
+  </td>
+);
+
+export default function WeeklyReport() {
+  usePrivatePage();
+
+  return (
+    <div style={{ minHeight: "100%", backgroundColor: PAGE, padding: "28px 16px 56px" }}>
+      <table
+        role="presentation"
+        width="100%"
+        cellPadding="0"
+        cellSpacing="0"
+        style={{ maxWidth: "600px", margin: "0 auto", borderCollapse: "collapse" }}
+      >
+        <tbody>
+          {/* The lockup. A verification email and a weekly report are not
+              the same letter, so this is the plain one rather than a
+              masthead. */}
+          <tr>
+            <td style={{ padding: "0 0 18px", backgroundColor: PAGE }}>
+              <span
+                style={{
+                  fontFamily: "'Bricolage Grotesque', Inter, sans-serif",
+                  fontSize: "19px",
+                  fontWeight: 700,
+                  letterSpacing: "-0.01em",
+                  color: INK,
+                }}
+              >
+                VantaOrigin
+              </span>
+            </td>
+          </tr>
+
+          <tr>
+            <td
+              style={{
+                padding: "28px 28px 32px",
+                backgroundColor: PANEL,
+                borderRadius: "12px",
+                border: `1px solid ${RULE}`,
+              }}
+            >
+              <p style={{ margin: 0, fontSize: "13px", color: MUTED }}>
+                Weekly report &middot; {WEEK.range}
+              </p>
+
+              <h1
+                style={{
+                  margin: "10px 0 0",
+                  fontFamily: "'Bricolage Grotesque', Inter, sans-serif",
+                  fontSize: "30px",
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  letterSpacing: "-0.02em",
+                  color: INK,
+                }}
+              >
+                Your week on VantaOrigin
+              </h1>
+
+              <p style={{ margin: "14px 0 0", fontSize: "15px", lineHeight: 1.6, color: BODY }}>
+                Hi {WEEK.name}, this is your first weekly report. Every Monday you will get a short
+                summary of how your page did the week before. Here is week one.
+              </p>
+
+              {/* The headline figure. On a character platform the thing
+                  that matters is somebody choosing to follow the work, so
+                  that is the number at the top rather than a count of
+                  anything we happen to store. */}
+              <p
+                style={{
+                  margin: "26px 0 0",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: MUTED,
+                }}
+              >
+                You gained
+              </p>
+              <p
+                style={{
+                  margin: "6px 0 0",
+                  fontSize: "44px",
+                  fontWeight: 700,
+                  lineHeight: 1.05,
+                  letterSpacing: "-0.02em",
+                  color: INK,
+                }}
+              >
+                {WEEK.gained} subscribers
+              </p>
+              <p style={{ margin: "6px 0 0", fontSize: "14px", color: MUTED }}>
+                {WEEK.total} in total. {WEEK.lost} person left.
+              </p>
+
+              <table
+                role="presentation"
+                width="100%"
+                cellPadding="0"
+                cellSpacing="0"
+                style={{
+                  margin: "24px 0 0",
+                  borderCollapse: "collapse",
+                  border: `1px solid ${RULE}`,
+                  borderRadius: "10px",
+                }}
+              >
+                <tbody>
+                  <tr>
+                    <Cell label="Likes" value={WEEK.likes} />
+                    <Cell label="New characters" value={WEEK.characters} />
+                    <Cell label="Highlights" value={WEEK.highlights} />
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* The one suggestion. Derived from the week's own numbers
+                  rather than a tip of the week, because advice that
+                  ignores what actually happened is noise. */}
+              <table
+                role="presentation"
+                width="100%"
+                cellPadding="0"
+                cellSpacing="0"
+                style={{ margin: "20px 0 0", borderCollapse: "collapse" }}
+              >
+                <tbody>
+                  <tr>
+                    <td
+                      style={{
+                        padding: "16px 18px",
+                        backgroundColor: PAGE,
+                        borderLeft: `3px solid ${BRAND_PINK}`,
+                        borderRadius: "0 8px 8px 0",
+                      }}
+                    >
+                      <p style={{ margin: 0, fontSize: "15px", fontWeight: 600, color: INK }}>
+                        One thing to try this week
+                      </p>
+                      <p
+                        style={{
+                          margin: "7px 0 0",
+                          fontSize: "14px",
+                          lineHeight: 1.6,
+                          color: BODY,
+                        }}
+                      >
+                        {WEEK.topCharacter} got {WEEK.topLikes} of your {WEEK.likes} likes, more
+                        than everything else put together. A highlight about how you made them
+                        tends to bring the rest of your page along with it.
+                      </p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table
+                role="presentation"
+                width="100%"
+                cellPadding="0"
+                cellSpacing="0"
+                style={{ margin: "20px 0 0", borderCollapse: "collapse" }}
+              >
+                <tbody>
+                  <tr>
+                    <td
+                      style={{
+                        padding: "14px 18px",
+                        backgroundColor: PAGE,
+                        borderRadius: "8px",
+                      }}
+                    >
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          letterSpacing: "0.08em",
+                          textTransform: "uppercase",
+                          color: MUTED,
+                        }}
+                      >
+                        Your busiest character
+                      </p>
+                      <table
+                        role="presentation"
+                        width="100%"
+                        cellPadding="0"
+                        cellSpacing="0"
+                        style={{ margin: "8px 0 0", borderCollapse: "collapse" }}
+                      >
+                        <tbody>
+                          <tr>
+                            <td style={{ fontSize: "15px", fontWeight: 500, color: INK }}>
+                              {WEEK.topCharacter}
+                            </td>
+                            <td
+                              align="right"
+                              style={{ fontSize: "15px", fontWeight: 600, color: INK }}
+                            >
+                              {WEEK.topLikes} likes
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table
+                role="presentation"
+                cellPadding="0"
+                cellSpacing="0"
+                style={{ margin: "26px 0 0", borderCollapse: "collapse" }}
+              >
+                <tbody>
+                  <tr>
+                    <td
+                      style={{
+                        backgroundColor: BRAND_PINK,
+                        borderRadius: "8px",
+                      }}
+                    >
+                      <a
+                        href="/hub"
+                        style={{
+                          display: "inline-block",
+                          padding: "14px 26px",
+                          fontSize: "15px",
+                          fontWeight: 700,
+                          color: "#ffffff",
+                          textDecoration: "none",
+                        }}
+                      >
+                        See your full dashboard
+                      </a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <p style={{ margin: "22px 0 0", fontSize: "14px", color: MUTED }}>
+                Your page:{" "}
+                <a href={`/@${WEEK.handle}`} style={{ color: PINK, fontWeight: 500 }}>
+                  vantaorigin.com/@{WEEK.handle}
+                </a>
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style={{ padding: "20px 4px 0", backgroundColor: PAGE }}>
+              <p style={{ margin: 0, fontSize: "12px", lineHeight: 1.6, color: MUTED }}>
+                You are getting this because you have a creator page on VantaOrigin. It comes once
+                a week, on Monday, and never more often than that.
+              </p>
+              <p style={{ margin: "8px 0 0", fontSize: "12px", color: MUTED }}>
+                <a href="/hub/settings" style={{ color: MUTED }}>
+                  Turn off weekly reports
+                </a>{" "}
+                &middot;{" "}
+                <a href="/terms" style={{ color: MUTED }}>
+                  Terms
+                </a>{" "}
+                &middot;{" "}
+                <a href="/privacy" style={{ color: MUTED }}>
+                  Privacy
+                </a>
+              </p>
+              <p style={{ margin: "8px 0 0", fontSize: "12px", color: MUTED }}>
+                &copy; 2026 VantaOrigin
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}

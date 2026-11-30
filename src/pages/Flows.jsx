@@ -69,6 +69,34 @@ export function FlowIndex() {
           })}
         </ul>
 
+        {/* Not a journey, so not in the list above: one email, once a
+            week. It sits here because this is where the things to look at
+            live. */}
+        <h2 className="mt-12 font-ui text-lg font-bold text-white">Also to look at</h2>
+        <ul className="mt-3 flex flex-col gap-3">
+          <li>
+            <Link
+              to="/flows/weekly-report"
+              className="flex gap-4 rounded-2xl border border-white/10 bg-night-card p-5 transition-colors hover:border-white/25 sm:p-6"
+            >
+              <span
+                aria-hidden="true"
+                className="mt-1.5 block size-2.5 shrink-0 rounded-full bg-[#eb1c8d]"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-ui text-lg font-bold text-white">The Monday report</span>
+                  <span className="font-ui text-sm text-neutral-500">1 email</span>
+                </span>
+                <span className="mt-1 block font-ui text-sm leading-relaxed text-neutral-400">
+                  What a creator gets every Monday about their own page. VantaOrigin only, nothing
+                  about printing.
+                </span>
+              </span>
+            </Link>
+          </li>
+        </ul>
+
         <p className="mt-10 font-ui text-sm text-neutral-500">
           Nothing on these pages is real. No account is made, no money moves, and nothing typed
           into them is kept.
