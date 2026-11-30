@@ -30,6 +30,8 @@ import StudioBooks from "./pages/StudioBooks";
 import StudioBook from "./pages/StudioBook";
 import StudioPricing from "./pages/StudioPricing";
 import StudioDashboard from "./pages/StudioDashboard";
+import StudioAddBook from "./pages/StudioAddBook";
+import StudioEmbed from "./pages/StudioEmbed";
 import StudioOrders from "./pages/StudioOrders";
 import StudioInvite from "./pages/StudioInvite";
 import RequireStudio from "./components/RequireStudio.jsx";
@@ -124,6 +126,9 @@ export default function App() {
         <Route path="/studio" element={<RequireAdmin><Studio /></RequireAdmin>} />
         <Route path="/studio/books" element={<RequireAuth><RequireStudio><StudioBooks /></RequireStudio></RequireAuth>} />
         <Route path="/studio/dashboard" element={<RequireAuth><RequireStudio><StudioDashboard /></RequireStudio></RequireAuth>} />
+        {/* Before /studio/books/:publicId, or "new" is read as a book id. */}
+        <Route path="/studio/books/new" element={<RequireAuth><RequireStudio><StudioAddBook /></RequireStudio></RequireAuth>} />
+        <Route path="/studio/embed" element={<RequireAuth><RequireStudio><StudioEmbed /></RequireStudio></RequireAuth>} />
         <Route path="/studio/orders" element={<RequireAuth><RequireStudio><StudioOrders /></RequireStudio></RequireAuth>} />
         <Route path="/studio/pricing" element={<RequireAuth><RequireStudio><StudioPricing /></RequireStudio></RequireAuth>} />
         <Route

@@ -39,6 +39,7 @@ export default {
         ui: ["Inter", "sans-serif"],
         pill: ["'Instrument Sans'", "Inter", "sans-serif"],
         studio: ["'Bricolage Grotesque'", "Inter", "sans-serif"], // Studio display
+        code: ["'JetBrains Mono'", "ui-monospace", "monospace"], // embed snippets
       },
       keyframes: {
         marquee: {

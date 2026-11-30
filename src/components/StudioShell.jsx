@@ -25,14 +25,14 @@ const GROUPS = [
     name: "Books",
     items: [
       { to: "/studio/books", label: "Your books", icon: "book" },
-      { to: "/studio/books/new", label: "Add a book", icon: "plus", soon: true },
+      { to: "/studio/books/new", label: "Add a book", icon: "plus" },
     ],
   },
   {
     name: "Selling",
     items: [
       { to: "/studio/pricing", label: "Regional pricing", icon: "coin" },
-      { to: "/studio/embed", label: "Embed code", icon: "code", soon: true },
+      { to: "/studio/embed", label: "Embed code", icon: "code" },
     ],
   },
   {
