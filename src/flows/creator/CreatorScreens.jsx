@@ -105,6 +105,7 @@ export function Dashboard({ next, goTo, demo }) {
 
   return (
     <StudioFrame
+      goTo={goTo}
       here="Dashboard"
       title="Dashboard"
       lead="Your books, your orders, and what you are owed."
@@ -278,6 +279,7 @@ export function Books({ goTo, demo }) {
 
   return (
     <StudioFrame
+      goTo={goTo}
       here="Your books"
       title="Your books"
       lead="Everything you have listed, and where each one stands."
@@ -361,7 +363,7 @@ export function AddBook({ next, goTo }) {
   ];
 
   return (
-    <StudioFrame here="Add a book" title="Add a book" lead="Four things, then it can be priced.">
+    <StudioFrame goTo={goTo} here="Add a book" title="Add a book" lead="Four things, then it can be priced.">
       <div className="mt-[26px] flex flex-wrap items-start gap-5">
         <form
           className="flex min-w-0 flex-[999_1_460px] flex-col gap-[18px]"
@@ -507,7 +509,7 @@ export function AddBook({ next, goTo }) {
 
 // 4. The screen the whole model turns on, now the right way round: the
 // creator types what they keep and the reader's price is the answer.
-export function Pricing({ next, demo, set }) {
+export function Pricing({ next, goTo, demo, set }) {
   const [typed, setTyped] = useState(() => ({
     NG: String(demo.keep ?? PLACES[0].keep),
     GB: String(demo.keepGB ?? PLACES[1].keep),
@@ -520,6 +522,7 @@ export function Pricing({ next, demo, set }) {
 
   return (
     <StudioFrame
+      goTo={goTo}
       here="Regional pricing"
       title="Regional pricing"
       lead="Urokojin, Vol. 1 · 6.625 × 10.25in full colour comic, 32 pages"
@@ -632,7 +635,7 @@ export function Pricing({ next, demo, set }) {
 }
 
 // 5.
-export function Embed({ next, demo, set }) {
+export function Embed({ next, goTo, demo, set }) {
   const [copied, setCopied] = useState(false);
   const ng = PLACES[0];
   const keep = demo.keep ?? ng.keep;
@@ -644,6 +647,7 @@ export function Embed({ next, demo, set }) {
 
   return (
     <StudioFrame
+      goTo={goTo}
       here="Embed code"
       title="Embed code"
       lead="One line on your own site. The reader never leaves it."
@@ -777,7 +781,7 @@ export function Embed({ next, demo, set }) {
 }
 
 // 6.
-export function Orders({ demo }) {
+export function Orders({ goTo, demo }) {
   const [filter, setFilter] = useState("All");
 
   const rows = [
@@ -804,6 +808,7 @@ export function Orders({ demo }) {
 
   return (
     <StudioFrame
+      goTo={goTo}
       here="Orders"
       title="Orders"
       lead="Every copy sold, where it is, and what it earns you."

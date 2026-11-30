@@ -27,8 +27,21 @@ const NAV = [
   { group: "Money", items: ["Orders"] },
 ];
 
-// A creator's rail. Static: this is a picture of navigation, not navigation.
-export function Rail({ here }) {
+// Which walkthrough screen each rail item is a picture of. An item with
+// no screen behind it is dimmed rather than left looking pressable,
+// because a nav item that does nothing reads as broken.
+const RAIL_SCREEN = {
+  Dashboard: "Their dashboard",
+  "Your books": "Their books",
+  "Add a book": "Adding a book",
+  "Regional pricing": "Pricing it per country",
+  "Embed code": "Putting it on their own site",
+  Orders: "Their orders",
+};
+
+// A creator's rail, and it navigates: every item here is a screen in this
+// same walkthrough, so clicking one should take you to it.
+export function Rail({ here, goTo }) {
   return (
     <aside className="box-border hidden w-[272px] shrink-0 border-r border-studio-line bg-studio-card px-3.5 pb-7 pt-[22px] lg:block">
       <span className="flex items-center gap-2.5 px-2.5 pb-1">
@@ -47,18 +60,27 @@ export function Rail({ here }) {
             {block.group}
           </p>
           <div className="flex flex-col gap-0.5">
-            {block.items.map((name) => (
-              <span
-                key={name}
-                className={`flex min-h-[44px] items-center rounded-[10px] px-3 font-ui text-sm font-medium ${
-                  name === here
-                    ? "bg-studio-brand-soft text-studio-brand"
-                    : "text-studio-body"
-                }`}
-              >
-                {name}
-              </span>
-            ))}
+            {block.items.map((name) => {
+              const to = RAIL_SCREEN[name];
+              const style = `flex min-h-[44px] w-full items-center rounded-[10px] px-3 text-left font-ui text-sm font-medium ${
+                name === here ? "bg-studio-brand-soft text-studio-brand" : "text-studio-body"
+              }`;
+              return to && goTo ? (
+                <button
+                  key={name}
+                  type="button"
+                  aria-current={name === here ? "page" : undefined}
+                  onClick={() => goTo(to)}
+                  className={`${style} transition-colors hover:bg-studio-paper hover:text-studio-ink`}
+                >
+                  {name}
+                </button>
+              ) : (
+                <span key={name} className={style}>
+                  {name}
+                </span>
+              );
+            })}
           </div>
         </div>
       ))}
@@ -66,10 +88,10 @@ export function Rail({ here }) {
   );
 }
 
-export function StudioFrame({ here, title, lead, action, children }) {
+export function StudioFrame({ here, title, lead, action, goTo, children }) {
   return (
     <div className="flex min-h-[720px] flex-wrap items-stretch bg-studio-paper font-ui text-studio-body">
-      <Rail here={here} />
+      <Rail here={here} goTo={goTo} />
       <main className="box-border min-w-0 flex-[999_1_560px] px-5 pb-12 pt-[34px] sm:px-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
