@@ -32,6 +32,7 @@ import StudioPricing from "./pages/StudioPricing";
 import StudioDashboard from "./pages/StudioDashboard";
 import StudioAddBook from "./pages/StudioAddBook";
 import StudioEmbed from "./pages/StudioEmbed";
+import Flow, { FlowIndex } from "./pages/Flows";
 import StudioOrders from "./pages/StudioOrders";
 import StudioInvite from "./pages/StudioInvite";
 import RequireStudio from "./components/RequireStudio.jsx";
@@ -73,7 +74,7 @@ function StudioHome() {
 // has no footer on any Studio screen.
 function SiteFooter() {
   const { pathname } = useLocation();
-  const working = pathname.startsWith("/studio") || pathname.startsWith("/print");
+  const working = pathname.startsWith("/studio") || pathname.startsWith("/print") || pathname.startsWith("/flows");
   return working ? null : <Footer />;
 }
 
@@ -125,6 +126,13 @@ export default function App() {
         <Route path="/studio/invite/:token" element={<StudioInvite />} />
         <Route path="/studio" element={<RequireAdmin><Studio /></RequireAdmin>} />
         <Route path="/studio/books" element={<RequireAuth><RequireStudio><StudioBooks /></RequireStudio></RequireAuth>} />
+        {/* The prototypes. Public on purpose: they are for sending to
+            people who have no account and will not make one to look at a
+            mock-up. Nothing behind them, so nothing to protect. */}
+        <Route path="/flows" element={<FlowIndex />} />
+        <Route path="/flows/:slug" element={<Flow />} />
+        <Route path="/flows/:slug/:step" element={<Flow />} />
+
         <Route path="/studio/dashboard" element={<RequireAuth><RequireStudio><StudioDashboard /></RequireStudio></RequireAuth>} />
         {/* Before /studio/books/:publicId, or "new" is read as a book id. */}
         <Route path="/studio/books/new" element={<RequireAuth><RequireStudio><StudioAddBook /></RequireStudio></RequireAuth>} />

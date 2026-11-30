@@ -31,6 +31,40 @@ export default {
           warn: "#92400e",
           info: "#1d4ed8",
           good: "#15803d",
+          bad: "#b91c1c",
+          // The quiet backgrounds each of those sits on. Named, because a
+          // notice's fill spelled out in a component is how a palette
+          // drifts: scripts/design-drift.mjs now says so out loud.
+          "warn-soft": "#fdf3e3",
+          "good-soft": "#eaf4ec",
+          "note-soft": "#fdf6ec",
+          "note-line": "#e3cba8",
+          "note-ink": "#6b4418",
+          "code-ink": "#e8e4dc", // on the ink-coloured code block
+        },
+        // The dark surfaces: the prototype chrome, and the mocked-up
+        // creator page a reader's checkout opens over. Named for the same
+        // reason the studio colours are, so scripts/design-drift.mjs can
+        // tell a considered colour from a typed one.
+        night: {
+          base: "#0e0e0e",
+          bar: "#141414",
+          card: "#222b3c",
+          chip: "#3a3320",
+          "chip-ink": "#f5af32",
+          dot: "#3a3f4b",
+          violet: "#a855f7",
+          azure: "#2f86e8",
+          sky: "#4ea1ff",
+          // The imitation site behind the checkout overlay.
+          page: "#111628",
+          "page-line": "#2a3350",
+          "page-card": "#1b2337",
+          "page-dim": "#8d96b0",
+          "page-mute": "#aeb6cc",
+          "page-body": "#c3cadd",
+          "page-accent": "#a97bd8",
+          picked: "#faf7fd",
         },
       },
       fontFamily: {

@@ -170,13 +170,13 @@ export default function StudioBook() {
       {problem && (
         <p
           role="alert"
-          className="mt-6 rounded-[10px] border border-studio-warn/30 bg-[#fdf3e3] px-4 py-3 font-ui text-sm text-studio-warn"
+          className="mt-6 rounded-[10px] border border-studio-warn/30 bg-studio-warn-soft px-4 py-3 font-ui text-sm text-studio-warn"
         >
           {problem}
         </p>
       )}
       {said && !problem && (
-        <p className="mt-6 rounded-[10px] border border-studio-good/30 bg-[#eaf4ec] px-4 py-3 font-ui text-sm text-studio-good">
+        <p className="mt-6 rounded-[10px] border border-studio-good/30 bg-studio-good-soft px-4 py-3 font-ui text-sm text-studio-good">
           {said}
         </p>
       )}
@@ -332,7 +332,7 @@ export default function StudioBook() {
               type="button"
               disabled={busy}
               onClick={remove}
-              className="min-h-[44px] rounded-[10px] px-4 font-ui text-sm font-medium text-studio-muted transition-colors hover:text-[#b91c1c]"
+              className="min-h-[44px] rounded-[10px] px-4 font-ui text-sm font-medium text-studio-muted transition-colors hover:text-studio-bad"
             >
               Delete this book
             </button>

@@ -223,7 +223,7 @@ function NewBook({ formats, onMade, onClose }) {
       {problem && (
         <p
           role="alert"
-          className="mt-4 rounded-[10px] border border-studio-warn/30 bg-[#fdf3e3] px-4 py-3 font-ui text-sm text-studio-warn"
+          className="mt-4 rounded-[10px] border border-studio-warn/30 bg-studio-warn-soft px-4 py-3 font-ui text-sm text-studio-warn"
         >
           {problem}
         </p>
@@ -290,7 +290,7 @@ export default function StudioBooks() {
       {problem && (
         <p
           role="alert"
-          className="mt-6 rounded-[10px] border border-studio-warn/30 bg-[#fdf3e3] px-4 py-3 font-ui text-sm text-studio-warn"
+          className="mt-6 rounded-[10px] border border-studio-warn/30 bg-studio-warn-soft px-4 py-3 font-ui text-sm text-studio-warn"
         >
           {problem}
         </p>

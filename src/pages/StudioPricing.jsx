@@ -126,7 +126,7 @@ function PriceRow({ book, place, onPriced }) {
           <input
             id={`price-${place.countryCode}`}
             className={`${FIELD} w-[118px] text-right tabular-nums ${
-              below ? "border-[#b91c1c] outline outline-2 outline-[#b91c1c] outline-offset-[-1px]" : ""
+              below ? "border-studio-bad outline outline-2 outline-studio-bad outline-offset-[-1px]" : ""
             }`}
             type="text"
             inputMode="decimal"
@@ -144,7 +144,7 @@ function PriceRow({ book, place, onPriced }) {
         <tr>
           <td colSpan={7} className="border-b border-studio-line px-4 pb-[15px] pt-0">
             {below && (
-              <p role="alert" className="flex items-center gap-2 font-ui text-[13px] font-medium text-[#b91c1c]">
+              <p role="alert" className="flex items-center gap-2 font-ui text-[13px] font-medium text-studio-bad">
                 <svg
                   width="15"
                   height="15"
@@ -167,7 +167,7 @@ function PriceRow({ book, place, onPriced }) {
               </p>
             )}
             {problem && !below && (
-              <p role="alert" className="font-ui text-[13px] font-medium text-[#b91c1c]">
+              <p role="alert" className="font-ui text-[13px] font-medium text-studio-bad">
                 {problem}
               </p>
             )}
@@ -237,7 +237,7 @@ export default function StudioPricing() {
       {problem && (
         <p
           role="alert"
-          className="mt-6 rounded-[10px] border border-studio-warn/30 bg-[#fdf3e3] px-4 py-3 font-ui text-sm text-studio-warn"
+          className="mt-6 rounded-[10px] border border-studio-warn/30 bg-studio-warn-soft px-4 py-3 font-ui text-sm text-studio-warn"
         >
           {problem}
         </p>
@@ -277,7 +277,7 @@ export default function StudioPricing() {
       {guessed && (
         <div
           role="note"
-          className="mt-[22px] flex items-start gap-3 rounded-[10px] border border-[#e3cba8] border-l-4 border-l-studio-warn bg-[#fdf6ec] px-4 py-3.5"
+          className="mt-[22px] flex items-start gap-3 rounded-[10px] border border-studio-note-line border-l-4 border-l-studio-warn bg-studio-note-soft px-4 py-3.5"
         >
           <svg
             width="18"
@@ -295,7 +295,7 @@ export default function StudioPricing() {
             <path d="M12 16.5v.01" />
             <circle cx="12" cy="12" r="9" />
           </svg>
-          <p className="font-ui text-[13px] leading-relaxed text-[#6b4418]">
+          <p className="font-ui text-[13px] leading-relaxed text-studio-note-ink">
             <strong className="text-studio-warn">Some costs below are still a guess.</strong> No
             real printer quote exists for them, so the floor cannot be trusted and the book cannot
             go on sale in those countries however it is priced.

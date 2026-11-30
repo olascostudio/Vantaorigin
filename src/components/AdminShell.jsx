@@ -34,13 +34,24 @@ export const GROUPS = [
   { name: "Watching", items: ["Reports", "Creators", "Characters"] },
   { name: "Writing", items: ["Blog", "Letters", "Announcements"] },
   { name: "The list", items: ["Newsletter", "Blocked"] },
-  // Distribution. The costs everything else is computed from, and the three
-  // journeys through it with the state of every step, which is the only
-  // place the whole plan is written down.
+  // Distribution. The costs everything else is computed from, and the four
+  // walkthroughs: clickable prototypes of each party's journey, which are
+  // links rather than tabs because they are public pages meant to be sent
+  // to somebody who has no account here.
   { name: "Selling books", items: ["Costs and rates"] },
+  {
+    name: "Walkthroughs",
+    items: [
+      { name: "Creator flow", to: "/flows/creator" },
+      { name: "Reader flow", to: "/flows/buyer" },
+      { name: "Printer flow", to: "/flows/printer" },
+      { name: "Admin flow", to: "/flows/admin" },
+    ],
+  },
 ];
 
-const ALL = GROUPS.flatMap((g) => g.items);
+// Only the tab names. A linked item is a page of its own, never a tab.
+const ALL = GROUPS.flatMap((group) => group.items.filter((item) => typeof item === "string"));
 export const TABS = ALL;
 
 function Item({ name, active, count, onPick }) {
@@ -107,15 +118,28 @@ function Nav({ tab, onPick, counts }) {
             {group.name}
           </p>
           <div className="flex flex-col gap-0.5">
-            {group.items.map((name) => (
-              <Item
-                key={name}
-                name={name}
-                active={tab === name}
-                count={counts?.[name] ?? 0}
-                onPick={onPick}
-              />
-            ))}
+            {group.items.map((item) =>
+              typeof item === "string" ? (
+                <Item
+                  key={item}
+                  name={item}
+                  active={tab === item}
+                  count={counts?.[item] ?? 0}
+                  onPick={onPick}
+                />
+              ) : (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left font-ui text-sm font-medium text-[#39435a] transition-colors hover:bg-[#eef0f4]"
+                >
+                  {item.name}
+                  <span aria-hidden="true" className="ml-2 text-[#6a717d]">
+                    &rarr;
+                  </span>
+                </Link>
+              )
+            )}
           </div>
         </div>
       ))}
