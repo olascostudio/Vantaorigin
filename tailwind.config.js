@@ -28,6 +28,7 @@ export default {
           "brand-dark": "#51207f",
           "brand-soft": "#f1ebf8", // the active nav item
           shelf: "#efece4", // a cover with no artwork yet
+          grid: "#d9d4c8", // the schematic map's ruling
           warn: "#92400e",
           info: "#1d4ed8",
           good: "#15803d",
@@ -79,6 +80,13 @@ export default {
           "page-accent": "#a97bd8",
           picked: "#faf7fd",
         },
+      },
+      // The ruling behind the schematic map in the reader prototype. A
+      // real map goes here eventually; this says "map" without pretending
+      // to be one.
+      backgroundImage: {
+        "map-grid":
+          "linear-gradient(to right, #d9d4c8 1px, transparent 1px), linear-gradient(to bottom, #d9d4c8 1px, transparent 1px)",
       },
       fontFamily: {
         display: ["'Spicy Rice'", "cursive"],

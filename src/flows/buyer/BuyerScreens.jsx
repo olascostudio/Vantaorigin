@@ -1,17 +1,66 @@
 // The buyer's journey, as drawn.
 //
-// Phone first at 390px, because most readers arrive on mobile data. A full
-// height sheet rather than a centred dialog, the total always visible, the
-// pay button in the thumb zone, and inputs at 16px so iOS does not zoom on
-// focus.
+// Reordered around the thing that makes this different from ordering a
+// book from abroad: the reader picks the press. So the sequence is where
+// are you, then which shop, then what it costs, then your address. The
+// total cannot be shown before the shop is chosen, because the shop is
+// what sets it.
 //
-// Static on purpose. Nothing here talks to a server, so the figures are the
-// mockup's figures and the forms keep nothing.
-import { Shield, Truck, Tick, Close, Back, Warn } from "../Glyphs.jsx";
+// Phone first at 390px, because most readers arrive on mobile data. A full
+// height sheet rather than a centred dialog, the total always visible once
+// there is one, the pay button in the thumb zone, and inputs at 16px so
+// iOS does not zoom on focus.
+//
+// Static. Nothing talks to a server, so the figures are the mockup's.
+import { Shield, Truck, Tick, Close, Back, Warn, Clock } from "../Glyphs.jsx";
 
-const MONEY = { book: "₦9,500", delivery: "₦1,500", total: "₦11,000" };
+// What the creator keeps and what we take do not move. Printing and
+// delivery do, which is the whole point of letting somebody choose.
+const CREATOR = 4100;
+const PLATFORM = 1100;
 
-// The phone, so a 390px design is not stretched across a desktop window.
+const SHOPS = [
+  {
+    name: "Printfactory",
+    area: "Yaba, Lagos",
+    km: "4.2",
+    print: 3200,
+    delivery: 1500,
+    days: "2 to 3 days",
+    note: "Nearest to you",
+    picked: true,
+  },
+  {
+    name: "Lagos Press Co",
+    area: "Surulere, Lagos",
+    km: "9.8",
+    print: 2900,
+    delivery: 2200,
+    days: "3 to 4 days",
+    note: "Cheapest to print",
+  },
+  {
+    name: "Ikeja Print Hub",
+    area: "Ikeja, Lagos",
+    km: "14.1",
+    print: 3450,
+    delivery: 2600,
+    days: "2 to 4 days",
+  },
+];
+
+const naira = (n) => `₦${n.toLocaleString()}`;
+const totalFor = (shop) => CREATOR + PLATFORM + shop.print + shop.delivery;
+const CHOSEN = SHOPS[0];
+
+const FIELD =
+  "w-full box-border min-h-[48px] rounded-[10px] border border-studio-edge bg-studio-card px-3.5 font-ui text-base text-studio-ink outline-none placeholder:text-studio-muted focus:border-studio-brand focus:outline focus:outline-2 focus:outline-studio-brand focus:outline-offset-[-1px]";
+const LBL = "mb-1.5 block font-ui text-[13px] font-semibold text-studio-ink";
+const GO =
+  "flex min-h-[52px] items-center justify-center rounded-[10px] bg-studio-brand font-ui text-base font-semibold text-white";
+const QUIET =
+  "flex min-h-[48px] items-center justify-center rounded-[10px] border border-studio-edge bg-studio-card font-ui text-[15px] font-medium text-studio-body";
+
 function Phone({ children, label }) {
   return (
     <div className="flex justify-center px-4 py-8">
@@ -34,9 +83,6 @@ function SheetHead({ onBack, title }) {
         </span>
       ) : null}
       {title ? (
-        // A heading rather than a styled span: these sheets are whole
-        // screens, and a screen with no h1 anywhere gives a screen reader
-        // nothing to land on.
         <h1 className="min-w-0 flex-[999_1_auto] font-ui text-sm font-semibold text-studio-ink">
           {title}
         </h1>
@@ -53,27 +99,6 @@ function SheetHead({ onBack, title }) {
   );
 }
 
-function Totals({ big }) {
-  return (
-    <div
-      className={`rounded-xl border border-studio-line bg-studio-card ${big ? "px-4 py-[15px]" : "px-4 py-3.5"}`}
-    >
-      <div className="mb-2 flex justify-between font-ui text-[15px]">
-        <span>Book</span>
-        <span className="tabular-nums">{MONEY.book}</span>
-      </div>
-      <div className="mb-2.5 flex justify-between font-ui text-[15px]">
-        <span>Delivery to Lagos</span>
-        <span className="tabular-nums">{MONEY.delivery}</span>
-      </div>
-      <div className="flex justify-between border-t border-studio-line pt-2.5 font-ui text-[17px] font-semibold text-studio-ink">
-        <span>Total</span>
-        <span className="tabular-nums">{MONEY.total}</span>
-      </div>
-    </div>
-  );
-}
-
 function Cover({ w = "68px", h = "94px" }) {
   return (
     <div
@@ -84,14 +109,68 @@ function Cover({ w = "68px", h = "94px" }) {
   );
 }
 
-const FIELD =
-  "w-full box-border min-h-[48px] rounded-[10px] border border-studio-edge bg-studio-card px-3.5 font-ui text-base text-studio-ink outline-none placeholder:text-studio-muted focus:border-studio-brand focus:outline focus:outline-2 focus:outline-studio-brand focus:outline-offset-[-1px]";
-const LBL = "mb-1.5 block font-ui text-[13px] font-semibold text-studio-ink";
-const GO =
-  "flex min-h-[52px] items-center justify-center rounded-[10px] bg-studio-brand font-ui text-base font-semibold text-white";
+// The running total, shown once a shop has been chosen and not before.
+function Bill({ shop }) {
+  const rows = [
+    ["The book", CREATOR + PLATFORM],
+    [`Printing at ${shop.name}`, shop.print],
+    [`Delivery, ${shop.km}km`, shop.delivery],
+  ];
+  return (
+    <div className="rounded-xl border border-studio-line bg-studio-card px-4 py-[15px]">
+      {rows.map(([label, amount]) => (
+        <div key={label} className="mb-2 flex justify-between gap-3 font-ui text-[15px]">
+          <span className="min-w-0">{label}</span>
+          <span className="shrink-0 tabular-nums">{naira(amount)}</span>
+        </div>
+      ))}
+      <div className="flex justify-between border-t border-studio-line pt-2.5 font-ui text-[17px] font-semibold text-studio-ink">
+        <span>Total</span>
+        <span className="tabular-nums">{naira(totalFor(shop))}</span>
+      </div>
+    </div>
+  );
+}
 
-// 1. The checkout opening over the creator's own page, which is the whole
-// idea: the reader never leaves the site they were already on.
+// A schematic of where the shops are. Not a real map: Google Maps would
+// sit here, and drawing a convincing fake one would make this prototype
+// look further along than it is.
+function MapStrip() {
+  return (
+    <div
+      className="relative h-[110px] overflow-hidden rounded-xl border border-studio-line bg-studio-shelf"
+      role="img"
+      aria-label="Three print shops near Yaba, Lagos"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-map-grid bg-[length:26px_26px] opacity-40"
+      />
+      {[
+        { left: "46%", top: "48%", you: true },
+        { left: "30%", top: "30%" },
+        { left: "66%", top: "62%" },
+        { left: "76%", top: "26%" },
+      ].map((pin) => (
+        <span
+          key={`${pin.left}-${pin.top}`}
+          style={{ left: pin.left, top: pin.top }}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
+            pin.you
+              ? "size-3.5 border-2 border-white bg-studio-info"
+              : "size-2.5 bg-studio-brand"
+          }`}
+          aria-hidden="true"
+        />
+      ))}
+      <span className="absolute bottom-2 left-3 rounded-full bg-studio-card/90 px-2 py-0.5 font-ui text-[11px] font-medium text-studio-muted">
+        3 shops within 15km
+      </span>
+    </div>
+  );
+}
+
+// 1. The checkout opening over the creator's own page.
 export function OnTheirSite() {
   return (
     <div className="relative min-h-[720px] overflow-hidden bg-night-page px-4 py-7 sm:px-12">
@@ -141,23 +220,14 @@ export function OnTheirSite() {
             </div>
           </div>
 
-          <div className="mt-4">
-            <span className={LBL}>Deliver to</span>
-            <div className={`${FIELD} flex items-center`}>Nigeria</div>
-          </div>
-
-          <div className="mt-4">
-            <Totals />
-          </div>
-
-          <p className="mt-3.5 flex items-center gap-2 font-ui text-[13px]">
-            <Truck />
-            Arrives in 2 to 4 days. Printed in Nigeria, so nothing to pay at customs.
+          <p className="mt-4 font-ui text-sm leading-relaxed">
+            Printed near you and delivered, so nothing crosses a border and there is nothing to
+            pay at customs.
           </p>
 
-          <div className={`${GO} mt-4`}>Continue</div>
+          <div className={`${GO} mt-4`}>Where should it go?</div>
           <p className="mt-3 text-center font-ui text-xs leading-snug text-studio-muted">
-            Your payment is protected. You have 48 hours after delivery to report a problem.
+            Three steps, nothing charged until the last one.
           </p>
         </div>
       </div>
@@ -165,8 +235,9 @@ export function OnTheirSite() {
   );
 }
 
-// 2.
-export function Price() {
+// 2. Where they are. Country then city, because the city is what decides
+// which presses are even in range.
+export function Where() {
   return (
     <Phone label="Checkout, step one">
       <SheetHead />
@@ -182,27 +253,33 @@ export function Price() {
           </div>
         </div>
 
-        <div className="mt-5">
-          <span className={LBL}>Deliver to</span>
-          <div className={`${FIELD} flex items-center`}>Nigeria</div>
+        <h2 className="mt-6 font-ui text-base font-semibold text-studio-ink">Where are you?</h2>
+        <p className="mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
+          We print at a shop near you rather than shipping it in, so this decides both the price
+          and how long it takes.
+        </p>
+
+        <div className="mt-4">
+          <span className={LBL}>Country</span>
+          <div className={`${FIELD} flex items-center justify-between`}>
+            <span>Nigeria</span>
+            <span aria-hidden="true" className="text-studio-muted">
+              &#9662;
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-3.5">
+          <label className={LBL} htmlFor="city">
+            City or area
+          </label>
+          <input id="city" className={FIELD} defaultValue="Yaba, Lagos" />
           <p className="mt-1.5 font-ui text-xs text-studio-muted">
             We guessed from where you are. Change it if that is wrong.
           </p>
         </div>
 
-        <div className="mt-4">
-          <Totals big />
-        </div>
-
         <div className="mt-4 flex items-start gap-2.5">
-          <Truck />
-          <p className="font-ui text-[13px] leading-relaxed">
-            <strong className="text-studio-ink">Arrives in 2 to 4 days.</strong> Printed in
-            Nigeria, so there is nothing to pay at customs and no waiting on a parcel from abroad.
-          </p>
-        </div>
-
-        <div className="mt-3 flex items-start gap-2.5">
           <Shield tone="#6a28a8" />
           <p className="font-ui text-[13px] leading-relaxed">
             Your payment is protected. You have 48 hours after delivery to report a problem.
@@ -211,7 +288,7 @@ export function Price() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Continue</div>
+        <div className={GO}>Find printers near me</div>
         <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
           Step 1 of 3 · You stay on Ola&rsquo;s site the whole way
         </p>
@@ -220,26 +297,166 @@ export function Price() {
   );
 }
 
-// 3.
+// 3. The shops. The screen the whole model turns on: a reader choosing
+// their own press is what makes a book printed in Lagos cost Lagos money.
+export function Printers() {
+  return (
+    <Phone label="Checkout, step two">
+      <SheetHead onBack title="Printers near you" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-4">
+        <MapStrip />
+
+        <p className="mt-3.5 font-ui text-[13px] leading-relaxed text-studio-muted">
+          Each shop sets its own price, so the total moves with the one you pick. Nearer usually
+          means cheaper to deliver and quicker to arrive.
+        </p>
+
+        <div className="mt-4 flex flex-col gap-2.5">
+          {SHOPS.map((shop) => (
+            <div
+              key={shop.name}
+              className={`rounded-xl border px-4 py-3.5 ${
+                shop.picked
+                  ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                  : "border-studio-edge bg-studio-card"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-ui text-[15px] font-semibold text-studio-ink">{shop.name}</p>
+                  <p className="mt-0.5 font-ui text-[13px] text-studio-muted">
+                    {shop.area} · {shop.km}km away
+                  </p>
+                </div>
+                {shop.picked && <Tick tone="#6a28a8" size={18} weight={2.6} />}
+              </div>
+
+              {shop.note && (
+                <span className="mt-2 inline-block rounded-full bg-studio-brand-soft px-2.5 py-0.5 font-ui text-[11px] font-semibold text-studio-brand">
+                  {shop.note}
+                </span>
+              )}
+
+              <div className="mt-2.5 flex items-end justify-between gap-3 border-t border-studio-line pt-2.5">
+                <span className="inline-flex items-center gap-1.5 font-ui text-[13px] text-studio-muted">
+                  <Clock size={14} tone="#6b6459" />
+                  {shop.days}
+                </span>
+                <span className="text-right">
+                  <span className="block font-ui text-[17px] font-semibold tabular-nums text-studio-ink">
+                    {naira(totalFor(shop))}
+                  </span>
+                  <span className="block font-ui text-[11px] text-studio-muted">
+                    all in, delivered
+                  </span>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-3.5 font-ui text-xs leading-relaxed text-studio-muted">
+          Ola is paid the same whichever you choose. The difference is the shop&rsquo;s own price
+          and the distance to you.
+        </p>
+      </div>
+
+      <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
+        <div className={GO}>Continue with {CHOSEN.name}</div>
+        <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
+          Step 2 of 3 · Nothing is charged yet
+        </p>
+      </footer>
+    </Phone>
+  );
+}
+
+// 4. What it adds up to, now that there is a shop to add up.
+export function Total() {
+  return (
+    <Phone label="Your total">
+      <SheetHead onBack title="Your total" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-4">
+        <div className="flex gap-3.5">
+          <Cover w="56px" h="78px" />
+          <div className="min-w-0">
+            <h2 className="font-ui text-base font-semibold text-studio-ink">Urokojin, Vol. 1</h2>
+            <p className="mt-1 font-ui text-[13px] text-studio-muted">1 copy · by Ola Oriola</p>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <Bill shop={CHOSEN} />
+        </div>
+
+        <div className="mt-4 rounded-xl border border-studio-line bg-studio-card px-4 py-3.5">
+          <p className="font-ui text-[13px] font-semibold text-studio-ink">
+            Printed at {CHOSEN.name}
+          </p>
+          <p className="mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
+            {CHOSEN.area}, {CHOSEN.km}km from you. They print it and hand it to a courier.
+          </p>
+          <span className="mt-2.5 inline-block font-ui text-[13px] font-medium text-studio-brand">
+            Pick a different shop
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-start gap-2.5">
+          <Truck />
+          <p className="font-ui text-[13px] leading-relaxed">
+            <strong className="text-studio-ink">Arrives in {CHOSEN.days}.</strong> Printed in
+            Nigeria, so there is nothing to pay at customs and no waiting on a parcel from abroad.
+          </p>
+        </div>
+      </div>
+
+      <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
+        <div className={GO}>Continue</div>
+        <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
+          Step 3 of 3 · Nothing is charged yet
+        </p>
+      </footer>
+    </Phone>
+  );
+}
+
+// 5.
 export function Details() {
   const rows = [
     { id: "n", label: "Full name", placeholder: "Adaeze Okonkwo" },
-    { id: "e", label: "Email", placeholder: "you@example.com", note: "We send your receipt and a tracking link here." },
-    { id: "p", label: "Phone", placeholder: "0801 234 5678", note: "The courier calls this number before they arrive." },
+    {
+      id: "e",
+      label: "Email",
+      placeholder: "you@example.com",
+      note: "We send your receipt and a tracking link here.",
+    },
+    {
+      id: "p",
+      label: "Phone",
+      placeholder: "0801 234 5678",
+      note: "The courier calls this number before they arrive.",
+    },
     { id: "a", label: "Address", placeholder: "14 Oduduwa Crescent" },
-    { id: "l", label: "Area or landmark", placeholder: "Off Allen Avenue, near the GTB", note: "Optional, and it genuinely helps." },
+    {
+      id: "l",
+      label: "Area or landmark",
+      placeholder: "Off Allen Avenue, near the GTB",
+      note: "Optional, and it genuinely helps.",
+    },
   ];
 
   return (
-    <Phone label="Checkout, step two">
+    <Phone label="Where it is going">
       <SheetHead onBack title="Where is it going?" />
       <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-studio-line bg-studio-card px-4 py-3">
         <span className="flex min-w-0 items-center gap-2.5">
           <Cover w="26px" h="36px" />
-          <span className="truncate font-ui text-[13px] text-studio-muted">Urokojin, Vol. 1</span>
+          <span className="truncate font-ui text-[13px] text-studio-muted">
+            {CHOSEN.name} · {CHOSEN.days}
+          </span>
         </span>
         <span className="whitespace-nowrap font-ui text-[15px] font-semibold tabular-nums text-studio-ink">
-          {MONEY.total}
+          {naira(totalFor(CHOSEN))}
         </span>
       </div>
 
@@ -254,38 +471,20 @@ export function Details() {
           </div>
         ))}
 
-        <div className="mb-3.5 flex gap-3">
-          <div className="min-w-0 flex-[999_1_0]">
-            <label className={LBL} htmlFor="d-city">
-              City
-            </label>
-            <input id="d-city" className={FIELD} placeholder="Ikeja" />
-          </div>
-          <div className="min-w-0 flex-[999_1_0]">
-            <label className={LBL} htmlFor="d-state">
-              State
-            </label>
-            <div className={`${FIELD} flex items-center`}>Lagos</div>
-          </div>
-        </div>
-
         <p className="font-ui text-xs leading-relaxed text-studio-muted">
-          We keep your address only to get this parcel to you, and share it with the printer
-          handling your order. Nothing else.
+          We keep your address only to get this parcel to you, and share it with {CHOSEN.name},
+          who is printing it. Nothing else.
         </p>
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
         <div className={GO}>Continue to payment</div>
-        <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
-          Step 2 of 3 · Nothing is charged yet
-        </p>
       </footer>
     </Phone>
   );
 }
 
-// 4.
+// 6.
 export function Pay() {
   const ways = [
     { name: "Card", note: "Verve, Mastercard, Visa", on: true },
@@ -294,21 +493,25 @@ export function Pay() {
   ];
 
   return (
-    <Phone label="Checkout, step three">
+    <Phone label="Payment">
       <SheetHead onBack title="Payment" />
 
       <div className="shrink-0 border-b border-studio-line bg-studio-card px-4 py-3">
         <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
           <span>Urokojin, Vol. 1 · 1 copy</span>
-          <span className="tabular-nums">{MONEY.book}</span>
+          <span className="tabular-nums">{naira(CREATOR + PLATFORM)}</span>
+        </div>
+        <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
+          <span>Printing at {CHOSEN.name}</span>
+          <span className="tabular-nums">{naira(CHOSEN.print)}</span>
         </div>
         <div className="mb-2 flex justify-between font-ui text-[13px] text-studio-muted">
-          <span>Delivery, Ikeja</span>
-          <span className="tabular-nums">{MONEY.delivery}</span>
+          <span>Delivery, {CHOSEN.km}km</span>
+          <span className="tabular-nums">{naira(CHOSEN.delivery)}</span>
         </div>
         <div className="flex justify-between border-t border-studio-line pt-2 font-ui text-base font-semibold text-studio-ink">
           <span>Total</span>
-          <span className="tabular-nums">{MONEY.total}</span>
+          <span className="tabular-nums">{naira(totalFor(CHOSEN))}</span>
         </div>
       </div>
 
@@ -344,12 +547,14 @@ export function Pay() {
               Card number
             </div>
             <div className="mt-2.5 flex gap-2.5">
-              <div className="flex h-12 flex-[999_1_0] items-center rounded-lg border border-dashed border-studio-edge bg-studio-paper px-3.5 font-ui text-[13px] text-studio-muted">
-                MM / YY
-              </div>
-              <div className="flex h-12 flex-[999_1_0] items-center rounded-lg border border-dashed border-studio-edge bg-studio-paper px-3.5 font-ui text-[13px] text-studio-muted">
-                CVV
-              </div>
+              {["MM / YY", "CVV"].map((label) => (
+                <div
+                  key={label}
+                  className="flex h-12 flex-[999_1_0] items-center rounded-lg border border-dashed border-studio-edge bg-studio-paper px-3.5 font-ui text-[13px] text-studio-muted"
+                >
+                  {label}
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -361,18 +566,17 @@ export function Pay() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Pay {MONEY.total}</div>
-        <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">Step 3 of 3</p>
+        <div className={GO}>Pay {naira(totalFor(CHOSEN))}</div>
       </footer>
     </Phone>
   );
 }
 
-// 5.
+// 7.
 export function Done() {
   const steps = [
-    "A printer in Lagos gets your copy today.",
-    "It is printed, then couriered to Ikeja. The driver calls before arriving.",
+    `${CHOSEN.name} in ${CHOSEN.area} gets your copy today.`,
+    "It is printed, then couriered to you. The driver calls before arriving.",
     "You have 48 hours after it lands to tell us if anything is wrong.",
   ];
 
@@ -421,94 +625,25 @@ export function Done() {
 
         <section className="mt-3.5 rounded-xl border border-studio-line bg-studio-card p-4">
           <p className="font-ui text-[13px] leading-relaxed">
-            Ola Oriola gets the larger part of what you paid. Nothing went on international
-            shipping, because nothing crossed a border.
+            Ola Oriola gets the larger part of what you paid, and {CHOSEN.name} is paid for the
+            printing. Nothing went on international shipping, because nothing crossed a border.
           </p>
         </section>
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
         <div className={GO}>Follow this order</div>
-        <div className="mt-2 flex min-h-[48px] items-center justify-center rounded-[10px] border border-studio-edge bg-studio-card font-ui text-[15px] font-medium text-studio-body">
-          Back to the page
-        </div>
+        <div className={`${QUIET} mt-2`}>Back to the page</div>
       </footer>
     </Phone>
   );
 }
 
-// 6. The country we cannot print in. The design gives it a screen of its
-// own rather than a dead end, because "we do not sell here" with no reason
-// reads as a bug.
-export function Waitlist() {
-  return (
-    <Phone label="No printer there yet">
-      <SheetHead />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-4">
-        <div className="flex gap-3.5">
-          <Cover />
-          <div className="min-w-0">
-            <h1 className="font-ui text-[18px] font-semibold leading-tight text-studio-ink">
-              Urokojin, Vol. 1
-            </h1>
-            <p className="mt-1.5 font-ui text-[13px] text-studio-muted">by Ola Oriola</p>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <span className={LBL}>Deliver to</span>
-          <div className={`${FIELD} flex items-center`}>Ghana</div>
-        </div>
-
-        <div
-          role="status"
-          className="mt-4 flex gap-2.5 rounded-[10px] border border-studio-note-line border-l-4 border-l-studio-warn bg-studio-note-soft px-4 py-[15px]"
-        >
-          <Warn />
-          <div className="min-w-0">
-            <p className="font-ui text-sm font-semibold text-studio-warn">
-              No printer in Ghana yet
-            </p>
-            <p className="mt-1.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
-              We only sell where we can print locally. Shipping this from another country would
-              cost more than the book, which is the whole thing we are trying to avoid.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 rounded-xl border border-studio-line bg-studio-card p-4">
-          <h2 className="font-ui text-[15px] font-semibold text-studio-ink">
-            Want it when we get there?
-          </h2>
-          <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
-            We will email you once, when Ghana opens. Nothing else, and no charge now.
-          </p>
-          <label className={LBL} htmlFor="w-email">
-            Email
-          </label>
-          <input id="w-email" className={FIELD} placeholder="you@example.com" />
-          <div className={`${GO} mt-3`}>Tell me when Ghana opens</div>
-        </div>
-
-        <p className="mt-3.5 text-center font-ui text-xs leading-relaxed text-studio-muted">
-          Nothing has been ordered and nothing has been charged.
-        </p>
-      </div>
-
-      <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className="flex min-h-[50px] items-center justify-center rounded-[10px] border border-studio-edge bg-studio-card font-ui text-[15px] font-medium text-studio-body">
-          Pick another country
-        </div>
-      </footer>
-    </Phone>
-  );
-}
-
-// 7.
+// 8.
 export function Status() {
   const stages = [
     { name: "Ordered", when: "17 Nov, 9:42", done: true },
-    { name: "Printing", when: "17 Nov, 14:10", done: true },
+    { name: `Printing at ${CHOSEN.name}`, when: "17 Nov, 14:10", done: true },
     { name: "With the courier", when: "Expected 19 Nov", now: true },
     { name: "Delivered", when: "19 to 21 Nov" },
   ];
@@ -520,12 +655,12 @@ export function Status() {
         <div className="flex gap-3.5">
           <Cover w="56px" h="78px" />
           <div className="min-w-0">
-            <h1 className="font-ui text-[17px] font-semibold text-studio-ink">Urokojin, Vol. 1</h1>
+            <h2 className="font-ui text-[17px] font-semibold text-studio-ink">Urokojin, Vol. 1</h2>
             <p className="mt-1 font-ui text-[13px] text-studio-muted">
               Order <span className="tabular-nums">VO-1044</span> · 1 copy
             </p>
             <p className="mt-1 font-ui text-[13px] tabular-nums text-studio-muted">
-              {MONEY.total}
+              {naira(totalFor(CHOSEN))}
             </p>
           </div>
         </div>
@@ -579,11 +714,73 @@ export function Status() {
           <p className="mb-3 mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
             You have 48 hours after it arrives. Send a photo and we will reprint or refund it.
           </p>
-          <div className="flex min-h-[48px] items-center justify-center rounded-[10px] border border-studio-edge bg-studio-card font-ui text-[15px] font-medium text-studio-body">
-            Report a problem
-          </div>
+          <div className={QUIET}>Report a problem</div>
         </section>
       </div>
+    </Phone>
+  );
+}
+
+// 9. Nowhere near them. Not a dead end: it says why, and offers to say
+// when that changes.
+export function NoPrinter() {
+  return (
+    <Phone label="No printer near you">
+      <SheetHead onBack title="Printers near you" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-4">
+        <div className="flex gap-3.5">
+          <Cover />
+          <div className="min-w-0">
+            <h1 className="font-ui text-[18px] font-semibold leading-tight text-studio-ink">
+              Urokojin, Vol. 1
+            </h1>
+            <p className="mt-1.5 font-ui text-[13px] text-studio-muted">by Ola Oriola</p>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <span className={LBL}>Where you are</span>
+          <div className={`${FIELD} flex items-center`}>Accra, Ghana</div>
+        </div>
+
+        <div
+          role="status"
+          className="mt-4 flex gap-2.5 rounded-[10px] border border-studio-note-line border-l-4 border-l-studio-warn bg-studio-note-soft px-4 py-[15px]"
+        >
+          <Warn />
+          <div className="min-w-0">
+            <p className="font-ui text-sm font-semibold text-studio-warn">
+              No printer in Ghana yet
+            </p>
+            <p className="mt-1.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+              The nearest press we work with is in Lagos, 420km away. Shipping it across a border
+              would cost more than the book, which is the whole thing we are trying to avoid.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-studio-line bg-studio-card p-4">
+          <h2 className="font-ui text-[15px] font-semibold text-studio-ink">
+            Want it when we get there?
+          </h2>
+          <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
+            We will email you once, when a shop in Ghana opens. Nothing else, and no charge now.
+          </p>
+          <label className={LBL} htmlFor="w-email">
+            Email
+          </label>
+          <input id="w-email" className={FIELD} placeholder="you@example.com" />
+          <div className={`${GO} mt-3`}>Tell me when Ghana opens</div>
+        </div>
+
+        <p className="mt-3.5 text-center font-ui text-xs leading-relaxed text-studio-muted">
+          Nothing has been ordered and nothing has been charged.
+        </p>
+      </div>
+
+      <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
+        <div className={QUIET}>Try another city</div>
+      </footer>
     </Phone>
   );
 }

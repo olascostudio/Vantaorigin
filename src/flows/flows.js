@@ -60,9 +60,19 @@ export const FLOWS = [
         render: Buyer.OnTheirSite,
       },
       {
-        title: "Price and delivery",
-        note: "Phone first at 390px. The total is visible before anything is typed.",
-        render: Buyer.Price,
+        title: "Where are you?",
+        note: "Country, then city. The city is what decides which presses are even in range.",
+        render: Buyer.Where,
+      },
+      {
+        title: "Printers near you",
+        note: "The screen the model turns on. Each shop sets its own price, so the total moves with the one they pick.",
+        render: Buyer.Printers,
+      },
+      {
+        title: "What it comes to",
+        note: "Only now is there a total, because the shop is what sets it.",
+        render: Buyer.Total,
       },
       {
         title: "Where it goes",
@@ -85,9 +95,9 @@ export const FLOWS = [
         render: Buyer.Status,
       },
       {
-        title: "A country we cannot print in",
-        note: "Not a dead end: it says why, and offers to say when that changes.",
-        render: Buyer.Waitlist,
+        title: "Nowhere near them",
+        note: "Not a dead end: it says how far the nearest press is, and offers to say when that changes.",
+        render: Buyer.NoPrinter,
       },
     ],
   },
