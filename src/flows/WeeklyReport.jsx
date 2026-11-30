@@ -80,22 +80,26 @@ export default function WeeklyReport() {
         style={{ maxWidth: "600px", margin: "0 auto", borderCollapse: "collapse" }}
       >
         <tbody>
-          {/* The lockup. A verification email and a weekly report are not
-              the same letter, so this is the plain one rather than a
-              masthead. */}
+          {/* The real masthead, the same image every other VantaOrigin
+              email opens with. This typed the word in Bricolage at first,
+              which would have made the one email a creator gets every week
+              the only one that did not look like us. Not the Daily banner:
+              that masthead belongs to the newsletter, and a weekly report
+              is not an issue of it. */}
           <tr>
-            <td style={{ padding: "0 0 18px", backgroundColor: PAGE }}>
-              <span
+            <td style={{ padding: "0 0 16px", backgroundColor: PAGE }}>
+              <img
+                src="/emails/masthead.png"
+                width="600"
+                alt="VantaOrigin"
                 style={{
-                  fontFamily: "'Bricolage Grotesque', Inter, sans-serif",
-                  fontSize: "19px",
-                  fontWeight: 700,
-                  letterSpacing: "-0.01em",
-                  color: INK,
+                  display: "block",
+                  width: "100%",
+                  maxWidth: "600px",
+                  height: "auto",
+                  border: 0,
                 }}
-              >
-                VantaOrigin
-              </span>
+              />
             </td>
           </tr>
 

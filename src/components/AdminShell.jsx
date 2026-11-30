@@ -164,12 +164,19 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
     <div className={`min-h-screen ${PAGE}`}>
       <div className="mx-auto flex max-w-[1400px]">
         {/* Sidebar, on anything wide enough to spare the room. */}
-        {/* overflow-y-auto, or the nav spills out of its own panel. The
-            sidebar is exactly one screen tall and sticky, so once the
-            sections outgrew the viewport the extra items rendered below
-            the white, below the page, and onto the app's black. A sticky
-            full-height rail has to scroll inside itself. */}
-        <aside className="sticky top-0 hidden h-screen w-[244px] shrink-0 overflow-y-auto border-r border-[#e6e8ec] bg-white px-4 py-6 lg:block">
+        {/* As tall as what is in it, and no taller.
+
+            It used to be exactly one screen and stuck to the top, which
+            broke twice over once the sections outgrew a screen: first the
+            extra items rendered outside the white panel and onto the
+            page's black, and then, pinned inside their own scrollbox,
+            they could only be reached by scrolling the sidebar on its own
+            while the page stayed put. Nobody finds that scrollbar.
+
+            Flex stretches this column to the taller of the two, so the
+            white always reaches the bottom of whatever is in it, and the
+            page scrolls the way a page does. */}
+        <aside className="hidden w-[244px] shrink-0 border-r border-[#e6e8ec] bg-white px-4 py-6 lg:block">
           <Link to="/" className="mb-8 flex items-center gap-2 px-3">
             <img src={logoMark} alt="" className="h-7 w-auto" aria-hidden="true" />
             <span className={`font-ui text-base font-bold ${INK}`}>VantaOrigin</span>
