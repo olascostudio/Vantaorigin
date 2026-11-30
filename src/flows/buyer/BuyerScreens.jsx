@@ -28,7 +28,6 @@ const SHOPS = [
     delivery: 1500,
     days: "2 to 3 days",
     note: "Nearest to you",
-    picked: true,
   },
   {
     name: "Lagos Press Co",
@@ -51,7 +50,11 @@ const SHOPS = [
 
 const naira = (n) => `₦${n.toLocaleString()}`;
 const totalFor = (shop) => CREATOR + PLATFORM + shop.print + shop.delivery;
-const CHOSEN = SHOPS[0];
+
+// Whichever shop the person clicking has picked, defaulting to the nearest.
+// Read from the player's state rather than held per screen, so the total on
+// the payment screen is the one they chose three screens earlier.
+const shopIn = (demo) => SHOPS.find((shop) => shop.name === demo?.shop) ?? SHOPS[0];
 
 const FIELD =
   "w-full box-border min-h-[48px] rounded-[10px] border border-studio-edge bg-studio-card px-3.5 font-ui text-base text-studio-ink outline-none placeholder:text-studio-muted focus:border-studio-brand focus:outline focus:outline-2 focus:outline-studio-brand focus:outline-offset-[-1px]";
@@ -171,7 +174,7 @@ function MapStrip() {
 }
 
 // 1. The checkout opening over the creator's own page.
-export function OnTheirSite() {
+export function OnTheirSite({ next, back, goTo, demo, set }) {
   return (
     <div className="relative min-h-[720px] overflow-hidden bg-night-page px-4 py-7 sm:px-12">
       <div aria-hidden="true" className="opacity-50 blur-[1.5px]">
@@ -225,7 +228,7 @@ export function OnTheirSite() {
             pay at customs.
           </p>
 
-          <div className={`${GO} mt-4`}>Where should it go?</div>
+          <button type="button" onClick={next} className={`${GO} mt-4`}>Where should it go?</button>
           <p className="mt-3 text-center font-ui text-xs leading-snug text-studio-muted">
             Three steps, nothing charged until the last one.
           </p>
@@ -237,7 +240,7 @@ export function OnTheirSite() {
 
 // 2. Where they are. Country then city, because the city is what decides
 // which presses are even in range.
-export function Where() {
+export function Where({ next, back, goTo, demo, set }) {
   return (
     <Phone label="Checkout, step one">
       <SheetHead />
@@ -288,7 +291,7 @@ export function Where() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Find printers near me</div>
+        <button type="button" onClick={next} className={GO}>Find printers near me</button>
         <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
           Step 1 of 3 · You stay on Ola&rsquo;s site the whole way
         </p>
@@ -299,7 +302,8 @@ export function Where() {
 
 // 3. The shops. The screen the whole model turns on: a reader choosing
 // their own press is what makes a book printed in Lagos cost Lagos money.
-export function Printers() {
+export function Printers({ next, back, goTo, demo, set }) {
+  const CHOSEN = shopIn(demo);
   return (
     <Phone label="Checkout, step two">
       <SheetHead onBack title="Printers near you" />
@@ -311,14 +315,18 @@ export function Printers() {
           means cheaper to deliver and quicker to arrive.
         </p>
 
-        <div className="mt-4 flex flex-col gap-2.5">
+        <div role="radiogroup" aria-label="Printers near you" className="mt-4 flex flex-col gap-2.5">
           {SHOPS.map((shop) => (
-            <div
+            <button
               key={shop.name}
-              className={`rounded-xl border px-4 py-3.5 ${
-                shop.picked
+              type="button"
+              role="radio"
+              aria-checked={shop.name === CHOSEN.name}
+              onClick={() => set({ shop: shop.name })}
+              className={`w-full rounded-xl border px-4 py-3.5 text-left transition-colors ${
+                shop.name === CHOSEN.name
                   ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
-                  : "border-studio-edge bg-studio-card"
+                  : "border-studio-edge bg-studio-card hover:border-studio-edge hover:bg-studio-paper"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -328,7 +336,7 @@ export function Printers() {
                     {shop.area} · {shop.km}km away
                   </p>
                 </div>
-                {shop.picked && <Tick tone="#6a28a8" size={18} weight={2.6} />}
+                {shop.name === CHOSEN.name && <Tick tone="#6a28a8" size={18} weight={2.6} />}
               </div>
 
               {shop.note && (
@@ -351,7 +359,7 @@ export function Printers() {
                   </span>
                 </span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
 
@@ -362,7 +370,7 @@ export function Printers() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Continue with {CHOSEN.name}</div>
+        <button type="button" onClick={next} className={GO}>Continue with {CHOSEN.name}</button>
         <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
           Step 2 of 3 · Nothing is charged yet
         </p>
@@ -372,7 +380,8 @@ export function Printers() {
 }
 
 // 4. What it adds up to, now that there is a shop to add up.
-export function Total() {
+export function Total({ next, back, goTo, demo, set }) {
+  const CHOSEN = shopIn(demo);
   return (
     <Phone label="Your total">
       <SheetHead onBack title="Your total" />
@@ -396,9 +405,9 @@ export function Total() {
           <p className="mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
             {CHOSEN.area}, {CHOSEN.km}km from you. They print it and hand it to a courier.
           </p>
-          <span className="mt-2.5 inline-block font-ui text-[13px] font-medium text-studio-brand">
+          <button type="button" onClick={() => goTo("Printers near you")} className="mt-2.5 font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark">
             Pick a different shop
-          </span>
+          </button>
         </div>
 
         <div className="mt-4 flex items-start gap-2.5">
@@ -411,7 +420,7 @@ export function Total() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Continue</div>
+        <button type="button" onClick={next} className={GO}>Continue</button>
         <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
           Step 3 of 3 · Nothing is charged yet
         </p>
@@ -421,7 +430,8 @@ export function Total() {
 }
 
 // 5.
-export function Details() {
+export function Details({ next, back, goTo, demo, set }) {
+  const CHOSEN = shopIn(demo);
   const rows = [
     { id: "n", label: "Full name", placeholder: "Adaeze Okonkwo" },
     {
@@ -478,19 +488,21 @@ export function Details() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Continue to payment</div>
+        <button type="button" onClick={next} className={GO}>Continue to payment</button>
       </footer>
     </Phone>
   );
 }
 
 // 6.
-export function Pay() {
+export function Pay({ next, back, goTo, demo, set }) {
+  const CHOSEN = shopIn(demo);
   const ways = [
-    { name: "Card", note: "Verve, Mastercard, Visa", on: true },
+    { name: "Card", note: "Verve, Mastercard, Visa" },
     { name: "Bank transfer", note: "An account number to pay into" },
     { name: "USSD", note: "Pay from your phone, no internet needed" },
   ];
+  const way = demo.pay ?? "Card";
 
   return (
     <Phone label="Payment">
@@ -520,22 +532,28 @@ export function Pay() {
           How would you like to pay?
         </h2>
 
-        {ways.map((way) => (
-          <div
-            key={way.name}
-            className={`mb-2.5 flex min-h-[56px] items-center gap-3 rounded-[10px] border px-3.5 py-3 font-ui text-[15px] ${
-              way.on
-                ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
-                : "border-studio-edge bg-studio-card"
-            }`}
-          >
-            <span className="min-w-0 flex-[999_1_auto]">
-              <span className="block font-medium text-studio-ink">{way.name}</span>
-              <span className="block font-ui text-xs text-studio-muted">{way.note}</span>
-            </span>
-            {way.on && <Tick tone="#6a28a8" />}
-          </div>
-        ))}
+        <div role="radiogroup" aria-label="Payment method">
+          {ways.map((option) => (
+            <button
+              key={option.name}
+              type="button"
+              role="radio"
+              aria-checked={option.name === way}
+              onClick={() => set({ pay: option.name })}
+              className={`mb-2.5 flex min-h-[56px] w-full items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left font-ui text-[15px] transition-colors ${
+                option.name === way
+                  ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                  : "border-studio-edge bg-studio-card hover:bg-studio-paper"
+              }`}
+            >
+              <span className="min-w-0 flex-[999_1_auto]">
+                <span className="block font-medium text-studio-ink">{option.name}</span>
+                <span className="block font-ui text-xs text-studio-muted">{option.note}</span>
+              </span>
+              {option.name === way && <Tick tone="#6a28a8" />}
+            </button>
+          ))}
+        </div>
 
         <div className="mt-4 overflow-hidden rounded-xl border border-studio-line bg-studio-card">
           <p className="flex items-center gap-2 border-b border-studio-line bg-studio-paper px-3.5 py-2.5 font-ui text-xs text-studio-muted">
@@ -566,14 +584,15 @@ export function Pay() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Pay {naira(totalFor(CHOSEN))}</div>
+        <button type="button" onClick={next} className={GO}>Pay {naira(totalFor(CHOSEN))}</button>
       </footer>
     </Phone>
   );
 }
 
 // 7.
-export function Done() {
+export function Done({ next, back, goTo, demo, set }) {
+  const CHOSEN = shopIn(demo);
   const steps = [
     `${CHOSEN.name} in ${CHOSEN.area} gets your copy today.`,
     "It is printed, then couriered to you. The driver calls before arriving.",
@@ -632,15 +651,16 @@ export function Done() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={GO}>Follow this order</div>
-        <div className={`${QUIET} mt-2`}>Back to the page</div>
+        <button type="button" onClick={next} className={GO}>Follow this order</button>
+        <button type="button" onClick={back} className={`${QUIET} mt-2`}>Back to the page</button>
       </footer>
     </Phone>
   );
 }
 
 // 8.
-export function Status() {
+export function Status({ next, back, goTo, demo, set }) {
+  const CHOSEN = shopIn(demo);
   const stages = [
     { name: "Ordered", when: "17 Nov, 9:42", done: true },
     { name: `Printing at ${CHOSEN.name}`, when: "17 Nov, 14:10", done: true },
@@ -714,7 +734,7 @@ export function Status() {
           <p className="mb-3 mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
             You have 48 hours after it arrives. Send a photo and we will reprint or refund it.
           </p>
-          <div className={QUIET}>Report a problem</div>
+          <button type="button" onClick={back} className={QUIET}>Report a problem</button>
         </section>
       </div>
     </Phone>
@@ -723,7 +743,7 @@ export function Status() {
 
 // 9. Nowhere near them. Not a dead end: it says why, and offers to say
 // when that changes.
-export function NoPrinter() {
+export function NoPrinter({ next, back, goTo, demo, set }) {
   return (
     <Phone label="No printer near you">
       <SheetHead onBack title="Printers near you" />
@@ -770,7 +790,7 @@ export function NoPrinter() {
             Email
           </label>
           <input id="w-email" className={FIELD} placeholder="you@example.com" />
-          <div className={`${GO} mt-3`}>Tell me when Ghana opens</div>
+          <button type="button" onClick={next} className={`${GO} mt-3`}>Tell me when Ghana opens</button>
         </div>
 
         <p className="mt-3.5 text-center font-ui text-xs leading-relaxed text-studio-muted">
@@ -779,7 +799,7 @@ export function NoPrinter() {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <div className={QUIET}>Try another city</div>
+        <button type="button" onClick={back} className={QUIET}>Try another city</button>
       </footer>
     </Phone>
   );

@@ -19,7 +19,7 @@ const Step = ({ n, on }) => (
 
 // 1. What a shop opens from the email. The agreement comes before the
 // account exists, which is the whole point of the screen.
-export function Invite() {
+export function Invite({ next, back, goTo, demo, set }) {
   const points = [
     "Jobs arrive one at a time. There is no minimum and no commitment to take any of them.",
     "Print files reach you through a link that stops working after 30 minutes, and only for that one job.",
@@ -71,15 +71,20 @@ export function Invite() {
         </div>
 
         <div className="mt-5 flex gap-3.5 border-t border-studio-line pt-[18px]">
-          <Step n={2} />
+          <Step n={2} on={Boolean(demo.agreed)} />
           <div className="min-w-0 flex-[999_1_auto]">
             <h2 className="font-ui text-base font-semibold text-studio-muted">Accept it</h2>
-            <div className="mt-3 flex items-start gap-3 rounded-[10px] border border-studio-line bg-studio-paper p-3.5">
-              <span className="mt-px size-5 shrink-0 rounded border border-studio-edge bg-studio-card" />
-              <span className="font-ui text-sm leading-relaxed text-studio-muted">
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-[10px] border border-studio-line bg-studio-paper p-3.5">
+              <input
+                type="checkbox"
+                className="mt-px size-5 shrink-0 accent-studio-brand"
+                checked={Boolean(demo.agreed)}
+                onChange={(event) => set({ agreed: event.target.checked })}
+              />
+              <span className="font-ui text-sm leading-relaxed">
                 I have read the printer agreement and I accept it on behalf of iPrints.
               </span>
-            </div>
+            </label>
             <p className="mt-2.5 flex items-center gap-2 font-ui text-xs font-medium text-studio-warn">
               <Clock size={14} />
               Open the agreement first. We record the moment you accept, and which version.
@@ -88,13 +93,13 @@ export function Invite() {
         </div>
       </section>
 
-      <section className={`${CARD} mt-4 px-[22px] py-5 opacity-60`} aria-label="Make your account">
+      <section className={`${CARD} mt-4 px-[22px] py-5 ${demo.agreed ? "" : "opacity-60"}`} aria-label="Make your account">
         <div className="flex gap-3.5">
-          <Step n={3} />
+          <Step n={3} on={Boolean(demo.agreed)} />
           <div className="min-w-0 flex-[999_1_auto]">
-            <h2 className="font-ui text-base font-semibold text-studio-muted">Make your sign-in</h2>
+            <h2 className={`font-ui text-base font-semibold ${demo.agreed ? "text-studio-ink" : "text-studio-muted"}`}>Make your sign-in</h2>
             <p className="mb-4 mt-1.5 font-ui text-sm text-studio-muted">
-              Opens once the agreement is accepted.
+              {demo.agreed ? "Pick a password and the shop is set up." : "Opens once the agreement is accepted."}
             </p>
             <div className="flex flex-wrap gap-3.5">
               <div className="min-w-0 flex-[999_1_220px]">
@@ -110,9 +115,9 @@ export function Invite() {
                 </div>
               </div>
             </div>
-            <span className="mt-4 inline-flex min-h-[50px] items-center rounded-[10px] bg-office-off px-6 font-ui text-[15px] font-semibold text-white">
+            <button type="button" disabled={!demo.agreed} onClick={next} className={`mt-4 inline-flex min-h-[50px] items-center rounded-[10px] px-6 font-ui text-[15px] font-semibold text-white ${demo.agreed ? "bg-studio-brand" : "bg-office-off"}`}>
               Create the account
-            </span>
+            </button>
           </div>
         </div>
       </section>
@@ -126,7 +131,7 @@ export function Invite() {
 }
 
 // 2.
-export function Jobs() {
+export function Jobs({ next, back, goTo, demo, set }) {
   const jobs = [
     {
       title: "Urokojin, Vol. 1",
@@ -239,7 +244,7 @@ export function Jobs() {
 }
 
 // 3. The job itself. Everything a press needs and nothing it does not.
-export function Job() {
+export function Job({ next, back, goTo, demo, set }) {
   const spec = [
     ["Copies", "1"],
     ["Trim size", "6.625 × 10.25 in"],
@@ -284,7 +289,7 @@ export function Job() {
                   <p className="font-ui text-sm font-medium text-studio-ink">{name}</p>
                   <p className="mt-0.5 font-ui text-xs text-studio-muted">{size}</p>
                 </div>
-                <span className={BTN_QUIET}>Download</span>
+                <button type="button" onClick={next} className={BTN_QUIET}>Download</button>
               </div>
             ))}
             <p className="mt-3.5 flex items-center gap-2 font-ui text-xs leading-relaxed text-studio-warn">
@@ -335,7 +340,7 @@ export function Job() {
               Courier: <strong className="text-studio-ink">GIG Logistics</strong>, booked by us.
               They collect from you.
             </p>
-            <span className={`${BTN_QUIET} mt-3 w-full`}>Print the address label</span>
+            <button type="button" onClick={next} className={`${BTN_QUIET} mt-3 w-full`}>Print the address label</button>
           </section>
 
           <section className={`${CARD} p-5`} aria-label="When it is done">
@@ -343,8 +348,8 @@ export function Job() {
             <p className="mb-3.5 mt-1.5 font-ui text-[13px] leading-relaxed text-studio-muted">
               Tell us at each point. The reader is watching this move.
             </p>
-            <span className={`${BTN} w-full`}>I have started printing</span>
-            <span className={`${BTN_QUIET} mt-2.5 w-full`}>Handed to the courier</span>
+            <button type="button" onClick={next} className={`${BTN} w-full`}>I have started printing</button>
+            <button type="button" onClick={next} className={`${BTN_QUIET} mt-2.5 w-full`}>Handed to the courier</button>
             <div className="mt-3.5 border-t border-studio-line pt-3.5">
               <label className={LABEL} htmlFor="tracking">
                 Their tracking number

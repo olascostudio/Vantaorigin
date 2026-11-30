@@ -20,6 +20,13 @@ export default function FlowPlayer({ flow }) {
   const screen = flow.screens[index];
   const [menu, setMenu] = useState(false);
 
+  // What the person clicking has decided so far. Held here rather than in
+  // each screen, because the point of a walkthrough is that a choice made
+  // on one screen is still true on the next: pick the cheaper press and
+  // the total three screens later has to agree.
+  const [demo, setDemo] = useState(flow.start ?? {});
+  const set = (patch) => setDemo((current) => ({ ...current, ...patch }));
+
   // A prototype is not a page we want indexed as if it were the product.
   usePrivatePage();
 
@@ -119,7 +126,16 @@ export default function FlowPlayer({ flow }) {
       </div>
 
       <main className="flex-1">
-        <Screen />
+        <Screen
+          next={() => go(index + 1)}
+          back={() => go(index - 1)}
+          goTo={(title) => {
+            const at = flow.screens.findIndex((row) => row.title === title);
+            if (at >= 0) go(at);
+          }}
+          demo={demo}
+          set={set}
+        />
       </main>
 
       <footer className="border-t border-white/10 bg-night-bar px-4 py-4 sm:px-6">

@@ -33,7 +33,7 @@ export const FLOWS = [
       },
       {
         title: "Pricing it per country",
-        note: "The screen the feature turns on: printing, delivery, fees, floor, price and what they keep, all on one line.",
+        note: "The right way round: they type what they keep, and the reader's price is the answer. Try changing it.",
         render: Creator.Pricing,
       },
       {

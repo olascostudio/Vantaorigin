@@ -43,7 +43,7 @@ function State({ tone, children }) {
 }
 
 // 1. Everything waiting on somebody, with what the next move is.
-export function Queue() {
+export function Queue({ next, back, goTo, demo, set }) {
   const rows = [
     ["VO-1039", "Urokojin, Vol. 1", "6.625 × 10.25in", "Ikeja, Lagos", "₦11,000", "2 days", "Send to a printer", true],
     ["VO-1043", "Urokojin, Vol. 1", "6.625 × 10.25in", "Yaba, Lagos", "₦11,000", "4 hours", "Send to a printer"],
@@ -110,7 +110,7 @@ export function Queue() {
 }
 
 // 2. One order: the two moves you make on it, and where the money sits.
-export function Order() {
+export function Order({ next, back, goTo, demo, set }) {
   const money = [
     ["The printer", "₦3,450", "Paid monthly against what they printed"],
     ["The courier", "₦1,500", "Booked by us"],
@@ -134,8 +134,8 @@ export function Order() {
               <div className={`${FIELD} flex items-center`}>Printfactory, Anthony</div>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
-              <span className={A_BTN}>Make a link</span>
-              <span className={A_BTN_QUIET}>Mark as in production</span>
+              <button type="button" onClick={next} className={A_BTN}>Make a link</button>
+              <button type="button" onClick={next} className={A_BTN_QUIET}>Mark as in production</button>
             </div>
           </section>
 
@@ -155,7 +155,7 @@ export function Order() {
                 <input id="tracking" className={FIELD} placeholder="GIG4471902" />
               </div>
             </div>
-            <span className={`${A_BTN_QUIET} mt-4`}>Mark as shipped</span>
+            <button type="button" onClick={next} className={`${A_BTN_QUIET} mt-4`}>Mark as shipped</button>
             <p className="mt-3 font-ui text-xs text-office-muted">
               The reader is emailed the moment this is set. A shipped order with no tracking number
               is a support email waiting to happen.
@@ -211,13 +211,14 @@ export function Order() {
 
 // 3. The claim. The one screen where somebody is unhappy, so it leads with
 // what they said rather than with what you can do about it.
-export function Claim() {
+export function Claim({ next, back, goTo, demo, set }) {
   const choices = [
-    ["Print it again", "A fresh copy at no charge. The reader keeps the damaged one. Ola's share is untouched.", true],
+    ["Print it again", "A fresh copy at no charge. The reader keeps the damaged one. Ola's share is untouched."],
     ["Refund part of it", "They keep the book and get something back. You choose how much."],
     ["Refund all of it", "£14.20 back. Ola's share is reversed with it, so tell him why."],
     ["Turn it down", "Only with a reason they can read. They will be told, and they will reply."],
   ];
+  const picked = demo.outcome ?? "Print it again";
 
   return (
     <AdminFrame
@@ -249,19 +250,27 @@ export function Claim() {
 
           <section className={`${A_CARD} p-5`} aria-label="Decide">
             <h2 className="font-ui text-base font-semibold text-office-ink">What should happen</h2>
-            <div className="mt-3.5 flex flex-col gap-2.5">
-              {choices.map(([name, note, on]) => (
-                <div
+            <div
+              role="radiogroup"
+              aria-label="What should happen"
+              className="mt-3.5 flex flex-col gap-2.5"
+            >
+              {choices.map(([name, note]) => (
+                <button
                   key={name}
-                  className={`rounded-[10px] border px-4 py-3 ${
-                    on
+                  type="button"
+                  role="radio"
+                  aria-checked={name === picked}
+                  onClick={() => set({ outcome: name })}
+                  className={`w-full rounded-[10px] border px-4 py-3 text-left transition-colors ${
+                    name === picked
                       ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
-                      : "border-studio-edge bg-white"
+                      : "border-studio-edge bg-white hover:bg-office-paper"
                   }`}
                 >
                   <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
                   <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -277,7 +286,7 @@ export function Claim() {
               />
             </div>
 
-            <span className={`${A_BTN} mt-4`}>Settle this claim</span>
+            <button type="button" onClick={next} className={`${A_BTN} mt-4`}>Settle this claim</button>
           </section>
         </div>
 
@@ -322,7 +331,7 @@ export function Claim() {
 }
 
 // 4.
-export function Printers() {
+export function Printers({ next, back, goTo, demo, set }) {
   const shops = [
     ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "Fine", "good"],
     ["Leeds Print Co", "Leeds, UK", "41 jobs", "2 claims, both binding", "warn"],
@@ -353,9 +362,9 @@ export function Printers() {
                     {tone === "muted" ? standing : <State tone={tone}>{standing}</State>}
                   </td>
                   <td className={A_TD}>
-                    <span className={A_BTN_QUIET}>
+                    <button type="button" onClick={next} className={A_BTN_QUIET}>
                       {tone === "muted" ? "Send again" : "Nudge"}
-                    </span>
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -397,14 +406,14 @@ export function Printers() {
         <code className="mt-2 block break-all rounded-[10px] border border-office-line bg-office-paper px-3.5 py-3 font-code text-[13px] text-office-body">
           vantaorigin.com/printers/join/inv_7f3a21c9
         </code>
-        <span className={`${A_BTN} mt-4`}>Email it to them</span>
+        <button type="button" onClick={next} className={`${A_BTN} mt-4`}>Email it to them</button>
       </section>
     </AdminFrame>
   );
 }
 
 // 5.
-export function Payouts() {
+export function Payouts({ next, back, goTo, demo, set }) {
   const rows = [
     ["Ola Oriola", "Creator · 7 orders", "GTBank ····4471", "₦28,700", "Due now", "good"],
     ["Printfactory", "Printer · 11 jobs", "Zenith ····8820", "₦38,200", "Due now", "good"],
@@ -427,7 +436,7 @@ export function Payouts() {
       <section aria-label="Due now" className={`${A_CARD} mt-5 overflow-hidden`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-office-line px-4 py-3.5">
           <h2 className="font-ui text-base font-semibold text-office-ink">Due now</h2>
-          <span className={A_BTN_QUIET}>Download as CSV</span>
+          <button type="button" onClick={next} className={A_BTN_QUIET}>Download as CSV</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse">
@@ -471,7 +480,7 @@ export function Payouts() {
 }
 
 // 6.
-export function Rates() {
+export function Rates({ next, back, goTo, demo, set }) {
   const costs = [
     ["Printfactory", "6.625 × 10.25in colour comic", "₦3,200", "₦2,400", "₦250", "Quoted"],
     ["Printfactory", "6 × 9in B&W paperback", "₦2,750", "₦2,050", "₦250", "Quoted"],
@@ -487,7 +496,7 @@ export function Rates() {
       <section className={`${A_CARD} mt-6 overflow-hidden`} aria-label="Printer costs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-office-line px-4 py-3.5">
           <h2 className="font-ui text-base font-semibold text-office-ink">What a printer charges</h2>
-          <span className={A_BTN_QUIET}>Add a printer</span>
+          <button type="button" onClick={next} className={A_BTN_QUIET}>Add a printer</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] border-collapse">

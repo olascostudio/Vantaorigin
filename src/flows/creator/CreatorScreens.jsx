@@ -1,21 +1,72 @@
-// A creator's journey, as drawn.
+// A creator's journey, as drawn, and clickable.
 //
-// The same six screens that are built for real, with the mockup's own
-// numbers in them. Worth having both: the real ones need an account, a
-// book and a printer's quote before they show anything, and this is for
-// handing to somebody who has none of those.
-import {
-  StudioFrame,
-  CARD,
-  TH,
-  TD,
-  NUM,
-  BTN,
-  BTN_QUIET,
-  FIELD,
-  LABEL,
-} from "../Chrome.jsx";
+// Every control here works against demo state held by the player, so a
+// price typed on one screen is still that price two screens later. None of
+// it reaches a server: the arithmetic is the real formula run in the
+// browser, which is exactly what the built screens must never do, and
+// exactly what a walkthrough has to do to be worth clicking.
+//
+// The pricing model is the corrected one. A creator says what they want to
+// KEEP, and the buyer's total is that plus printing, plus delivery, plus
+// our share. Their take is the input and the buyer's total is the output,
+// so there is no floor to enforce and nothing to refuse.
+import { useState } from "react";
+import { StudioFrame, CARD, TH, TD, NUM, BTN, BTN_QUIET, FIELD, LABEL } from "../Chrome.jsx";
 import { Box, Clock, Tick, Truck } from "../Glyphs.jsx";
+
+// What each country costs us before the creator's own take. Printing is the
+// cheapest nearby press; a reader who picks a dearer one pays the
+// difference, and the creator's take does not move.
+const PLACES = [
+  {
+    code: "NG",
+    name: "Nigeria",
+    symbol: "₦",
+    rail: "NGN · Paystack · 2 to 4 days",
+    print: 3200,
+    delivery: 1500,
+    feeRate: 0.015,
+    keep: 4100,
+    step: 100,
+  },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    symbol: "£",
+    rail: "GBP · Stripe · 3 to 5 days",
+    print: 410,
+    delivery: 290,
+    feeRate: 0.029,
+    keep: 530,
+    step: 10,
+    minor: true,
+  },
+  {
+    code: "GH",
+    name: "Ghana",
+    symbol: "₵",
+    rail: "No press yet",
+    closed: true,
+  },
+];
+
+const PLATFORM_RATE = 0.1;
+
+// The buyer's total, from the creator's take upwards. The card fee is a cut
+// of the total it is part of, so it is solved rather than added: the other
+// three parts divided by what is left after the gateway takes its share.
+function billFor(place, keep) {
+  const parts = keep + place.print + place.delivery;
+  const platform = Math.round(keep * PLATFORM_RATE);
+  const beforeFee = parts + platform;
+  const total = Math.ceil(beforeFee / (1 - place.feeRate));
+  return { platform, fee: total - beforeFee, total };
+}
+
+const show = (place, amount) =>
+  place.minor
+    ? `${place.symbol}${(amount / 100).toFixed(2)}`
+    : `${place.symbol}${amount.toLocaleString()}`;
 
 function Figure({ label, value, note }) {
   return (
@@ -45,7 +96,7 @@ const Plus = () => (
 );
 
 // 1.
-export function Dashboard() {
+export function Dashboard({ next, goTo, demo }) {
   const orders = [
     ["VO-1043", "Urokojin, Vol. 1", "In production", "warn", "₦4,100"],
     ["VO-1042", "Atlas Veyron", "Shipped", "info", "₦4,100"],
@@ -58,14 +109,14 @@ export function Dashboard() {
       title="Dashboard"
       lead="Your books, your orders, and what you are owed."
       action={
-        <span className={BTN}>
+        <button type="button" className={BTN} onClick={() => goTo("Adding a book")}>
           <Plus />
           Add a book
-        </span>
+        </button>
       }
     >
       <section aria-label="Summary" className="mt-[26px] grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Figure label="Books published" value="3" />
+        <Figure label="Books published" value={demo.published ? 3 : 2} />
         <Figure label="Orders this month" value="18" />
         <Figure label="Awaiting fulfilment" value="4" />
         <Figure label="Owed to you" value="₦74,200" note="Held until each order completes" />
@@ -75,7 +126,13 @@ export function Dashboard() {
         <section className={`${CARD} min-w-0 flex-[999_1_420px]`} aria-label="Recent orders">
           <div className="flex items-center justify-between gap-3 border-b border-studio-line px-5 py-4">
             <h2 className="font-ui text-base font-semibold text-studio-ink">Recent orders</h2>
-            <span className="font-ui text-[13px] font-medium text-studio-brand">All orders</span>
+            <button
+              type="button"
+              onClick={() => goTo("Their orders")}
+              className="font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark"
+            >
+              All orders
+            </button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">
@@ -121,47 +178,83 @@ export function Dashboard() {
         <section className={`${CARD} min-w-0 flex-[1_1_300px] p-5`} aria-label="Set-up">
           <h2 className="font-ui text-base font-semibold text-studio-ink">Finish setting up</h2>
           <p className="mb-4 mt-1.5 font-ui text-[13px] text-studio-muted">
-            Two things left before readers can buy.
+            {demo.published ? "You are selling." : "What is left before readers can buy."}
           </p>
 
-          <div className="flex items-start gap-2.5 border-t border-studio-line py-3">
-            <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-studio-good">
-              <Tick tone="#ffffff" size={12} weight={3} />
-            </span>
-            <p className="font-ui text-sm text-studio-muted line-through">
-              Upload your print files
-            </p>
-          </div>
-          {[
-            ["Set a price for each country", "Open pricing"],
-            ["Put the button on your site", "Get the code"],
-          ].map(([task, cta]) => (
-            <div key={task} className="flex items-start gap-2.5 border-t border-studio-line py-3">
-              <span className="mt-px size-5 shrink-0 rounded-full border-[1.5px] border-studio-edge" />
-              <div className="min-w-0">
-                <p className="font-ui text-sm font-medium text-studio-ink">{task}</p>
-                <span className="mt-1 inline-block font-ui text-[13px] font-medium text-studio-brand">
-                  {cta}
-                </span>
-              </div>
-            </div>
-          ))}
+          <Task done label="Upload your print files" />
+          <Task
+            done={Boolean(demo.keep)}
+            label="Set a price for each country"
+            cta="Open pricing"
+            onGo={() => goTo("Pricing it per country")}
+          />
+          <Task
+            done={Boolean(demo.published)}
+            label="Put the button on your site"
+            cta="Get the code"
+            onGo={() => goTo("Putting it on their own site")}
+          />
         </section>
       </div>
+
+      <button type="button" onClick={next} className={`${BTN_QUIET} mt-6`}>
+        Next: their books
+      </button>
     </StudioFrame>
   );
 }
 
+function Task({ done, label, cta, onGo }) {
+  return (
+    <div className="flex items-start gap-2.5 border-t border-studio-line py-3">
+      {done ? (
+        <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-studio-good">
+          <Tick tone="#ffffff" size={12} weight={3} />
+        </span>
+      ) : (
+        <span className="mt-px size-5 shrink-0 rounded-full border-[1.5px] border-studio-edge" />
+      )}
+      <div className="min-w-0">
+        <p
+          className={`font-ui text-sm ${
+            done ? "text-studio-muted line-through" : "font-medium text-studio-ink"
+          }`}
+        >
+          {label}
+        </p>
+        {!done && cta && (
+          <button
+            type="button"
+            onClick={onGo}
+            className="mt-1 font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark"
+          >
+            {cta}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // 2.
-export function Books() {
+export function Books({ goTo, demo }) {
+  const ng = PLACES[0];
+  const keep = demo.keep ?? ng.keep;
+
   const books = [
     {
       title: "Urokojin, Vol. 1",
       spec: "6.625 × 10.25in full colour comic · 32 pages",
-      state: "On sale in 2 countries",
-      tone: "good",
-      retail: "₦9,500",
-      actions: ["Pricing", "Embed"],
+      state: demo.published
+        ? "On sale in 2 countries"
+        : demo.keep
+          ? "Priced, ready to go on sale"
+          : "Needs a price before it can sell",
+      tone: demo.published ? "good" : demo.keep ? "muted" : "warn",
+      retail: demo.keep ? show(ng, billFor(ng, keep).total) : "Not set",
+      action: demo.published ? "Embed" : demo.keep ? "Put it on sale" : "Set a price",
+      to: demo.published ? "Putting it on their own site" : "Pricing it per country",
+      primary: !demo.published,
     },
     {
       title: "Atlas Veyron",
@@ -169,8 +262,8 @@ export function Books() {
       state: "Needs a price before it can sell",
       tone: "warn",
       retail: "Not set",
-      actions: ["Set a price"],
-      primary: true,
+      action: "Set a price",
+      to: "Pricing it per country",
     },
     {
       title: "The Vantaverse: First Chaos",
@@ -178,7 +271,8 @@ export function Books() {
       state: "Draft, files not uploaded",
       tone: "muted",
       retail: "Not set",
-      actions: ["Finish it"],
+      action: "Finish it",
+      to: "Adding a book",
     },
   ];
 
@@ -188,10 +282,10 @@ export function Books() {
       title="Your books"
       lead="Everything you have listed, and where each one stands."
       action={
-        <span className={BTN}>
+        <button type="button" className={BTN} onClick={() => goTo("Adding a book")}>
           <Plus />
           Add a book
-        </span>
+        </button>
       }
     >
       <section aria-label="Books" className="mt-[26px] flex flex-col gap-3.5">
@@ -223,24 +317,22 @@ export function Books() {
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-ui text-xs text-studio-muted">Retail</p>
+                <p className="font-ui text-xs text-studio-muted">A reader pays</p>
                 <p
                   className={`mt-1 font-ui text-lg font-semibold ${
-                    book.retail === "Not set"
-                      ? "text-studio-muted"
-                      : "tabular-nums text-studio-ink"
+                    book.retail === "Not set" ? "text-studio-muted" : "tabular-nums text-studio-ink"
                   }`}
                 >
                   {book.retail}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
-                {book.actions.map((action, at) => (
-                  <span key={action} className={book.primary && at === 0 ? BTN : BTN_QUIET}>
-                    {action}
-                  </span>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => goTo(book.to)}
+                className={book.primary ? BTN : BTN_QUIET}
+              >
+                {book.action}
+              </button>
             </article>
           );
         })}
@@ -250,19 +342,34 @@ export function Books() {
 }
 
 // 3.
-export function AddBook() {
-  const next = [
-    "You set a price per country, at or above the floor we compute.",
+export function AddBook({ next, goTo }) {
+  const [form, setForm] = useState({
+    title: "Urokojin, Vol. 1",
+    description: "What was left behind when the First Chaos struck the first laws of reality.",
+    format: "6.625 × 10.25in full colour comic",
+    pages: "32",
+    rights: false,
+  });
+
+  const nextStep = [
+    "You say what you want to keep on each copy.",
+    "We add printing, delivery and our share to get the reader's price.",
     "You paste one line of code on your own site.",
     "A reader buys without leaving your page.",
-    "A printer near them prints and delivers it.",
+    "A press near them prints and delivers it.",
     "Your share is released 48 hours after delivery.",
   ];
 
   return (
     <StudioFrame here="Add a book" title="Add a book" lead="Four things, then it can be priced.">
       <div className="mt-[26px] flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-[18px]">
+        <form
+          className="flex min-w-0 flex-[999_1_460px] flex-col gap-[18px]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            goTo("Pricing it per country");
+          }}
+        >
           <section className={`${CARD} p-[22px]`} aria-label="Details">
             <h2 className="font-ui text-base font-semibold text-studio-ink">Details</h2>
             <p className="mb-[18px] mt-1 font-ui text-[13px] text-studio-muted">
@@ -273,7 +380,12 @@ export function AddBook() {
               <label className={LABEL} htmlFor="c-title">
                 Title
               </label>
-              <input id="c-title" className={FIELD} defaultValue="Urokojin, Vol. 1" />
+              <input
+                id="c-title"
+                className={FIELD}
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
             </div>
             <div className="mb-4">
               <label className={LABEL} htmlFor="c-desc">
@@ -283,24 +395,41 @@ export function AddBook() {
                 id="c-desc"
                 rows={3}
                 className={`${FIELD} resize-y py-3`}
-                defaultValue="What was left behind when the First Chaos struck the first laws of reality."
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
             </div>
             <div className="flex flex-wrap gap-4">
               <div className="min-w-0 flex-[999_1_240px]">
-                <span className={LABEL}>Format</span>
-                <div className={`${FIELD} flex items-center`}>
-                  6.625 × 10.25in full colour comic
-                </div>
+                <label className={LABEL} htmlFor="c-format">
+                  Format
+                </label>
+                <select
+                  id="c-format"
+                  className={FIELD}
+                  value={form.format}
+                  onChange={(e) => setForm({ ...form, format: e.target.value })}
+                >
+                  <option>6.625 × 10.25in full colour comic</option>
+                  <option>6 × 9in B&amp;W paperback</option>
+                  <option>5.5 × 8.5in B&amp;W paperback</option>
+                  <option>A5 perfect bound</option>
+                </select>
                 <p className="mt-1.5 font-ui text-xs text-studio-muted">
-                  Printers quote per format. This cannot change after an order exists.
+                  Presses quote per format. This cannot change after an order exists.
                 </p>
               </div>
               <div className="min-w-0 flex-[1_1_140px]">
                 <label className={LABEL} htmlFor="c-pages">
                   Page count
                 </label>
-                <input id="c-pages" className={FIELD} defaultValue="32" />
+                <input
+                  id="c-pages"
+                  className={FIELD}
+                  type="number"
+                  value={form.pages}
+                  onChange={(e) => setForm({ ...form, pages: e.target.value })}
+                />
               </div>
             </div>
           </section>
@@ -308,25 +437,23 @@ export function AddBook() {
           <section className={`${CARD} p-[22px]`} aria-label="Print files">
             <h2 className="font-ui text-base font-semibold text-studio-ink">Print files</h2>
             <p className="mb-[18px] mt-1 font-ui text-[13px] text-studio-muted">
-              Held privately. Only the printer handling your order sees them, through a link that
+              Held privately. Only the press handling your order sees them, through a link that
               expires.
             </p>
             <div className="mb-3 flex items-center gap-3.5 rounded-[10px] border border-studio-line bg-studio-paper p-3.5">
               <Tick size={20} />
               <div className="min-w-0 flex-[999_1_auto]">
-                <p className="font-ui text-sm font-medium text-studio-ink">
-                  urokojin-interior.pdf
-                </p>
+                <p className="font-ui text-sm font-medium text-studio-ink">urokojin-interior.pdf</p>
                 <p className="mt-0.5 font-ui text-xs text-studio-muted">32 pages · 48.2 MB</p>
               </div>
-              <span className={BTN_QUIET}>Replace</span>
+              <button type="button" className={BTN_QUIET}>
+                Replace
+              </button>
             </div>
             <label className={LABEL} htmlFor="c-cover">
               Cover PDF
             </label>
-            <div className={`${FIELD} flex items-center text-studio-muted`}>
-              Choose a file&hellip;
-            </div>
+            <input id="c-cover" type="file" className={`${FIELD} py-2.5`} />
             <p className="mt-1.5 font-ui text-xs text-studio-muted">
               Full wrap, with bleed. We check the trim size against the format above.
             </p>
@@ -337,24 +464,38 @@ export function AddBook() {
             <p className="mb-4 mt-1 font-ui text-[13px] text-studio-muted">
               We record this with a timestamp when you save.
             </p>
-            <div className="flex items-start gap-3">
-              <span className="mt-px size-5 shrink-0 rounded border border-studio-edge bg-studio-card" />
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0 accent-studio-brand"
+                checked={form.rights}
+                onChange={(e) => setForm({ ...form, rights: e.target.checked })}
+              />
               <span className="font-ui text-sm leading-relaxed">
                 I own the print rights for the territories I enable, and I can show that if asked.
               </span>
-            </div>
+            </label>
           </section>
 
           <div className="flex flex-wrap gap-3">
-            <span className={BTN}>Save and set a price</span>
-            <span className={BTN_QUIET}>Save as draft</span>
+            <button type="submit" className={BTN} disabled={!form.rights}>
+              Save and set a price
+            </button>
+            <button type="button" className={BTN_QUIET} onClick={next}>
+              Save as draft
+            </button>
           </div>
-        </div>
+          {!form.rights && (
+            <p className="font-ui text-xs text-studio-muted">
+              Tick the rights box and the first button opens.
+            </p>
+          )}
+        </form>
 
         <aside className={`${CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="What happens next">
           <h2 className="font-ui text-[15px] font-semibold text-studio-ink">What happens next</h2>
           <ol className="mt-3.5 list-decimal pl-[18px] font-ui text-[13px] leading-[1.7]">
-            {next.map((line) => (
+            {nextStep.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ol>
@@ -364,8 +505,19 @@ export function AddBook() {
   );
 }
 
-// 4. The screen the whole feature turns on: six numbers on one line.
-export function Pricing() {
+// 4. The screen the whole model turns on, now the right way round: the
+// creator types what they keep and the reader's price is the answer.
+export function Pricing({ next, demo, set }) {
+  const [typed, setTyped] = useState(() => ({
+    NG: String(demo.keep ?? PLACES[0].keep),
+    GB: String(demo.keepGB ?? PLACES[1].keep),
+  }));
+
+  const valueFor = (place) => {
+    const raw = Number(typed[place.code]);
+    return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  };
+
   return (
     <StudioFrame
       here="Regional pricing"
@@ -374,22 +526,22 @@ export function Pricing() {
     >
       <div
         role="note"
-        className="mt-[22px] flex items-start gap-3 rounded-[10px] border border-studio-note-line border-l-4 border-l-studio-warn bg-studio-note-soft px-4 py-3.5"
+        className="mt-[22px] flex items-start gap-3 rounded-[10px] border border-studio-line bg-studio-card px-4 py-3.5"
       >
-        <Clock size={18} />
-        <p className="font-ui text-[13px] leading-relaxed text-studio-note-ink">
-          <strong className="text-studio-warn">Every cost below is a placeholder.</strong> No real
-          printer quotes exist yet, so the floor cannot be trusted and nothing here should be
-          published.
+        <Tick size={18} />
+        <p className="font-ui text-[13px] leading-relaxed">
+          <strong className="text-studio-ink">You say what you keep.</strong> Printing, delivery
+          and our share are added on top to make the reader&rsquo;s price, so you can never price
+          below cost and there is nothing for us to refuse.
         </p>
       </div>
 
       <section aria-label="Prices by country" className={`${CARD} mt-5 overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse">
+          <table className="w-full min-w-[720px] border-collapse">
             <thead>
               <tr>
-                {["Country", "Printing", "Delivery", "Fees", "Floor", "Your price", "You keep"].map(
+                {["Country", "You keep", "Printing", "Delivery", "Our share", "Card fee", "A reader pays"].map(
                   (head, at) => (
                     <th key={head} scope="col" className={`${TH} ${at ? NUM : ""}`}>
                       {head}
@@ -399,77 +551,80 @@ export function Pricing() {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td className={TD}>
-                  <span className="font-medium text-studio-ink">Nigeria</span>
-                  <span className="block font-ui text-xs text-studio-muted">
-                    NGN · Paystack · 2 to 4 days
-                  </span>
-                </td>
-                <td className={`${TD} ${NUM}`}>₦3,200</td>
-                <td className={`${TD} ${NUM}`}>₦1,500</td>
-                <td className={`${TD} ${NUM}`}>₦1,250</td>
-                <td className={`${TD} ${NUM} font-semibold text-studio-ink`}>₦5,950</td>
-                <td className={`${TD} ${NUM}`}>
-                  <span className={`${FIELD} inline-flex w-[118px] items-center justify-end`}>
-                    9,500
-                  </span>
-                </td>
-                <td className={`${TD} ${NUM} font-semibold text-studio-good`}>₦3,550</td>
-              </tr>
-              <tr>
-                <td className={TD}>
-                  <span className="font-medium text-studio-ink">United Kingdom</span>
-                  <span className="block font-ui text-xs text-studio-muted">
-                    GBP · Stripe · 3 to 5 days
-                  </span>
-                </td>
-                <td className={`${TD} ${NUM}`}>£4.10</td>
-                <td className={`${TD} ${NUM}`}>£2.90</td>
-                <td className={`${TD} ${NUM}`}>£1.05</td>
-                <td className={`${TD} ${NUM} font-semibold text-studio-ink`}>£8.05</td>
-                <td className={`${TD} ${NUM}`}>
-                  <span
-                    className={`${FIELD} inline-flex w-[118px] items-center justify-end border-studio-bad outline outline-2 outline-studio-bad outline-offset-[-1px]`}
-                  >
-                    7.50
-                  </span>
-                </td>
-                <td className={`${TD} ${NUM} text-studio-muted`}>&mdash;</td>
-              </tr>
-              <tr>
-                <td colSpan={7} className="border-b border-studio-line px-4 pb-3.5">
-                  <p
-                    role="alert"
-                    className="flex items-center gap-2 font-ui text-[13px] font-medium text-studio-bad"
-                  >
-                    <Clock size={15} tone="currentColor" />
-                    £7.50 is below the £8.05 floor. At this price every sale loses money, so it
-                    cannot be saved.
-                  </p>
-                </td>
-              </tr>
-              <tr>
-                <td className={`${TD} border-b-0`}>
-                  <span className="font-medium text-studio-muted">Ghana</span>
-                  <span className="block font-ui text-xs text-studio-muted">No printer yet</span>
-                </td>
-                <td className={`${TD} border-b-0 text-studio-muted`} colSpan={5}>
-                  Readers here join a waiting list instead of ordering.
-                </td>
-                <td className={`${TD} ${NUM} border-b-0`}>
-                  <span className={BTN_QUIET}>Notify me</span>
-                </td>
-              </tr>
+              {PLACES.map((place) => {
+                if (place.closed) {
+                  return (
+                    <tr key={place.code}>
+                      <td className={`${TD} border-b-0`}>
+                        <span className="font-medium text-studio-muted">{place.name}</span>
+                        <span className="block font-ui text-xs text-studio-muted">
+                          {place.rail}
+                        </span>
+                      </td>
+                      <td className={`${TD} border-b-0 text-studio-muted`} colSpan={6}>
+                        Readers here join a waiting list until a press opens nearby.
+                      </td>
+                    </tr>
+                  );
+                }
+
+                const keep = valueFor(place);
+                const bill = billFor(place, keep);
+
+                return (
+                  <tr key={place.code}>
+                    <td className={TD}>
+                      <span className="font-medium text-studio-ink">{place.name}</span>
+                      <span className="block font-ui text-xs text-studio-muted">{place.rail}</span>
+                    </td>
+                    <td className={`${TD} ${NUM}`}>
+                      <label className="sr-only" htmlFor={`keep-${place.code}`}>
+                        What you keep in {place.name}
+                      </label>
+                      <input
+                        id={`keep-${place.code}`}
+                        className={`${FIELD} w-[110px] text-right tabular-nums`}
+                        type="number"
+                        step={place.step}
+                        min="0"
+                        value={typed[place.code]}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setTyped((current) => ({ ...current, [place.code]: value }));
+                          if (place.code === "NG") set({ keep: Number(value) || 0 });
+                          else set({ keepGB: Number(value) || 0 });
+                        }}
+                      />
+                    </td>
+                    <td className={`${TD} ${NUM}`}>{show(place, place.print)}</td>
+                    <td className={`${TD} ${NUM}`}>{show(place, place.delivery)}</td>
+                    <td className={`${TD} ${NUM}`}>{show(place, bill.platform)}</td>
+                    <td className={`${TD} ${NUM} text-studio-muted`}>{show(place, bill.fee)}</td>
+                    <td className={`${TD} ${NUM} text-[15px] font-semibold text-studio-ink`}>
+                      {keep ? show(place, bill.total) : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </section>
 
       <div className="mt-5 flex flex-wrap items-center gap-3.5">
-        <span className={BTN}>Save prices</span>
-        <p className="font-ui text-[13px] text-studio-muted">
-          The floor is printing, delivery, card fees and the platform fee.
+        <button
+          type="button"
+          className={BTN}
+          onClick={() => {
+            set({ keep: valueFor(PLACES[0]), priced: true });
+            next();
+          }}
+        >
+          Save prices
+        </button>
+        <p className="max-w-[460px] font-ui text-[13px] leading-relaxed text-studio-muted">
+          Printing is the nearest press. A reader who picks a dearer one pays the difference, and
+          your own take does not move.
         </p>
       </div>
     </StudioFrame>
@@ -477,7 +632,12 @@ export function Pricing() {
 }
 
 // 5.
-export function Embed() {
+export function Embed({ next, demo, set }) {
+  const [copied, setCopied] = useState(false);
+  const ng = PLACES[0];
+  const keep = demo.keep ?? ng.keep;
+  const bill = billFor(ng, keep);
+
   const snippet = `<script src="https://checkout.vantaorigin.com/embed.js" async></script>
 
 <button data-vanta-book="bk_8f2a41">Buy this book</button>`;
@@ -516,14 +676,22 @@ export function Embed() {
                 </span>
               </div>
             ))}
-            <div className="flex flex-wrap gap-2.5 border-t border-studio-line pt-4">
-              <input className={`${FIELD} min-w-0 flex-[999_1_220px]`} placeholder="yoursite.com" />
-              <span className={BTN_QUIET}>Add site</span>
-            </div>
-            <p className="mt-2.5 font-ui text-xs text-studio-muted">
-              A subdomain is a separate site, which is why shop.vantaorigin.com is queued even
-              though vantaorigin.com is approved.
-            </p>
+            <form
+              className="flex flex-wrap gap-2.5 border-t border-studio-line pt-4"
+              onSubmit={(event) => event.preventDefault()}
+            >
+              <label className="sr-only" htmlFor="site">
+                Add a site
+              </label>
+              <input
+                id="site"
+                className={`${FIELD} min-w-0 flex-[999_1_220px]`}
+                placeholder="yoursite.com"
+              />
+              <button type="submit" className={BTN_QUIET}>
+                Add site
+              </button>
+            </form>
           </section>
 
           <section className={`${CARD} p-[22px]`} aria-label="The code">
@@ -531,16 +699,41 @@ export function Embed() {
               <h2 className="font-ui text-base font-semibold text-studio-ink">
                 Paste this where the button should sit
               </h2>
-              <span className={BTN}>Copy code</span>
+              <button
+                type="button"
+                className={BTN}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(snippet);
+                  } catch {
+                    // A refused clipboard is not worth an error here.
+                  }
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+              >
+                {copied ? "Copied" : "Copy code"}
+              </button>
             </div>
             <pre className="m-0 overflow-x-auto rounded-[10px] bg-studio-ink p-4 font-code text-[13px] leading-[1.7] text-studio-code-ink">
               <code>{snippet}</code>
             </pre>
             <p className="mt-3.5 font-ui text-[13px] text-studio-muted">
-              The code carries the book&rsquo;s id and nothing else. It never carries a price:
-              that is worked out on our side when the order is made.
+              The code carries the book&rsquo;s id and nothing else. It never carries a price: that
+              is worked out on our side when the order is made.
             </p>
           </section>
+
+          <button
+            type="button"
+            className={BTN}
+            onClick={() => {
+              set({ published: true });
+              next();
+            }}
+          >
+            {demo.published ? "It is on sale" : "Put it on sale"}
+          </button>
         </div>
 
         <aside className={`${CARD} min-w-0 flex-[1_1_300px] p-5`} aria-label="Preview">
@@ -554,31 +747,27 @@ export function Embed() {
                 className="h-[92px] rounded-lg border border-studio-line bg-studio-shelf"
                 aria-hidden="true"
               />
-              <p className="mt-3 font-ui text-sm font-semibold text-studio-ink">
-                Urokojin, Vol. 1
-              </p>
+              <p className="mt-3 font-ui text-sm font-semibold text-studio-ink">Urokojin, Vol. 1</p>
               <p className="mt-0.5 font-ui text-xs text-studio-muted">by Ola Oriola</p>
               <div className="mt-3.5 border-t border-studio-line pt-3.5">
                 {[
-                  ["Book", "₦9,500"],
-                  ["Delivery, Lagos", "₦1,500"],
+                  ["The book", keep + bill.platform],
+                  ["Printing, nearest press", ng.print],
+                  ["Delivery", ng.delivery],
                 ].map(([k, v]) => (
-                  <div key={k} className="mb-1.5 flex justify-between font-ui text-[13px]">
-                    <span>{k}</span>
-                    <span className="tabular-nums">{v}</span>
+                  <div key={k} className="mb-1.5 flex justify-between gap-3 font-ui text-[13px]">
+                    <span className="min-w-0">{k}</span>
+                    <span className="shrink-0 tabular-nums">{show(ng, v)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between border-t border-studio-line pt-2 font-ui text-sm font-semibold text-studio-ink">
                   <span>Total</span>
-                  <span className="tabular-nums">₦11,000</span>
+                  <span className="tabular-nums">{show(ng, bill.total)}</span>
                 </div>
               </div>
               <p className="mt-3 font-ui text-xs text-studio-muted">
-                Arrives in 2 to 4 days. Printed in Nigeria, so there is nothing to pay at customs.
+                Moves with the press they pick. You keep {show(ng, keep)} either way.
               </p>
-              <div className="mt-3 flex min-h-[40px] items-center justify-center rounded-[10px] bg-studio-brand font-ui text-sm font-semibold text-white">
-                Pay ₦11,000
-              </div>
             </div>
           </div>
         </aside>
@@ -588,14 +777,30 @@ export function Embed() {
 }
 
 // 6.
-export function Orders() {
+export function Orders({ demo }) {
+  const [filter, setFilter] = useState("All");
+
   const rows = [
-    ["VO-1043", "Urokojin, Vol. 1", "Lagos, NG", "In production", "warn", "₦11,000", "₦4,100"],
+    ["VO-1043", "Urokojin, Vol. 1", "Lagos, NG", "In production", "warn", "₦9,900", "₦4,100"],
     ["VO-1042", "Atlas Veyron", "Abuja, NG", "Shipped", "info", "₦12,400", "₦4,100"],
-    ["VO-1040", "Urokojin, Vol. 1", "Ibadan, NG", "Inspection, 31h left", "brand", "₦11,000", "₦4,100"],
+    ["VO-1040", "Urokojin, Vol. 1", "Ibadan, NG", "Inspection, 31h left", "brand", "₦10,300", "₦4,100"],
     ["VO-1038", "Atlas Veyron", "Leeds, UK", "Damage reported", "bad", "£14.20", "On hold"],
-    ["VO-1037", "Urokojin, Vol. 1", "Lagos, NG", "Completed", "good", "₦11,000", "₦4,100"],
+    ["VO-1037", "Urokojin, Vol. 1", "Lagos, NG", "Completed", "good", "₦9,900", "₦4,100"],
   ];
+
+  const chips = [
+    ["All", rows.length],
+    ["In production", 1],
+    ["Shipped", 1],
+    ["Inspection window", 1],
+    ["Disputed", 1],
+    ["Completed", 1],
+  ];
+
+  const shown =
+    filter === "All"
+      ? rows
+      : rows.filter(([, , , state]) => state.toLowerCase().startsWith(filter.toLowerCase().slice(0, 7)));
 
   return (
     <StudioFrame
@@ -610,24 +815,20 @@ export function Orders() {
       </section>
 
       <div role="group" aria-label="Filter orders" className="mt-6 flex flex-wrap gap-2">
-        {[
-          ["All", 18, true],
-          ["In production", 4],
-          ["Shipped", 3],
-          ["Inspection window", 2],
-          ["Disputed", 1],
-          ["Completed", 8],
-        ].map(([name, count, on]) => (
-          <span
+        {chips.map(([name, count]) => (
+          <button
             key={name}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 font-ui text-[13px] font-medium ${
-              on
+            type="button"
+            aria-pressed={filter === name}
+            onClick={() => setFilter(name)}
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 font-ui text-[13px] font-medium transition-colors ${
+              filter === name
                 ? "border-studio-brand bg-studio-brand-soft text-studio-brand"
-                : "border-studio-edge bg-studio-card text-studio-body"
+                : "border-studio-edge bg-studio-card text-studio-body hover:bg-studio-paper"
             }`}
           >
             {name} <span className="tabular-nums">{count}</span>
-          </span>
+          </button>
         ))}
       </div>
 
@@ -636,7 +837,7 @@ export function Orders() {
           <table className="w-full min-w-[820px] border-collapse">
             <thead>
               <tr>
-                {["Order", "Book", "Where", "Status", "Total", "Your share"].map((head, at) => (
+                {["Order", "Book", "Where", "Status", "Reader paid", "Your share"].map((head, at) => (
                   <th key={head} scope="col" className={`${TH} ${at > 3 ? NUM : ""}`}>
                     {head}
                   </th>
@@ -644,7 +845,7 @@ export function Orders() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(([ref, book, where, state, tone, total, share]) => {
+              {shown.map(([ref, book, where, state, tone, total, share]) => {
                 const Mark =
                   tone === "good" ? Tick : tone === "info" ? Truck : tone === "bad" ? Box : Clock;
                 const colour =
@@ -671,22 +872,28 @@ export function Orders() {
                       </span>
                     </td>
                     <td className={`${TD} ${NUM}`}>{total}</td>
-                    <td
-                      className={`${TD} ${NUM} ${share === "On hold" ? "text-studio-muted" : ""}`}
-                    >
+                    <td className={`${TD} ${NUM} ${share === "On hold" ? "text-studio-muted" : ""}`}>
                       {share}
                     </td>
                   </tr>
                 );
               })}
+              {shown.length === 0 && (
+                <tr>
+                  <td className={`${TD} border-b-0 text-studio-muted`} colSpan={6}>
+                    Nothing in that state right now.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
-      <p className="mt-4 font-ui text-[13px] leading-relaxed text-studio-muted">
+      <p className="mt-4 max-w-[640px] font-ui text-[13px] leading-relaxed text-studio-muted">
+        What a reader paid moves with the press they picked. Your share does not:{" "}
+        {show(PLACES[0], demo.keep ?? PLACES[0].keep)} a copy in Nigeria, whichever shop prints it.
         A share moves from held to due 48 hours after delivery, if nobody has reported a problem.
-        Payouts are made by hand while this is new, so tell us if one is late.
       </p>
     </StudioFrame>
   );
