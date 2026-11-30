@@ -1,0 +1,581 @@
+// Your own journey, as drawn.
+//
+// Six screens, and the thread through them is that every order passes
+// through your hands while this is small: you send it to a printer, you
+// watch it ship, you settle a claim when one comes, and you pay everybody.
+// None of that is automated yet, and a prototype that pretended otherwise
+// would be selling you a system you do not have.
+import { AdminFrame, A_CARD, A_TH, A_TD, A_BTN, A_BTN_QUIET, FIELD, LABEL } from "../Chrome.jsx";
+import { Clock, Tick, Truck, Warn } from "../Glyphs.jsx";
+
+const NUM = "text-right tabular-nums";
+
+function Figure({ label, value, note }) {
+  return (
+    <div className={`${A_CARD} p-[18px]`}>
+      <p className="font-ui text-xs font-semibold text-office-muted">{label}</p>
+      <p className="mt-2.5 font-ui text-[26px] font-semibold leading-none tabular-nums text-office-ink">
+        {value}
+      </p>
+      {note && <p className="mt-1.5 font-ui text-xs text-office-muted">{note}</p>}
+    </div>
+  );
+}
+
+function State({ tone, children }) {
+  const colour =
+    tone === "good"
+      ? "text-studio-good"
+      : tone === "bad"
+        ? "text-studio-bad"
+        : tone === "info"
+          ? "text-studio-info"
+          : tone === "brand"
+            ? "text-studio-brand"
+            : "text-studio-warn";
+  const Mark = tone === "good" ? Tick : tone === "info" ? Truck : tone === "bad" ? Warn : Clock;
+  return (
+    <span className={`inline-flex items-center gap-1.5 font-ui text-[13px] font-medium ${colour}`}>
+      <Mark size={14} tone="currentColor" />
+      {children}
+    </span>
+  );
+}
+
+// 1. Everything waiting on somebody, with what the next move is.
+export function Queue() {
+  const rows = [
+    ["VO-1039", "Urokojin, Vol. 1", "6.625 × 10.25in", "Ikeja, Lagos", "₦11,000", "2 days", "Send to a printer", true],
+    ["VO-1043", "Urokojin, Vol. 1", "6.625 × 10.25in", "Yaba, Lagos", "₦11,000", "4 hours", "Send to a printer"],
+    ["VO-1042", "Atlas Veyron", "6 × 9in", "Abuja", "₦12,400", "1 day", "With the courier"],
+    ["VO-1038", "Atlas Veyron", "6 × 9in", "Leeds, UK", "£14.20", "6 hours", "Settle the claim", true],
+  ];
+
+  return (
+    <AdminFrame
+      here="Fulfilment queue"
+      title="Fulfilment queue"
+      lead="Everything waiting on somebody. Oldest at the top."
+    >
+      <section aria-label="Counts" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Figure label="Needs a printer" value="2" note="Nothing moves until you assign one" />
+        <Figure label="In production" value="4" />
+        <Figure label="With the courier" value="3" />
+        <Figure label="Claims open" value="1" note="A reader is waiting on you" />
+      </section>
+
+      <section aria-label="Orders needing work" className={`${A_CARD} mt-5 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] border-collapse">
+            <thead>
+              <tr>
+                {["Order", "Book & format", "Deliver to", "Paid", "Waiting", "Next step"].map(
+                  (head, at) => (
+                    <th key={head} scope="col" className={`${A_TH} ${at === 3 ? NUM : ""}`}>
+                      {head}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([ref, book, format, to, paid, waited, next, urgent]) => (
+                <tr key={ref}>
+                  <td className={`${A_TD} tabular-nums`}>{ref}</td>
+                  <td className={A_TD}>
+                    <span className="font-medium text-office-ink">{book}</span>
+                    <span className="block font-ui text-xs text-office-muted">{format}</span>
+                  </td>
+                  <td className={A_TD}>{to}</td>
+                  <td className={`${A_TD} ${NUM}`}>{paid}</td>
+                  <td className={A_TD}>
+                    {urgent ? <State tone="warn">{waited}</State> : waited}
+                  </td>
+                  <td className={A_TD}>
+                    <span className={urgent ? A_BTN : A_BTN_QUIET}>{next}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p className="mt-4 font-ui text-[13px] text-office-muted">
+        Nothing assigns itself yet. An order sits here until you put a printer on it, which is
+        deliberate while there are few enough to read.
+      </p>
+    </AdminFrame>
+  );
+}
+
+// 2. One order: the two moves you make on it, and where the money sits.
+export function Order() {
+  const money = [
+    ["The printer", "₦3,450", "Paid monthly against what they printed"],
+    ["The courier", "₦1,500", "Booked by us"],
+    ["Our share", "₦1,100", "10% of the book price"],
+    ["Ola Oriola", "₦4,100", "Held until the window passes"],
+  ];
+
+  return (
+    <AdminFrame here="Fulfilment queue" title="VO-1039" lead="Urokojin, Vol. 1 · paid 15 November">
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="Send it to print">
+            <h2 className="font-ui text-base font-semibold text-office-ink">Send it to print</h2>
+            <p className="mb-4 mt-1 font-ui text-[13px] text-office-muted">
+              The shop you pick gets the files and the address, and nothing about the money.
+            </p>
+            <div className="max-w-[320px]">
+              <label className={LABEL} htmlFor="printer">
+                Printer
+              </label>
+              <div className={`${FIELD} flex items-center`}>Printfactory, Anthony</div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <span className={A_BTN}>Make a link</span>
+              <span className={A_BTN_QUIET}>Mark as in production</span>
+            </div>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Delivery">
+            <h2 className="font-ui text-base font-semibold text-office-ink">When it ships</h2>
+            <div className="mt-4 flex flex-wrap gap-4">
+              <div className="min-w-0 flex-[999_1_200px]">
+                <label className={LABEL} htmlFor="courier">
+                  Courier
+                </label>
+                <div className={`${FIELD} flex items-center`}>GIG Logistics</div>
+              </div>
+              <div className="min-w-0 flex-[999_1_200px]">
+                <label className={LABEL} htmlFor="tracking">
+                  Tracking number
+                </label>
+                <input id="tracking" className={FIELD} placeholder="GIG4471902" />
+              </div>
+            </div>
+            <span className={`${A_BTN_QUIET} mt-4`}>Mark as shipped</span>
+            <p className="mt-3 font-ui text-xs text-office-muted">
+              The reader is emailed the moment this is set. A shipped order with no tracking number
+              is a support email waiting to happen.
+            </p>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="Buyer">
+            <h2 className="mb-2.5 font-ui text-[15px] font-semibold text-office-ink">Deliver to</h2>
+            <p className="font-ui text-sm leading-relaxed">
+              A. Okonkwo
+              <br />
+              14 Oduduwa Crescent
+              <br />
+              Off Allen Avenue, near the GTB
+              <br />
+              Ikeja, Lagos
+              <br />
+              <span className="tabular-nums">0801 234 5678</span>
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="The money">
+            <h2 className="mb-1 font-ui text-[15px] font-semibold text-office-ink">
+              Where the money goes
+            </h2>
+            <p className="mb-3 font-ui text-xs text-office-muted">
+              Written when the order was placed. It cannot change afterwards.
+            </p>
+            {money.map(([who, amount, note]) => (
+              <div key={who} className="border-t border-office-line py-2.5">
+                <div className="flex justify-between gap-3 font-ui text-sm">
+                  <span>{who}</span>
+                  <span className="font-semibold tabular-nums text-office-ink">{amount}</span>
+                </div>
+                <p className="mt-0.5 font-ui text-xs text-office-muted">{note}</p>
+              </div>
+            ))}
+            <div className="flex justify-between gap-3 border-t-2 border-office-line pt-2.5 font-ui text-sm font-semibold text-office-ink">
+              <span>The reader paid</span>
+              <span className="tabular-nums">₦11,000</span>
+            </div>
+            <p className="mt-2 font-ui text-xs text-office-muted">
+              The card fee of ₦250 is taken by the provider and never reaches us.
+            </p>
+          </section>
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 3. The claim. The one screen where somebody is unhappy, so it leads with
+// what they said rather than with what you can do about it.
+export function Claim() {
+  const choices = [
+    ["Print it again", "A fresh copy at no charge. The reader keeps the damaged one. Ola's share is untouched.", true],
+    ["Refund part of it", "They keep the book and get something back. You choose how much."],
+    ["Refund all of it", "£14.20 back. Ola's share is reversed with it, so tell him why."],
+    ["Turn it down", "Only with a reason they can read. They will be told, and they will reply."],
+  ];
+
+  return (
+    <AdminFrame
+      here="Fulfilment queue"
+      title="A damage claim"
+      lead="VO-1038 · Atlas Veyron · Leeds, UK · raised 6 hours ago"
+    >
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="What the reader said">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What they said</h2>
+            <blockquote className="mt-3 border-l-[3px] border-studio-note-line bg-studio-note-soft px-4 py-3 font-ui text-sm leading-relaxed text-studio-note-ink">
+              The spine is creased right through and about ten pages have come loose at the
+              bottom. It looks like it was dropped before it was wrapped.
+            </blockquote>
+            <h3 className="mb-2.5 mt-4 font-ui text-[13px] font-semibold text-office-ink">
+              Their photographs
+            </h3>
+            <div className="flex gap-2.5">
+              {[0, 1, 2].map((n) => (
+                <div
+                  key={n}
+                  className="h-20 w-24 rounded-lg border border-office-line bg-studio-shelf"
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Decide">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What should happen</h2>
+            <div className="mt-3.5 flex flex-col gap-2.5">
+              {choices.map(([name, note, on]) => (
+                <div
+                  key={name}
+                  className={`rounded-[10px] border px-4 py-3 ${
+                    on
+                      ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                      : "border-studio-edge bg-white"
+                  }`}
+                >
+                  <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4">
+              <label className={LABEL} htmlFor="note">
+                A note for the reader
+              </label>
+              <textarea
+                id="note"
+                rows={3}
+                className={`${FIELD} resize-y py-3`}
+                defaultValue="Sorry about that. A new copy is being printed today and will be with you by Friday. Keep the damaged one."
+              />
+            </div>
+
+            <span className={`${A_BTN} mt-4`}>Settle this claim</span>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="Held">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">What is on hold</h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              Ola&rsquo;s <strong className="tabular-nums text-office-ink">£5.30</strong> share is
+              frozen until this is settled, and the printer&rsquo;s payment with it.
+            </p>
+            <p className="mt-2.5 font-ui text-xs text-office-muted">
+              Nobody is paid out of a disputed order, which is the point of the 48 hours.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="The order">
+            <h2 className="mb-2.5 font-ui text-[15px] font-semibold text-office-ink">The order</h2>
+            <p className="font-ui text-sm leading-relaxed">
+              Atlas Veyron · 6 × 9in · 180 pages
+              <br />
+              Delivered 14 November
+              <br />
+              <span className="tabular-nums">£14.20</span> paid
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="This printer">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              This printer&rsquo;s record
+            </h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              Leeds Print Co: 41 jobs, 2 claims. Both were binding.
+            </p>
+            <p className="mt-2.5 font-ui text-xs text-office-muted">
+              Two in forty is worth a conversation, not a removal.
+            </p>
+          </section>
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 4.
+export function Printers() {
+  const shops = [
+    ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "Fine", "good"],
+    ["Leeds Print Co", "Leeds, UK", "41 jobs", "2 claims, both binding", "warn"],
+    ["iPrints", "Abuja, NG", "No jobs yet", "Invited 2 days ago, not opened", "muted"],
+  ];
+
+  return (
+    <AdminFrame here="Printers" title="Printers" lead="Who prints for us, and how it is going.">
+      <section aria-label="Printers" className={`${A_CARD} mt-6 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse">
+            <thead>
+              <tr>
+                {["Printer", "Where", "Prints", "Where things stand", "Action"].map((head) => (
+                  <th key={head} scope="col" className={A_TH}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shops.map(([name, where, jobs, standing, tone]) => (
+                <tr key={name}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{name}</td>
+                  <td className={A_TD}>{where}</td>
+                  <td className={`${A_TD} tabular-nums`}>{jobs}</td>
+                  <td className={A_TD}>
+                    {tone === "muted" ? standing : <State tone={tone}>{standing}</State>}
+                  </td>
+                  <td className={A_TD}>
+                    <span className={A_BTN_QUIET}>
+                      {tone === "muted" ? "Send again" : "Nudge"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className={`${A_CARD} mt-5 p-5`} aria-label="Invite a printer">
+        <h2 className="font-ui text-base font-semibold text-office-ink">Invite a printer</h2>
+        <p className="mb-4 mt-1 font-ui text-[13px] text-office-muted">
+          The only way a printer account is made. The link works once and lasts 14 days.
+        </p>
+
+        <div className="flex flex-wrap gap-4">
+          <div className="min-w-0 flex-[999_1_200px]">
+            <label className={LABEL} htmlFor="p-name">
+              Their name
+            </label>
+            <input id="p-name" className={FIELD} defaultValue="iPrints" />
+          </div>
+          <div className="min-w-0 flex-[999_1_200px]">
+            <label className={LABEL} htmlFor="p-email">
+              Their email
+            </label>
+            <input id="p-email" className={FIELD} defaultValue="print@iprints.example" />
+          </div>
+          <div className="min-w-0 flex-[1_1_140px]">
+            <label className={LABEL} htmlFor="p-country">
+              Country
+            </label>
+            <div className={`${FIELD} flex items-center`}>Nigeria</div>
+          </div>
+        </div>
+
+        <p className="mt-4 font-ui text-[13px] text-office-muted">
+          The link, shown once and kept only as a hash:
+        </p>
+        <code className="mt-2 block break-all rounded-[10px] border border-office-line bg-office-paper px-3.5 py-3 font-code text-[13px] text-office-body">
+          vantaorigin.com/printers/join/inv_7f3a21c9
+        </code>
+        <span className={`${A_BTN} mt-4`}>Email it to them</span>
+      </section>
+    </AdminFrame>
+  );
+}
+
+// 5.
+export function Payouts() {
+  const rows = [
+    ["Ola Oriola", "Creator · 7 orders", "GTBank ····4471", "₦28,700", "Due now", "good"],
+    ["Printfactory", "Printer · 11 jobs", "Zenith ····8820", "₦38,200", "Due now", "good"],
+    ["Leeds Print Co", "Printer · 9 jobs", "Monzo ····2210", "£96.40", "Claim open", "warn"],
+    ["Ada Nwosu", "Creator · 2 orders", "Not set", "₦8,200", "No account yet", "bad"],
+  ];
+
+  return (
+    <AdminFrame
+      here="Payouts"
+      title="Payouts"
+      lead="Who is owed what, and whether you can actually pay them."
+    >
+      <section aria-label="Totals" className="mt-6 grid gap-4 sm:grid-cols-3">
+        <Figure label="Due now" value="₦66,900" note="Window passed, no claim open" />
+        <Figure label="Held" value="₦74,200" note="Orders still in their 48 hours" />
+        <Figure label="Blocked" value="₦8,200" note="No bank account on file" />
+      </section>
+
+      <section aria-label="Due now" className={`${A_CARD} mt-5 overflow-hidden`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-office-line px-4 py-3.5">
+          <h2 className="font-ui text-base font-semibold text-office-ink">Due now</h2>
+          <span className={A_BTN_QUIET}>Download as CSV</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] border-collapse">
+            <thead>
+              <tr>
+                {["Who", "For", "Pay into", "Amount", "State", "Action"].map((head, at) => (
+                  <th key={head} scope="col" className={`${A_TH} ${at === 3 ? NUM : ""}`}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([who, what, bank, amount, state, tone]) => (
+                <tr key={who}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{who}</td>
+                  <td className={A_TD}>{what}</td>
+                  <td className={`${A_TD} tabular-nums`}>{bank}</td>
+                  <td className={`${A_TD} ${NUM} font-semibold text-office-ink`}>{amount}</td>
+                  <td className={A_TD}>
+                    <State tone={tone}>{state}</State>
+                  </td>
+                  <td className={A_TD}>
+                    <span className={tone === "good" ? A_BTN : A_BTN_QUIET}>
+                      {tone === "bad" ? "Ask them for it" : "Mark as paid"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p className="mt-4 font-ui text-[13px] leading-relaxed text-office-muted">
+        Payouts are made by hand and marked here. That is honest while the numbers are small, and
+        it is the first thing to automate when they are not.
+      </p>
+    </AdminFrame>
+  );
+}
+
+// 6.
+export function Rates() {
+  const costs = [
+    ["Printfactory", "6.625 × 10.25in colour comic", "₦3,200", "₦2,400", "₦250", "Quoted"],
+    ["Printfactory", "6 × 9in B&W paperback", "₦2,750", "₦2,050", "₦250", "Quoted"],
+    ["Leeds Print Co", "6 × 9in B&W paperback", "£4.10", "£3.20", "£0.40", "Placeholder"],
+  ];
+
+  return (
+    <AdminFrame
+      here="Costs and rates"
+      title="Costs and rates"
+      lead="Every price on the site is worked out from these numbers."
+    >
+      <section className={`${A_CARD} mt-6 overflow-hidden`} aria-label="Printer costs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-office-line px-4 py-3.5">
+          <h2 className="font-ui text-base font-semibold text-office-ink">What a printer charges</h2>
+          <span className={A_BTN_QUIET}>Add a printer</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[800px] border-collapse">
+            <thead>
+              <tr>
+                {["Printer", "Format", "Per copy", "Per copy, 5+", "Packaging", "Quoted"].map(
+                  (head, at) => (
+                    <th key={head} scope="col" className={`${A_TH} ${at > 1 && at < 5 ? NUM : ""}`}>
+                      {head}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {costs.map((row) => (
+                <tr key={`${row[0]}-${row[1]}`}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{row[0]}</td>
+                  <td className={A_TD}>{row[1]}</td>
+                  <td className={`${A_TD} ${NUM}`}>{row[2]}</td>
+                  <td className={`${A_TD} ${NUM}`}>{row[3]}</td>
+                  <td className={`${A_TD} ${NUM}`}>{row[4]}</td>
+                  <td className={A_TD}>
+                    {row[5] === "Quoted" ? (
+                      <State tone="good">Quoted</State>
+                    ) : (
+                      <State tone="warn">Placeholder</State>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <section
+          className={`${A_CARD} min-w-0 flex-[999_1_380px] p-5`}
+          aria-label="Delivery rates"
+        >
+          <h2 className="font-ui text-base font-semibold text-office-ink">Delivery</h2>
+          <p className="mb-3.5 mt-1 font-ui text-[13px] text-office-muted">
+            Per parcel, plus each extra copy in it.
+          </p>
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                {["Where", "Cost", "Days"].map((head, at) => (
+                  <th key={head} scope="col" className={`${A_TH} ${at === 1 ? NUM : ""}`}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Lagos", "₦1,500", "2 to 4"],
+                ["Rest of Nigeria", "₦3,500", "3 to 7"],
+                ["United Kingdom", "£2.90", "3 to 5"],
+              ].map((row) => (
+                <tr key={row[0]}>
+                  <td className={A_TD}>{row[0]}</td>
+                  <td className={`${A_TD} ${NUM}`}>{row[1]}</td>
+                  <td className={`${A_TD} tabular-nums`}>{row[2]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Fees">
+          <h2 className="font-ui text-base font-semibold text-office-ink">Fees</h2>
+          <p className="mb-3.5 mt-1 font-ui text-[13px] text-office-muted">
+            The one number here that is ours rather than somebody else&rsquo;s.
+          </p>
+          <label className={LABEL} htmlFor="fee">
+            Platform fee
+          </label>
+          <div className="flex items-center gap-2">
+            <input id="fee" className={`${FIELD} w-24 text-right tabular-nums`} defaultValue="10" />
+            <span className="font-ui text-sm text-office-muted">% of the book price</span>
+          </div>
+          <p className="mt-3 font-ui text-xs leading-relaxed text-office-muted">
+            For comparison: Gumroad takes 10% plus a fixed fee on a direct sale.
+          </p>
+        </section>
+      </div>
+    </AdminFrame>
+  );
+}

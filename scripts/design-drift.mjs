@@ -55,7 +55,10 @@ for (const file of files) {
 
   text.split(/\r?\n/).forEach((line, index) => {
     if (line.includes("design-drift: allow")) return;
-    for (const hex of line.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {
+    // Not preceded by &, or every HTML numeric entity is a colour: the
+    // naira sign is &#8358; and "8358" is six valid hex digits short of an
+    // argument. This cost a round of false positives to notice.
+    for (const hex of line.match(/(?<!&)#[0-9a-fA-F]{3,8}\b/g) ?? []) {
       const colour = widen(hex.toLowerCase());
       if (known.has(colour) || known.has(hex.toLowerCase())) continue;
       offences.push({

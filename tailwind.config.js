@@ -42,6 +42,19 @@ export default {
           "note-ink": "#6b4418",
           "code-ink": "#e8e4dc", // on the ink-coloured code block
         },
+        // The admin's own palette. Cooler and plainer than the studio's
+        // warm paper, because one of them is somebody's workshop and the
+        // other is a back office.
+        office: {
+          paper: "#f6f7f9",
+          card: "#ffffff",
+          line: "#e6e8ec",
+          ink: "#1b2233",
+          body: "#39435a",
+          muted: "#677181",
+          label: "#6a717d",
+          off: "#c9c4bb", // a control that cannot be used yet
+        },
         // The dark surfaces: the prototype chrome, and the mocked-up
         // creator page a reader's checkout opens over. Named for the same
         // reason the studio colours are, so scripts/design-drift.mjs can
