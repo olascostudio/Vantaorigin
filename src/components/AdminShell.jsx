@@ -164,7 +164,12 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
     <div className={`min-h-screen ${PAGE}`}>
       <div className="mx-auto flex max-w-[1400px]">
         {/* Sidebar, on anything wide enough to spare the room. */}
-        <aside className="sticky top-0 hidden h-screen w-[244px] shrink-0 border-r border-[#e6e8ec] bg-white px-4 py-6 lg:block">
+        {/* overflow-y-auto, or the nav spills out of its own panel. The
+            sidebar is exactly one screen tall and sticky, so once the
+            sections outgrew the viewport the extra items rendered below
+            the white, below the page, and onto the app's black. A sticky
+            full-height rail has to scroll inside itself. */}
+        <aside className="sticky top-0 hidden h-screen w-[244px] shrink-0 overflow-y-auto border-r border-[#e6e8ec] bg-white px-4 py-6 lg:block">
           <Link to="/" className="mb-8 flex items-center gap-2 px-3">
             <img src={logoMark} alt="" className="h-7 w-auto" aria-hidden="true" />
             <span className={`font-ui text-base font-bold ${INK}`}>VantaOrigin</span>
