@@ -13,7 +13,13 @@
 // against white rather than picked: ink 15.9:1, body 9.9:1, muted 4.7:1,
 // and the two pinks, one for links in running text and one for button
 // fills behind white bold text.
+//
+// Not one sentence below decides what is true. Every clause that asserts
+// something comes from weeklyReportCopy.js, which computes it from the
+// week's own figures and returns nothing when the numbers do not support
+// it. See that file for the line that made it necessary.
 import { usePrivatePage } from "../data/pageMeta";
+import { intro, headline, subline, suggestion, showsBusiest, plural } from "./weeklyReportCopy";
 
 const INK = "#1b2233";
 const BODY = "#39435a";
@@ -28,7 +34,10 @@ const PANEL = "#ffffff";
 // something the database already counts: subscribers from
 // creator_subscriptions, likes from character_likes, and the two content
 // tables. Nothing counts a page view, so no view appears below.
+//
+// weekNumber is how the letter knows not to introduce itself twice.
 const WEEK = {
+  weekNumber: 1,
   range: "23 Nov to 29 Nov 2026",
   name: "Ola",
   handle: "Vtgshadowscribe",
@@ -67,8 +76,18 @@ const Cell = ({ label, value }) => (
   </td>
 );
 
-export default function WeeklyReport() {
+// The week is a prop so a test can render the weeks the preview cannot
+// reach: week two with no introduction, and a week where nothing
+// happened at all. Those branches are the whole point of the change, and
+// until this existed nothing rendered them.
+export default function WeeklyReport({ week = WEEK }) {
   usePrivatePage();
+
+  const opening = intro(week);
+  const lead = headline(week);
+  const under = subline(week);
+  const advice = suggestion(week);
+  const busiest = showsBusiest(week);
 
   return (
     <div style={{ minHeight: "100%", backgroundColor: PAGE, padding: "28px 16px 56px" }}>
@@ -113,7 +132,7 @@ export default function WeeklyReport() {
               }}
             >
               <p style={{ margin: 0, fontSize: "13px", color: MUTED }}>
-                Weekly report &middot; {WEEK.range}
+                Weekly report &middot; {week.range}
               </p>
 
               <h1
@@ -130,15 +149,21 @@ export default function WeeklyReport() {
                 Your week on VantaOrigin
               </h1>
 
-              <p style={{ margin: "14px 0 0", fontSize: "15px", lineHeight: 1.6, color: BODY }}>
-                Hi {WEEK.name}, this is your first weekly report. Every Monday you will get a short
-                summary of how your page did the week before. Here is week one.
-              </p>
+              {/* Week one only. From week two the letter opens on the
+                  number, because a reader on their fifth report does not
+                  need Monday explained to them again, and being told
+                  anyway is how an automated letter starts to feel it. */}
+              {opening ? (
+                <p style={{ margin: "14px 0 0", fontSize: "15px", lineHeight: 1.6, color: BODY }}>
+                  {opening}
+                </p>
+              ) : null}
 
               {/* The headline figure. On a character platform the thing
                   that matters is somebody choosing to follow the work, so
                   that is the number at the top rather than a count of
-                  anything we happen to store. */}
+                  anything we happen to store. On a flat week it becomes
+                  the total instead: "you gained 0" is not a headline. */}
               <p
                 style={{
                   margin: "26px 0 0",
@@ -149,7 +174,7 @@ export default function WeeklyReport() {
                   color: MUTED,
                 }}
               >
-                You gained
+                {lead.label}
               </p>
               <p
                 style={{
@@ -161,11 +186,9 @@ export default function WeeklyReport() {
                   color: INK,
                 }}
               >
-                {WEEK.gained} subscribers
+                {lead.value}
               </p>
-              <p style={{ margin: "6px 0 0", fontSize: "14px", color: MUTED }}>
-                {WEEK.total} in total. {WEEK.lost} person left.
-              </p>
+              <p style={{ margin: "6px 0 0", fontSize: "14px", color: MUTED }}>{under}</p>
 
               <table
                 role="presentation"
@@ -181,16 +204,16 @@ export default function WeeklyReport() {
               >
                 <tbody>
                   <tr>
-                    <Cell label="Likes" value={WEEK.likes} />
-                    <Cell label="New characters" value={WEEK.characters} />
-                    <Cell label="Highlights" value={WEEK.highlights} />
+                    <Cell label="Likes" value={week.likes} />
+                    <Cell label="New characters" value={week.characters} />
+                    <Cell label="Highlights" value={week.highlights} />
                   </tr>
                 </tbody>
               </table>
 
-              {/* The one suggestion. Derived from the week's own numbers
-                  rather than a tip of the week, because advice that
-                  ignores what actually happened is noise. */}
+              {/* The one suggestion, and its heading, both chosen from
+                  what the week actually did. A quiet week says so rather
+                  than offering advice about a character nobody saw. */}
               <table
                 role="presentation"
                 width="100%"
@@ -209,7 +232,7 @@ export default function WeeklyReport() {
                       }}
                     >
                       <p style={{ margin: 0, fontSize: "15px", fontWeight: 600, color: INK }}>
-                        One thing to try this week
+                        {advice.title}
                       </p>
                       <p
                         style={{
@@ -219,68 +242,72 @@ export default function WeeklyReport() {
                           color: BODY,
                         }}
                       >
-                        {WEEK.topCharacter} got {WEEK.topLikes} of your {WEEK.likes} likes, more
-                        than everything else put together. A highlight about how you made them
-                        tends to bring the rest of your page along with it.
+                        {advice.body}
                       </p>
                     </td>
                   </tr>
                 </tbody>
               </table>
 
-              <table
-                role="presentation"
-                width="100%"
-                cellPadding="0"
-                cellSpacing="0"
-                style={{ margin: "20px 0 0", borderCollapse: "collapse" }}
-              >
-                <tbody>
-                  <tr>
-                    <td
-                      style={{
-                        padding: "14px 18px",
-                        backgroundColor: PAGE,
-                        borderRadius: "8px",
-                      }}
-                    >
-                      <p
+              {/* Removed outright on a week with no likes, rather than
+                  shown with a dash or a zero in it. A panel headed "your
+                  busiest character" with nothing in it is worse than no
+                  panel, and it is the panel a quiet week would fill. */}
+              {busiest ? (
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellPadding="0"
+                  cellSpacing="0"
+                  style={{ margin: "20px 0 0", borderCollapse: "collapse" }}
+                >
+                  <tbody>
+                    <tr>
+                      <td
                         style={{
-                          margin: 0,
-                          fontSize: "11px",
-                          fontWeight: 600,
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                          color: MUTED,
+                          padding: "14px 18px",
+                          backgroundColor: PAGE,
+                          borderRadius: "8px",
                         }}
                       >
-                        Your busiest character
-                      </p>
-                      <table
-                        role="presentation"
-                        width="100%"
-                        cellPadding="0"
-                        cellSpacing="0"
-                        style={{ margin: "8px 0 0", borderCollapse: "collapse" }}
-                      >
-                        <tbody>
-                          <tr>
-                            <td style={{ fontSize: "15px", fontWeight: 500, color: INK }}>
-                              {WEEK.topCharacter}
-                            </td>
-                            <td
-                              align="right"
-                              style={{ fontSize: "15px", fontWeight: 600, color: INK }}
-                            >
-                              {WEEK.topLikes} likes
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            letterSpacing: "0.08em",
+                            textTransform: "uppercase",
+                            color: MUTED,
+                          }}
+                        >
+                          Your busiest character
+                        </p>
+                        <table
+                          role="presentation"
+                          width="100%"
+                          cellPadding="0"
+                          cellSpacing="0"
+                          style={{ margin: "8px 0 0", borderCollapse: "collapse" }}
+                        >
+                          <tbody>
+                            <tr>
+                              <td style={{ fontSize: "15px", fontWeight: 500, color: INK }}>
+                                {week.topCharacter}
+                              </td>
+                              <td
+                                align="right"
+                                style={{ fontSize: "15px", fontWeight: 600, color: INK }}
+                              >
+                                {plural(week.topLikes, "like", "likes")}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              ) : null}
 
               <table
                 role="presentation"
@@ -316,8 +343,8 @@ export default function WeeklyReport() {
 
               <p style={{ margin: "22px 0 0", fontSize: "14px", color: MUTED }}>
                 Your page:{" "}
-                <a href={`/@${WEEK.handle}`} style={{ color: PINK, fontWeight: 500 }}>
-                  vantaorigin.com/@{WEEK.handle}
+                <a href={`/@${week.handle}`} style={{ color: PINK, fontWeight: 500 }}>
+                  vantaorigin.com/@{week.handle}
                 </a>
               </p>
             </td>

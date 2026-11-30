@@ -154,3 +154,84 @@ describe("showsBusiest", () => {
     expect(showsBusiest(week({ topCharacter: null }))).toBe(false);
   });
 });
+
+// Everything below was found by the checker after the first pass. Each one
+// is a sentence that was grammatically broken on input a real creator can
+// produce, which is the same class of bug this file was written to end.
+describe("the plurals the first pass missed", () => {
+  it("does not say 1 likes", () => {
+    const { body } = suggestion(week({ likes: 1, topLikes: 1 }));
+    expect(body).not.toContain("1 likes");
+    expect(body).toContain("Urokojin took your only like this week.");
+  });
+
+  it("does not say 1 subscribers, in any of the four places that say it", () => {
+    const bodies = [
+      suggestion(week({ total: 1, likes: 0, characters: 0, highlights: 0, topLikes: 0 })).body,
+      suggestion(week({ total: 1, characters: 0 })).body,
+      suggestion(week({ total: 1, likes: 0, topLikes: 0, topCharacter: null, characters: 1 })).body,
+      suggestion(week({ total: 1, likes: 0, topLikes: 0, topCharacter: null, highlights: 2 })).body,
+    ];
+    for (const body of bodies) {
+      expect(body).not.toContain("1 subscribers");
+      expect(body).toContain("1 subscriber");
+    }
+  });
+
+  it("agrees the verb with the one subscriber", () => {
+    const { body } = suggestion(week({ total: 1, characters: 0 }));
+    expect(body).toContain("your 1 subscriber hears from you");
+    const many = suggestion(week({ total: 148, characters: 0 }));
+    expect(many.body).toContain("your 148 subscribers hear from you");
+  });
+
+  it("counts a single character singular", () => {
+    const { body } = suggestion(
+      week({ likes: 0, topLikes: 0, topCharacter: null, characters: 1 })
+    );
+    expect(body).toContain("You added 1 character and");
+  });
+});
+
+describe("figures that arrive as strings", () => {
+  // COUNT(*) is bigint, and postgres.js hands bigint back as a string, so
+  // "1" === 1 is false and the very first subscriber read "1 subscribers".
+  it("treats a string one as singular", () => {
+    expect(plural("1", "subscriber", "subscribers")).toBe("1 subscriber");
+    expect(headline({ gained: "1", total: "1" }).value).toBe("1 subscriber");
+    expect(subline({ gained: 0, total: "1", lost: "1" })).toBe("1 person left.");
+  });
+
+  it("still pluralises a string many", () => {
+    expect(plural("12", "subscriber", "subscribers")).toBe("12 subscribers");
+  });
+});
+
+describe("likes with no character to credit them to", () => {
+  // A character deleted or renamed mid-week leaves likes with no name on
+  // them. The fall-through used to assert nothing was liked, over the top
+  // of real likes.
+  it("never claims nothing was liked when something was", () => {
+    const cases = [
+      week({ likes: 12, topLikes: 6, topCharacter: null, characters: 2 }),
+      week({ likes: 12, topLikes: 0, topCharacter: "Mira", characters: 0 }),
+      week({ likes: 1, topLikes: 0, topCharacter: null, characters: 0 }),
+    ];
+    for (const w of cases) {
+      const { body } = suggestion(w);
+      expect(body).not.toContain("nothing was liked");
+      expect(body).not.toContain("Nothing was liked");
+      expect(body).not.toContain("nothing was liked yet");
+    }
+  });
+
+  it("reports the likes it cannot attribute", () => {
+    const { body } = suggestion(week({ likes: 12, topLikes: 0, topCharacter: null, characters: 0 }));
+    expect(body).toContain("Your page took 12 likes this week.");
+  });
+
+  it("keeps the singular there too", () => {
+    const { body } = suggestion(week({ likes: 1, topLikes: 0, topCharacter: null, characters: 0 }));
+    expect(body).toContain("Your page took 1 like this week.");
+  });
+});

@@ -18,7 +18,13 @@
 // "1 subscriber", "12 subscribers". The old template had the plural
 // spelled into the string, so a week with one new reader read
 // "1 subscribers" and a week that lost three read "3 person left".
-export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+//
+// Number() rather than a bare === 1, because these figures arrive from
+// COUNT(*) and postgres returns bigint, which postgres.js hands back as a
+// string. "1" === 1 is false, so without this the very first subscriber
+// would still have read "1 subscribers" once it was wired to real data.
+export const plural = (count, one, many) =>
+  `${count} ${Number(count) === 1 ? one : many}`;
 
 // Only the first report explains what a weekly report is. Every one after
 // it opens on the number, because a reader who has had four of these does
@@ -68,35 +74,58 @@ export function topClause({ topLikes, likes }) {
 // gave the same advice every week regardless of the data, which is a tip
 // of the week wearing a report's clothes.
 export function suggestion({ likes, characters, highlights, topCharacter, topLikes, total }) {
+  // Said four times below, and every one of them used to read "your 1
+  // subscribers are still there" on the week somebody had exactly one.
+  const subs = plural(total, "subscriber", "subscribers");
+  const subsVerb = Number(total) === 1 ? "hears" : "hear";
+  const likeCount = plural(likes, "like", "likes");
+
   if (likes === 0 && characters === 0 && highlights === 0) {
     return {
       title: "A quiet week",
-      body: `Nothing new went up and nothing was liked. That happens. Your ${total} subscribers are still there, and the quickest way back is one highlight on a character you already have.`,
+      body: `Nothing new went up and nothing was liked. That happens. Your ${subs} are still there, and the quickest way back is one highlight on a character you already have.`,
     };
   }
 
   if (topCharacter && topLikes > 0) {
     const clause = topClause({ topLikes, likes });
-    const opening = clause
-      ? `${topCharacter} took ${topLikes} of your ${likes} likes, ${clause}.`
-      : `${topCharacter} took ${topLikes} of your ${likes} likes.`;
+    // The first like of somebody's life. "took 1 of your 1 like, more
+    // than everything else put together" is arithmetically true and
+    // reads like a machine, so that week gets its own sentence.
+    const onlyOne = Number(likes) === 1 && Number(topLikes) === 1;
+    const opening = onlyOne
+      ? `${topCharacter} took your only like this week.`
+      : clause
+        ? `${topCharacter} took ${topLikes} of your ${likeCount}, ${clause}.`
+        : `${topCharacter} took ${topLikes} of your ${likeCount}.`;
     const follow =
       characters === 0
-        ? `You added no characters, and your ${total} subscribers hear from you when you do.`
+        ? `You added no characters, and your ${subs} ${subsVerb} from you when you do.`
         : "A highlight about how you made them tends to bring the rest of your page along with it.";
     return { title: "One thing to try this week", body: `${opening} ${follow}` };
+  }
+
+  // Likes arrived but there is no character to credit them to, which
+  // happens if the character that earned them was deleted or renamed
+  // mid-week. The branches below assert that nothing was liked, so
+  // without this they would say so over the top of real likes.
+  if (likes > 0) {
+    return {
+      title: "One thing to try this week",
+      body: `Your page took ${likeCount} this week. Your ${subs} ${subsVerb} from you when you publish, and a highlight is the shortest way to say something.`,
+    };
   }
 
   if (characters > 0) {
     return {
       title: "One thing to try this week",
-      body: `You added ${plural(characters, "character", "characters")} and nothing was liked yet. A highlight saying what they are gives your ${total} subscribers a reason to look.`,
+      body: `You added ${plural(characters, "character", "characters")} and nothing was liked yet. A highlight saying what they are gives your ${subs} a reason to look.`,
     };
   }
 
   return {
     title: "A quiet week",
-    body: `Nothing was liked this week. Your ${total} subscribers are still there, and one highlight on a character you already have is the quickest way back.`,
+    body: `Nothing was liked this week. Your ${subs} are still there, and one highlight on a character you already have is the quickest way back.`,
   };
 }
 
