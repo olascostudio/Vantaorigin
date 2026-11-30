@@ -30,8 +30,7 @@ const FIELD =
   "w-full box-border min-h-[44px] rounded-xl border border-white/20 bg-[#1b2233] px-4 font-ui text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]";
 // The screens themselves, with a live link into each one where there is
 // something to link to. This page used to describe the journeys instead,
-// which was the wrong job for it: the written version belongs in the admin,
-// under Flows, and what is wanted here is a way in.
+// which was the wrong job for it: what is wanted from a door is a way in.
 //
 // A screen that cannot be opened yet says what would make it openable,
 // rather than being left out. "Place an order and follow the link" is a
@@ -449,9 +448,8 @@ export default function Studio() {
       <main className="mx-auto max-w-[820px] px-5 pb-24 pt-10 sm:px-8">
         <h1 className="font-ui text-3xl font-bold text-white sm:text-[40px]">Creator Studio</h1>
         <p className="mt-3 font-ui text-base leading-relaxed text-neutral-300">
-          Every screen in Distribution, and a way into each one. Working, and not open: nothing a
-          creator can reach points here yet. The written version of who does what, and which of
-          those steps exist, is in the admin under Flows.
+          Every screen in Creator Studio, and a way into each one. Working, and not open: nothing
+          a creator can reach points here yet.
         </p>
 
         <Screens />

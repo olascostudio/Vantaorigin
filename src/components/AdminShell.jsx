@@ -37,7 +37,7 @@ export const GROUPS = [
   // Distribution. The costs everything else is computed from, and the three
   // journeys through it with the state of every step, which is the only
   // place the whole plan is written down.
-  { name: "Selling books", items: ["Costs and rates", "Flows"] },
+  { name: "Selling books", items: ["Costs and rates"] },
 ];
 
 const ALL = GROUPS.flatMap((g) => g.items);
