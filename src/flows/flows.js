@@ -17,6 +17,42 @@ export const FLOWS = [
     tint: "#a855f7", // design-drift: allow
     screens: [
       {
+        title: "First time in Studio",
+        render: Creator.FirstTime,
+      },
+      {
+        title: "Who we pay",
+        render: Creator.WhoWePay,
+      },
+      {
+        title: "Where we send it",
+        render: Creator.Bank,
+      },
+      {
+        title: "Adding a book",
+        render: Creator.AddBook,
+      },
+      {
+        title: "Print files",
+        render: Creator.PrintFiles,
+      },
+      {
+        title: "What a reader sees",
+        render: Creator.Preview,
+      },
+      {
+        title: "Is this yours to sell?",
+        render: Creator.Rights,
+      },
+      {
+        title: "Pricing it per country",
+        render: Creator.Pricing,
+      },
+      {
+        title: "Put it on sale",
+        render: Creator.Publish,
+      },
+      {
         title: "Their dashboard",
         render: Creator.Dashboard,
       },
@@ -25,20 +61,24 @@ export const FLOWS = [
         render: Creator.Books,
       },
       {
-        title: "Adding a book",
-        render: Creator.AddBook,
-      },
-      {
-        title: "Pricing it per country",
-        render: Creator.Pricing,
-      },
-      {
         title: "Putting it on their own site",
         render: Creator.Embed,
       },
       {
         title: "Their orders",
         render: Creator.Orders,
+      },
+      {
+        title: "One order",
+        render: Creator.OneOrder,
+      },
+      {
+        title: "A claim on your book",
+        render: Creator.Claim,
+      },
+      {
+        title: "Money",
+        render: Creator.Money,
       },
     ],
   },
@@ -165,8 +205,16 @@ export const FLOWS = [
     tint: "#4ea1ff", // design-drift: allow
     screens: [
       {
-        title: "Printers",
-        render: Admin.Printers,
+        title: "Distribution",
+        render: Admin.Overview,
+      },
+      {
+        title: "Where we sell",
+        render: Admin.Countries,
+      },
+      {
+        title: "Presses",
+        render: Admin.Presses,
       },
       {
         title: "Shops waiting on you",
@@ -183,6 +231,10 @@ export const FLOWS = [
       {
         title: "A damage claim",
         render: Admin.Claim,
+      },
+      {
+        title: "Creators selling",
+        render: Admin.Creators,
       },
       {
         title: "Payouts",

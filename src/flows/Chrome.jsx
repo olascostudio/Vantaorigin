@@ -11,7 +11,7 @@ export const TH =
 export const TD = "border-b border-studio-line px-4 py-[14px] font-ui text-sm text-studio-body";
 export const NUM = "text-right tabular-nums";
 export const BTN =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-studio-brand px-[18px] font-ui text-sm font-semibold text-white";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-studio-brand px-[18px] font-ui text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40";
 export const BTN_QUIET =
   "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-studio-edge bg-studio-card px-4 font-ui text-sm font-medium text-studio-body";
 export const FIELD =
@@ -133,9 +133,9 @@ export function PrinterFrame({ who = "Printfactory, Anthony", wide, children }) 
 // state; this is what it looks like with a given tab open.
 const ADMIN_NAV = [
   { group: "At a glance", items: ["Overview"] },
-  { group: "Watching", items: ["Reports", "Creators", "Characters"] },
-  { group: "Selling books", items: ["Costs and rates"] },
-  { group: "Walkthroughs", items: ["Fulfilment queue", "Printers", "Payouts"] },
+  { group: "Watching", items: ["Reports", "Characters"] },
+  { group: "Selling books", items: ["Where we sell", "Presses", "Creators selling"] },
+  { group: "Orders", items: ["Fulfilment queue", "Shops waiting on you", "Payouts"] },
 ];
 
 // Four of the admin's sections are screens in this walkthrough. The rest
@@ -144,9 +144,12 @@ const ADMIN_NAV = [
 // as broken, and the fix for that is to look unavailable, not to be wired
 // to nowhere.
 const ADMIN_SCREEN = {
-  "Costs and rates": "Costs and rates",
-  Printers: "Printers",
+  Overview: "Distribution",
+  "Where we sell": "Where we sell",
+  Presses: "Presses",
+  "Creators selling": "Creators selling",
   "Fulfilment queue": "The fulfilment queue",
+  "Shops waiting on you": "Shops waiting on you",
   Payouts: "Payouts",
 };
 
@@ -220,6 +223,6 @@ export const A_TH =
   "border-b border-office-line px-4 py-2.5 text-left font-ui text-xs font-semibold text-office-muted";
 export const A_TD = "border-b border-office-line px-4 py-3.5 font-ui text-sm text-office-body";
 export const A_BTN =
-  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-studio-brand px-4 font-ui text-sm font-semibold text-white";
+  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-studio-brand px-4 font-ui text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40";
 export const A_BTN_QUIET =
-  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-studio-edge bg-white px-4 font-ui text-sm font-medium text-office-body";
+  "inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-studio-edge bg-white px-4 font-ui text-sm font-medium text-office-body transition-opacity disabled:cursor-not-allowed disabled:opacity-40";

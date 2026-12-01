@@ -7,13 +7,13 @@
 // would be selling you a system you do not have.
 import { useState } from "react";
 import { AdminFrame, A_CARD, A_TH, A_TD, A_BTN, A_BTN_QUIET, FIELD, LABEL } from "../Chrome.jsx";
-import { Clock, Tick, Truck, Warn } from "../Glyphs.jsx";
+import { Clock, Tick, Truck, Warn, Shield, Box } from "../Glyphs.jsx";
 
 const NUM = "text-right tabular-nums";
 
-function Figure({ label, value, note }) {
+function Figure({ label, value, note, urgent }) {
   return (
-    <div className={`${A_CARD} p-[18px]`}>
+    <div className={`${A_CARD} p-[18px] ${urgent ? "border-studio-note-line bg-studio-note-soft" : ""}`}>
       <p className="font-ui text-xs font-semibold text-office-muted">{label}</p>
       <p className="mt-2.5 font-ui text-[26px] font-semibold leading-none tabular-nums text-office-ink">
         {value}
@@ -343,7 +343,7 @@ export function Claim({ next, back, goTo, demo, set }) {
 }
 
 // 4.
-export function Printers({ next, back, goTo, demo, set }) {
+export function Presses({ next, back, goTo, demo, set }) {
   // Capacity and paused are the shop's own settings, shown here because
   // a quiet press and a full one look identical from this side otherwise,
   // and only one of them is a problem.
@@ -355,7 +355,7 @@ export function Printers({ next, back, goTo, demo, set }) {
   ];
 
   return (
-    <AdminFrame goTo={goTo} here="Printers" title="Printers" lead="Who prints for us, and how it is going.">
+    <AdminFrame goTo={goTo} here="Presses" title="Presses" lead="Who prints for us, how busy they are, and what readers make of them.">
       <section aria-label="Printers" className={`${A_CARD} mt-6 overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[840px] border-collapse">
@@ -397,8 +397,8 @@ export function Printers({ next, back, goTo, demo, set }) {
         </div>
       </section>
 
-      <section className={`${A_CARD} mt-5 p-5`} aria-label="Invite a printer">
-        <h2 className="font-ui text-base font-semibold text-office-ink">Invite a printer</h2>
+      <section className={`${A_CARD} mt-5 p-5`} aria-label="Invite a press">
+        <h2 className="font-ui text-base font-semibold text-office-ink">Invite a press</h2>
         <p className="mb-4 mt-1 font-ui text-[13px] text-office-muted">
           The only way a printer account is made. The link works once and lasts 14 days.
         </p>
@@ -530,7 +530,7 @@ export function Review({ next, back, goTo, demo, set }) {
   return (
     <AdminFrame
       goTo={goTo}
-      here="Printers"
+      here="Presses"
       title="Shops waiting on you"
       lead="Two have sent everything. Nothing is offered to a reader until you say so."
     >
@@ -647,7 +647,7 @@ export function Review({ next, back, goTo, demo, set }) {
             <h2 className="font-ui text-[15px] font-semibold text-office-ink">Also waiting</h2>
             <button
               type="button"
-              onClick={() => goTo("Printers")}
+              onClick={() => goTo("Presses")}
               className="mt-2 w-full rounded-[10px] border border-office-line px-3.5 py-3 text-left transition-colors hover:bg-office-paper"
             >
               <p className="font-ui text-sm font-medium text-office-ink">Kano Press</p>
@@ -657,6 +657,297 @@ export function Review({ next, back, goTo, demo, set }) {
             </button>
           </section>
         </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// ---- Added once the other three flows existed ----
+//
+// What the admin has to do is decided by what everybody else can now do.
+// Presses price themselves, pause themselves and carry ratings; creators
+// are paid as people or as companies; readers pick a press and rate it.
+// None of that was true when this screen set was first drawn.
+
+// What needs you today, and nothing else. Every row has somebody waiting
+// at the end of it.
+export function Overview({ goTo }) {
+  const needs = [
+    ["2 orders have no press", "Both readers were out of range and chose to wait.", "The fulfilment queue", true],
+    ["1 press is waiting on review", "iPrints, sent two days ago.", "Shops waiting on you", true],
+    ["1 damage claim is open", "A reader in Leeds, six hours.", "A damage claim", true],
+    ["₦66,900 is due out", "Two payouts past their window.", "Payouts", false],
+    ["1 creator has no bank account", "Ada Nwosu, ₦8,200 owed and nowhere to send it.", "Creators selling", false],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Overview"
+      title="Distribution"
+      lead="What is waiting on you, and what is simply running."
+    >
+      <section aria-label="Today" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Figure label="Need a press" value="2" note="Nothing assigns itself" urgent />
+        <Figure label="Being printed" value="4" />
+        <Figure label="With couriers" value="3" />
+        <Figure label="Claims open" value="1" note="A reader is waiting" urgent />
+      </section>
+
+      <section aria-label="Needs you" className={`${A_CARD} mt-5 overflow-hidden`}>
+        <div className="border-b border-office-line px-5 py-4">
+          <h2 className="font-ui text-base font-semibold text-office-ink">Needs you</h2>
+          <p className="mt-1 font-ui text-[13px] text-office-muted">
+            In the order somebody has been waiting longest.
+          </p>
+        </div>
+        {needs.map(([what, why, to, urgent]) => (
+          <button
+            key={what}
+            type="button"
+            onClick={() => goTo(to)}
+            className="flex w-full items-center gap-4 border-b border-office-line px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-office-paper"
+          >
+            <span
+              className={`size-2 shrink-0 rounded-full ${urgent ? "bg-studio-warn" : "bg-office-line"}`}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block font-ui text-sm font-medium text-office-ink">{what}</span>
+              <span className="block font-ui text-xs text-office-muted">{why}</span>
+            </span>
+            <span aria-hidden="true" className="text-office-muted">
+              &rarr;
+            </span>
+          </button>
+        ))}
+      </section>
+
+      <section aria-label="Running" className="mt-5 grid gap-4 sm:grid-cols-3">
+        <Figure label="Presses live" value="3" note="One paused, one in review" />
+        <Figure label="Books on sale" value="14" note="Across 6 creators" />
+        <Figure label="Sold this month" value="18" note="₦182,400 through the till" />
+      </section>
+    </AdminFrame>
+  );
+}
+
+// The two things genuinely yours to set, now that presses price
+// themselves: where we sell, and what we suggest they charge there.
+export function Countries({ next, goTo, demo, set }) {
+  const [share, setShare] = useState(demo.share ?? 10);
+
+  const places = [
+    ["Nigeria", "NGN · Paystack", "3 presses", "₦1,500 to Lagos", true],
+    ["United Kingdom", "GBP · Stripe", "1 press", "£2.90", true],
+    ["Ghana", "GHS · Paystack", "No press yet", "Not set", false],
+    ["Kenya", "KES · Paystack", "No press yet", "Not set", false],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Where we sell"
+      title="Where we sell"
+      lead="A country opens when a press there is live and a courier rate exists."
+    >
+      <section aria-label="Countries" className={`${A_CARD} mt-6 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] border-collapse">
+            <thead>
+              <tr>
+                {["Country", "Money", "Presses", "Delivery", "Open"].map((head) => (
+                  <th key={head} scope="col" className={A_TH}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {places.map(([name, money, presses, delivery, open]) => (
+                <tr key={name}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{name}</td>
+                  <td className={A_TD}>{money}</td>
+                  <td className={A_TD}>{presses}</td>
+                  <td className={`${A_TD} tabular-nums`}>{delivery}</td>
+                  <td className={A_TD}>
+                    {open ? (
+                      <State tone="good">Selling</State>
+                    ) : (
+                      <span className="font-ui text-[13px] text-office-muted">
+                        Readers join a waiting list
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <section className={`${A_CARD} min-w-0 flex-[999_1_400px] p-5`} aria-label="Base prices">
+          <h2 className="font-ui text-base font-semibold text-office-ink">
+            What we suggest a press charges
+          </h2>
+          <p className="mb-4 mt-1 font-ui text-[13px] leading-relaxed text-office-muted">
+            Filled in for them when they set up, and they type over it freely. A guide, not a
+            floor: paper costs differently in Lagos and in Kano, and we would rather have a real
+            price than a tidy one.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            {[
+              ["b-mono", "Mono, per page", "18"],
+              ["b-colour", "Colour, per page", "55"],
+              ["b-saddle", "Saddle stitch", "400"],
+              ["b-perfect", "Perfect bound", "900"],
+            ].map(([id, label, value]) => (
+              <div key={id} className="min-w-0 flex-[1_1_160px]">
+                <label className={LABEL} htmlFor={id}>
+                  {label}
+                </label>
+                <input id={id} className={`${FIELD} text-right tabular-nums`} defaultValue={value} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 font-ui text-xs text-office-muted">
+            Nigeria. Roughly ₦2,000 for a ten page mono booklet, bound and packed.
+          </p>
+          <button type="button" className={`${A_BTN} mt-4`} onClick={next}>
+            Save the guide
+          </button>
+        </section>
+
+        <section className={`${A_CARD} min-w-0 flex-[1_1_260px] p-5`} aria-label="Our share">
+          <h2 className="font-ui text-base font-semibold text-office-ink">Our share</h2>
+          <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-office-muted">
+            A share of what the creator keeps, not of the whole order. A press charging more does
+            not earn us more.
+          </p>
+          <label className={LABEL} htmlFor="ad-share">
+            Share of the creator&rsquo;s take
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="ad-share"
+              type="number"
+              className={`${FIELD} w-24 text-right tabular-nums`}
+              value={share}
+              onChange={(event) => {
+                const value = Number(event.target.value) || 0;
+                setShare(value);
+                set({ share: value });
+              }}
+            />
+            <span className="font-ui text-sm text-office-muted">%</span>
+          </div>
+          <p className="mt-3 font-ui text-xs leading-relaxed text-office-muted">
+            At {share}%, a creator keeping ₦4,100 earns us{" "}
+            <strong className="tabular-nums text-office-ink">
+              ₦{Math.round(4100 * (share / 100)).toLocaleString()}
+            </strong>{" "}
+            a copy.
+          </p>
+        </section>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// Creators, which this screen set never knew about: presses were the
+// only party in it, and creators are the ones with the books.
+export function Creators({ next, goTo }) {
+  const people = [
+    ["Ola Oriola", "@Vtgshadowscribe", "3 books", "7 orders", "₦28,700", "Due now", "good"],
+    ["Tunde Bakare", "@tundedraws", "2 books", "4 orders", "₦14,400", "Held", "warn"],
+    ["Ada Nwosu", "@adanwosu", "1 book", "2 orders", "₦8,200", "No bank account", "bad"],
+    ["Chidi Eze", "@chidi", "1 book", "No orders", "—", "Nothing on sale yet", "muted"],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Creators selling"
+      title="Creators selling"
+      lead="Who has books up, what they have sold, and whether we can actually pay them."
+    >
+      <section aria-label="Creators" className={`${A_CARD} mt-6 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[840px] border-collapse">
+            <thead>
+              <tr>
+                {["Creator", "Page", "Books", "Sold", "Owed", "State", "Action"].map((head, at) => (
+                  <th key={head} scope="col" className={`${A_TH} ${at === 4 ? NUM : ""}`}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {people.map(([name, handle, books, sold, owed, state, tone]) => (
+                <tr key={handle}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{name}</td>
+                  <td className={`${A_TD} text-office-muted`}>{handle}</td>
+                  <td className={A_TD}>{books}</td>
+                  <td className={A_TD}>{sold}</td>
+                  <td className={`${A_TD} ${NUM} font-semibold text-office-ink`}>{owed}</td>
+                  <td className={A_TD}>
+                    {tone === "muted" ? (
+                      <span className="font-ui text-[13px] text-office-muted">{state}</span>
+                    ) : (
+                      <State tone={tone}>{state}</State>
+                    )}
+                  </td>
+                  <td className={A_TD}>
+                    <button
+                      type="button"
+                      onClick={tone === "bad" ? () => goTo("Payouts") : next}
+                      className={tone === "bad" ? A_BTN : A_BTN_QUIET}
+                    >
+                      {tone === "bad" ? "Chase it" : "Open"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <section className={`${A_CARD} min-w-0 flex-[999_1_360px] p-5`} aria-label="No approving">
+          <h2 className="font-ui text-base font-semibold text-office-ink">
+            There is no approving here
+          </h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+            Anybody signed up on VantaOrigin opens Creator Studio and lists a book. No invitation,
+            no review. What stops a bad listing is the rights warranty they sign and the file
+            checks before it can go on sale, not a queue on your desk.
+          </p>
+          <p className="mt-2.5 font-ui text-[13px] leading-relaxed text-office-muted">
+            Presses are the other way round, because they handle strangers&rsquo; addresses and
+            our money.
+          </p>
+        </section>
+
+        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Blocked">
+          <h2 className="flex items-center gap-2 font-ui text-base font-semibold text-studio-bad">
+            <Warn tone="#b91c1c" size={16} />
+            One is unpayable
+          </h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+            Ada Nwosu has sold two copies and given no bank account. The money is hers and sitting
+            here.
+          </p>
+          <button
+            type="button"
+            className={`${A_BTN_QUIET} mt-3 w-full`}
+            onClick={() => goTo("Payouts")}
+          >
+            See everything blocked
+          </button>
+        </section>
       </div>
     </AdminFrame>
   );

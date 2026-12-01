@@ -468,6 +468,9 @@ export function Total({ next, back, goTo, demo, set }) {
           <p className="mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
             {CHOSEN.area}, {CHOSEN.km}km from you. They print it and hand it to a courier.
           </p>
+          <p className="mt-2">
+            <Stars score={CHOSEN.stars} count={CHOSEN.reviews} young={CHOSEN.young} />
+          </p>
           <button type="button" onClick={() => goTo("Printers near you")} className="mt-2.5 font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark">
             Pick a different shop
           </button>
@@ -577,7 +580,10 @@ export function Pay({ next, back, goTo, demo, set }) {
           <span className="tabular-nums">{naira(billFor(CHOSEN).book)}</span>
         </div>
         <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
-          <span>Printing at {CHOSEN.name}</span>
+          <span>
+            Printing at {CHOSEN.name}{" "}
+            <span className="tabular-nums">· {CHOSEN.stars.toFixed(1)}&#9733;</span>
+          </span>
           <span className="tabular-nums">{naira(CHOSEN.print)}</span>
         </div>
         <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
@@ -748,6 +754,9 @@ export function Status({ next, back, goTo, demo, set }) {
             </p>
             <p className="mt-1 font-ui text-[13px] tabular-nums text-studio-muted">
               {naira(totalFor(CHOSEN))}
+            </p>
+            <p className="mt-1.5 font-ui text-xs text-studio-muted">
+              Printed by {CHOSEN.name} · {CHOSEN.stars.toFixed(1)}&#9733; from {CHOSEN.reviews}
             </p>
           </div>
         </div>
