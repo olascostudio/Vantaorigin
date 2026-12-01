@@ -100,13 +100,16 @@ function Setup({ step, title, lead, children, onNext, nextLabel = "Save and cont
   );
 }
 
-function Field({ id, label, hint, ...rest }) {
+function Field({ id, label, hint, guide, ...rest }) {
   return (
     <div className="min-w-0 flex-[999_1_220px]">
       <label className={LABEL} htmlFor={id}>
         {label}
       </label>
       <input id={id} className={FIELD} {...rest} />
+      {guide && (
+        <p className="mt-1.5 font-ui text-xs text-studio-brand">Our guide: {guide}</p>
+      )}
       {hint && <p className="mt-1.5 font-ui text-xs text-studio-muted">{hint}</p>}
     </div>
   );
@@ -544,7 +547,24 @@ export function Prices({ next, back, demo, set }) {
       onNext={next}
       onBack={back}
     >
-      <section className={`${CARD} p-[22px]`} aria-label="Per page">
+      {/* The base, set per country by us. A guide and not a floor: paper
+          and plate costs are not the same in Lagos as in Kano, and a shop
+          that cannot make our number work should charge its own rather
+          than quietly cut corners to hit it. */}
+      <div
+        role="note"
+        className="flex items-start gap-3 rounded-[10px] border border-studio-line bg-studio-card px-4 py-3.5"
+      >
+        <Tick size={18} tone="#6a28a8" />
+        <p className="font-ui text-[13px] leading-relaxed">
+          <strong className="text-studio-ink">Our guide for Nigeria is filled in below.</strong>{" "}
+          Roughly &#8358;2,000 for a ten page mono booklet, bound and packed. Change anything that
+          does not work for you. Materials cost differently from state to state and we would
+          rather have your real price than our tidy one.
+        </p>
+      </div>
+
+      <section className={`${CARD} mt-4 p-[22px]`} aria-label="Per page">
         <h2 className="font-ui text-base font-semibold text-studio-ink">Per page</h2>
         <p className="mb-4 mt-1 font-ui text-[13px] text-studio-muted">
           One side of one sheet, printed. We multiply by the page count.
@@ -554,6 +574,7 @@ export function Prices({ next, back, demo, set }) {
             id="pr-mono"
             label="Mono"
             type="number"
+            guide="₦18"
             value={price.mono}
             onChange={(e) => change("mono", e.target.value)}
           />
@@ -561,6 +582,7 @@ export function Prices({ next, back, demo, set }) {
             id="pr-colour"
             label="Full colour"
             type="number"
+            guide="₦55"
             value={price.colour}
             onChange={(e) => change("colour", e.target.value)}
           />
@@ -574,6 +596,7 @@ export function Prices({ next, back, demo, set }) {
             id="pr-saddle"
             label="Saddle stitch"
             type="number"
+            guide="₦400"
             value={price.saddle}
             onChange={(e) => change("saddle", e.target.value)}
           />
@@ -581,6 +604,7 @@ export function Prices({ next, back, demo, set }) {
             id="pr-perfect"
             label="Perfect bound"
             type="number"
+            guide="₦900"
             value={price.perfect}
             onChange={(e) => change("perfect", e.target.value)}
           />
@@ -588,6 +612,7 @@ export function Prices({ next, back, demo, set }) {
             id="pr-pack"
             label="Packing a parcel"
             type="number"
+            guide="₦250"
             value={price.pack}
             onChange={(e) => change("pack", e.target.value)}
           />
@@ -1340,10 +1365,19 @@ export function Money() {
   ];
 
   const record = [
+    ["What readers gave you", "4.8 from 92", "Shown on your card when somebody is choosing."],
     ["Jobs printed", "34", null],
     ["On time", "32 of 34", "Two were late by a day in October."],
     ["Reprints", "1", "One in 34. The agreement expects some."],
     ["Handed back", "2", "Both were files that would not open. Neither counted against you."],
+  ];
+
+  // Only from readers who received a copy, so there is nothing to game.
+  const said = [
+    ["Printed well", 71],
+    ["Well packed", 64],
+    ["Arrived early", 38],
+    ["Colours true to the file", 29],
   ];
 
   return (
@@ -1411,6 +1445,32 @@ export function Money() {
           <p className="mt-3 flex items-start gap-2 border-t border-studio-line pt-3 font-ui text-xs leading-relaxed text-studio-muted">
             <Box tone="#6b6459" size={15} />
             Two reprints in forty is a conversation, not a removal. We would ring you first.
+          </p>
+        </section>
+
+        <section className={`${CARD} min-w-0 flex-[1_1_300px] p-5`} aria-label="What readers said">
+          <h2 className="font-ui text-base font-semibold text-studio-ink">What readers said</h2>
+          <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-studio-muted">
+            Only from people who received a copy, so there is nothing to game. Asked once, two
+            days after it lands.
+          </p>
+          {said.map(([tag, count]) => (
+            <div key={tag} className="border-t border-studio-line py-2.5">
+              <div className="mb-1.5 flex justify-between gap-3 font-ui text-[13px]">
+                <span>{tag}</span>
+                <span className="tabular-nums text-studio-muted">{count}</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-studio-shelf">
+                <div
+                  className="h-full rounded-full bg-studio-brand"
+                  style={{ width: `${Math.round((count / 92) * 100)}%` }}
+                />
+              </div>
+            </div>
+          ))}
+          <p className="mt-3 border-t border-studio-line pt-3 font-ui text-xs leading-relaxed text-studio-muted">
+            A reader rates the printing and the delivery, never the book. Somebody who disliked
+            the story cannot take it out on you.
           </p>
         </section>
       </div>

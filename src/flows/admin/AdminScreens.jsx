@@ -348,20 +348,20 @@ export function Printers({ next, back, goTo, demo, set }) {
   // a quiet press and a full one look identical from this side otherwise,
   // and only one of them is a problem.
   const shops = [
-    ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "4 of 12 this week", "Taking jobs", "good"],
-    ["Lagos Press Co", "Lagos, NG", "18 jobs", "Paused until Monday", "Paused", "muted"],
-    ["Leeds Print Co", "Leeds, UK", "41 jobs", "9 of 20 this week", "2 claims, both binding", "warn"],
-    ["iPrints", "Yaba, NG", "No jobs yet", "Cap of 12", "Waiting on your review", "brand"],
+    ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "4.8 from 92", "4 of 12 this week", "Taking jobs", "good"],
+    ["Lagos Press Co", "Lagos, NG", "18 jobs", "4.3 from 41", "Paused until Monday", "Paused", "muted"],
+    ["Leeds Print Co", "Leeds, UK", "41 jobs", "3.9 from 55", "9 of 20 this week", "2 claims, both binding", "warn"],
+    ["iPrints", "Yaba, NG", "No jobs yet", "No ratings yet", "Cap of 12", "Waiting on your review", "brand"],
   ];
 
   return (
     <AdminFrame goTo={goTo} here="Printers" title="Printers" lead="Who prints for us, and how it is going.">
       <section aria-label="Printers" className={`${A_CARD} mt-6 overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse">
+          <table className="w-full min-w-[840px] border-collapse">
             <thead>
               <tr>
-                {["Printer", "Where", "Prints", "Taking now", "Where things stand", "Action"].map(
+                {["Printer", "Where", "Prints", "Readers", "Taking now", "Where things stand", "Action"].map(
                   (head) => (
                     <th key={head} scope="col" className={A_TH}>
                       {head}
@@ -371,11 +371,12 @@ export function Printers({ next, back, goTo, demo, set }) {
               </tr>
             </thead>
             <tbody>
-              {shops.map(([name, where, jobs, capacity, standing, tone]) => (
+              {shops.map(([name, where, jobs, stars, capacity, standing, tone]) => (
                 <tr key={name}>
                   <td className={`${A_TD} font-medium text-office-ink`}>{name}</td>
                   <td className={A_TD}>{where}</td>
                   <td className={`${A_TD} tabular-nums`}>{jobs}</td>
+                  <td className={`${A_TD} tabular-nums`}>{stars}</td>
                   <td className={`${A_TD} tabular-nums text-office-muted`}>{capacity}</td>
                   <td className={A_TD}>
                     {tone === "muted" ? standing : <State tone={tone}>{standing}</State>}
@@ -504,170 +505,7 @@ export function Payouts({ next, back, goTo, demo, set }) {
 }
 
 
-// 6. What shops charge.
-//
-// This used to be where you typed each press's per copy price in by hand,
-// with a column marking whether the figure was a real quote or a guess.
-// Printers set their own prices now, in their own flow, so this screen
-// cannot also be the source of that truth: two screens claiming the same
-// number is how they end up disagreeing.
-//
-// So the shops' side is read only, and what stays editable is what is
-// genuinely ours: our share, and what a courier charges us.
-export function Rates({ next, back, goTo, demo, set }) {
-  const [share, setShare] = useState(demo.share ?? 10);
-
-  const quoted = [
-    ["Printfactory", "Lagos, NG", "₦18", "₦55", "₦400 / ₦900", "₦250", "2 days ago"],
-    ["Lagos Press Co", "Lagos, NG", "₦16", "₦48", "₦350 / ₦850", "₦300", "6 days ago"],
-    ["Ikeja Print Hub", "Lagos, NG", "₦21", "₦62", "₦420 / ₦980", "₦200", "Three weeks ago"],
-    ["Leeds Print Co", "Leeds, UK", "£0.04", "£0.11", "£0.90 / £1.80", "£0.40", "Yesterday"],
-  ];
-
-  return (
-    <AdminFrame
-      goTo={goTo}
-      here="Costs and rates"
-      title="Costs and rates"
-      lead="What the shops charge us, and the two numbers that are still ours."
-    >
-      <div
-        role="note"
-        className="mt-6 flex items-start gap-3 rounded-[10px] border border-office-line bg-white px-4 py-3.5"
-      >
-        <Tick size={18} />
-        <p className="font-ui text-[13px] leading-relaxed text-office-body">
-          <strong className="text-office-ink">Shops set their own prices now.</strong> You can see
-          them and compare them, and you cannot type over them. If a figure looks wrong, ring the
-          shop: changing it here would make this screen disagree with what they think they charge.
-        </p>
-      </div>
-
-      <section className={`${A_CARD} mt-5 overflow-hidden`} aria-label="What shops charge">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-office-line px-4 py-3.5">
-          <h2 className="font-ui text-base font-semibold text-office-ink">What shops charge</h2>
-          <button type="button" className={A_BTN_QUIET} onClick={() => goTo("Printers")}>
-            All printers
-          </button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[840px] border-collapse">
-            <thead>
-              <tr>
-                {["Shop", "Where", "Mono / page", "Colour / page", "Saddle / perfect", "Packing", "Last changed"].map(
-                  (head, at) => (
-                    <th key={head} scope="col" className={`${A_TH} ${at > 1 && at < 6 ? NUM : ""}`}>
-                      {head}
-                    </th>
-                  )
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {quoted.map((row) => (
-                <tr key={row[0]}>
-                  <td className={`${A_TD} font-medium text-office-ink`}>{row[0]}</td>
-                  <td className={A_TD}>{row[1]}</td>
-                  <td className={`${A_TD} ${NUM}`}>{row[2]}</td>
-                  <td className={`${A_TD} ${NUM}`}>{row[3]}</td>
-                  <td className={`${A_TD} ${NUM}`}>{row[4]}</td>
-                  <td className={`${A_TD} ${NUM}`}>{row[5]}</td>
-                  <td className={`${A_TD} text-office-muted`}>{row[6]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className="mt-5 flex flex-wrap items-start gap-5">
-        <section
-          className={`${A_CARD} min-w-0 flex-[999_1_380px] p-5`}
-          aria-label="Delivery rates"
-        >
-          <h2 className="font-ui text-base font-semibold text-office-ink">Delivery</h2>
-          <p className="mb-3.5 mt-1 font-ui text-[13px] text-office-muted">
-            What the courier charges us, per parcel. Ours to type, because we book them.
-          </p>
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                {["Where", "Per parcel", "Each extra", "Days"].map((head, at) => (
-                  <th key={head} scope="col" className={`${A_TH} ${at ? NUM : ""}`}>
-                    {head}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["Lagos", "1,500", "400", "2 to 4"],
-                ["Rest of Nigeria", "3,500", "600", "3 to 7"],
-                ["United Kingdom", "2.90", "0.80", "3 to 5"],
-              ].map((row) => (
-                <tr key={row[0]}>
-                  <td className={A_TD}>{row[0]}</td>
-                  <td className={`${A_TD} ${NUM}`}>
-                    <input
-                      aria-label={`Per parcel to ${row[0]}`}
-                      className={`${FIELD} w-[96px] text-right tabular-nums`}
-                      defaultValue={row[1]}
-                    />
-                  </td>
-                  <td className={`${A_TD} ${NUM}`}>
-                    <input
-                      aria-label={`Each extra copy to ${row[0]}`}
-                      className={`${FIELD} w-[88px] text-right tabular-nums`}
-                      defaultValue={row[2]}
-                    />
-                  </td>
-                  <td className={`${A_TD} tabular-nums`}>{row[3]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <button type="button" className={`${A_BTN} mt-4`} onClick={next}>
-            Save delivery rates
-          </button>
-        </section>
-
-        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Our share">
-          <h2 className="font-ui text-base font-semibold text-office-ink">Our share</h2>
-          <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-office-muted">
-            A share of what the creator keeps, not of the whole order. A shop charging more does
-            not earn us more.
-          </p>
-          <label className={LABEL} htmlFor="share">
-            Share of the creator&rsquo;s take
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="share"
-              type="number"
-              className={`${FIELD} w-24 text-right tabular-nums`}
-              value={share}
-              onChange={(event) => {
-                const value = Number(event.target.value) || 0;
-                setShare(value);
-                set({ share: value });
-              }}
-            />
-            <span className="font-ui text-sm text-office-muted">%</span>
-          </div>
-          <p className="mt-3 font-ui text-xs leading-relaxed text-office-muted">
-            At {share}%, a creator keeping ₦4,100 earns us{" "}
-            <strong className="tabular-nums text-office-ink">
-              ₦{Math.round(4100 * (share / 100)).toLocaleString()}
-            </strong>{" "}
-            on that copy. For comparison, Gumroad takes 10% of the whole sale.
-          </p>
-        </section>
-      </div>
-    </AdminFrame>
-  );
-}
-
-// 7. The other side of the printer's "with us for review".
+// 6. The other side of the printer's "with us for review".
 //
 // A shop we have never met is about to hold strangers' home addresses and
 // be paid money, so somebody looks first. The checks that matter are the

@@ -81,6 +81,10 @@ export const FLOWS = [
         render: Buyer.Status,
       },
       {
+        title: "Rating the press",
+        render: Buyer.Rate,
+      },
+      {
         title: "Nowhere near them",
         render: Buyer.NoPrinter,
       },
@@ -160,10 +164,6 @@ export const FLOWS = [
     who: "You. Costs, printers, the fulfilment queue, and where every naira went.",
     tint: "#4ea1ff", // design-drift: allow
     screens: [
-      {
-        title: "Costs and rates",
-        render: Admin.Rates,
-      },
       {
         title: "Printers",
         render: Admin.Printers,

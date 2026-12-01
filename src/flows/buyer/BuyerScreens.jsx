@@ -27,6 +27,9 @@ const CREATOR = 4100;
 const SHARE_RATE = 0.1;
 const CARD_RATE = 0.015;
 
+// Ratings come from readers who actually received a copy, which is why
+// the count matters as much as the score: a press with 4.9 from three
+// orders has told you much less than one with 4.6 from ninety.
 const SHOPS = [
   {
     name: "Printfactory",
@@ -36,6 +39,8 @@ const SHOPS = [
     delivery: 1500,
     days: "2 to 3 days",
     note: "Nearest to you",
+    stars: 4.8,
+    reviews: 92,
   },
   {
     name: "Lagos Press Co",
@@ -45,6 +50,8 @@ const SHOPS = [
     delivery: 2200,
     days: "3 to 4 days",
     note: "Cheapest to print",
+    stars: 4.3,
+    reviews: 41,
   },
   {
     name: "Ikeja Print Hub",
@@ -53,8 +60,40 @@ const SHOPS = [
     print: 3450,
     delivery: 2600,
     days: "2 to 4 days",
+    stars: 4.9,
+    reviews: 6,
+    young: true,
   },
 ];
+
+// Half a star is not drawn, because nobody can read it at 13px. Rounded
+// to the nearest half and the number shown beside it.
+function Stars({ score, count, young }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden="true" className="inline-flex gap-px">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <svg
+            key={n}
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill={n <= Math.round(score) ? "#92400e" : "#e5e3dc"}
+            aria-hidden="true"
+          >
+            <path d="m12 3 2.7 5.8 6.3.8-4.7 4.3 1.3 6.3L12 17.1 6.4 20.2l1.3-6.3L3 9.6l6.3-.8z" />
+          </svg>
+        ))}
+      </span>
+      <span className="font-ui text-[13px] tabular-nums text-studio-body">
+        {score.toFixed(1)}
+      </span>
+      <span className="font-ui text-[13px] text-studio-muted">
+        {young ? `${count} orders, still new` : `${count} orders`}
+      </span>
+    </span>
+  );
+}
 
 const naira = (n) => `₦${n.toLocaleString()}`;
 
@@ -355,6 +394,9 @@ export function Printers({ next, back, goTo, demo, set }) {
                   <p className="font-ui text-[15px] font-semibold text-studio-ink">{shop.name}</p>
                   <p className="mt-0.5 font-ui text-[13px] text-studio-muted">
                     {shop.area} · {shop.km}km away
+                  </p>
+                  <p className="mt-1.5">
+                    <Stars score={shop.stars} count={shop.reviews} young={shop.young} />
                   </p>
                 </div>
                 {shop.name === CHOSEN.name && <Tick tone="#6a28a8" size={18} weight={2.6} />}
@@ -825,6 +867,124 @@ export function NoPrinter({ next, back, goTo, demo, set }) {
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
         <button type="button" onClick={back} className={QUIET}>Try another city</button>
+      </footer>
+    </Phone>
+  );
+}
+
+// 10. Rating the press, after it has arrived.
+//
+// Asked once, two days after delivery, and only of somebody who actually
+// received a copy. That is the whole worth of it: a score anybody can
+// leave is a score nobody believes, and the reason to show presses a
+// rating at all is to make the ones doing careful work visible.
+//
+// About the printing, not the book. A reader who disliked the story must
+// not be able to damage the shop that printed it well.
+export function Rate({ next, demo, set }) {
+  const CHOSEN = shopIn(demo);
+  const score = demo.stars ?? 0;
+  const tags = ["Printed well", "Arrived early", "Well packed", "Colours true to the file"];
+  const chosen = demo.tags ?? [];
+
+  return (
+    <Phone label="Rate the press">
+      <SheetHead title="How did it arrive?" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-5">
+        <div className="flex gap-3.5">
+          <Cover w="56px" h="78px" />
+          <div className="min-w-0">
+            <h2 className="font-ui text-base font-semibold text-studio-ink">Urokojin, Vol. 1</h2>
+            <p className="mt-1 font-ui text-[13px] text-studio-muted">
+              Printed by {CHOSEN.name} · delivered 19 November
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-5 font-ui text-sm leading-relaxed">
+          This is about the printing and the delivery, not the book. Ola does not see it as a
+          review of the story.
+        </p>
+
+        <div
+          role="radiogroup"
+          aria-label="Stars"
+          className="mt-4 flex justify-center gap-2 rounded-xl border border-studio-line bg-studio-card py-5"
+        >
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={n === score}
+              aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+              onClick={() => set({ stars: n })}
+              className="p-1"
+            >
+              <svg width="34" height="34" viewBox="0 0 24 24" fill={n <= score ? "#92400e" : "#e5e3dc"} aria-hidden="true">
+                <path d="m12 3 2.7 5.8 6.3.8-4.7 4.3 1.3 6.3L12 17.1 6.4 20.2l1.3-6.3L3 9.6l6.3-.8z" />
+              </svg>
+            </button>
+          ))}
+        </div>
+
+        {score > 0 && (
+          <>
+            <p className="mt-4 font-ui text-[13px] font-semibold text-studio-ink">
+              What went well?
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {tags.map((tag) => {
+                const on = chosen.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      set({
+                        tags: on ? chosen.filter((row) => row !== tag) : [...chosen, tag],
+                      })
+                    }
+                    className={`inline-flex min-h-[38px] items-center rounded-full border px-3.5 font-ui text-[13px] font-medium transition-colors ${
+                      on
+                        ? "border-studio-brand bg-night-picked text-studio-brand"
+                        : "border-studio-edge bg-studio-card text-studio-body"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4">
+              <label className={LBL} htmlFor="rate-note">
+                Anything else
+              </label>
+              <textarea
+                id="rate-note"
+                rows={3}
+                className={`${FIELD} resize-y py-3`}
+                placeholder="Optional. The press reads this."
+              />
+            </div>
+          </>
+        )}
+
+        <p className="mt-4 font-ui text-xs leading-relaxed text-studio-muted">
+          Shown on {CHOSEN.name}&rsquo;s card the next time somebody near you is choosing. Your
+          name is not.
+        </p>
+      </div>
+
+      <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
+        <button type="button" onClick={next} disabled={!score} className={GO}>
+          {score ? "Send it" : "Pick a rating"}
+        </button>
+        <button type="button" onClick={next} className={`${QUIET} mt-2`}>
+          Not now
+        </button>
       </footer>
     </Phone>
   );
