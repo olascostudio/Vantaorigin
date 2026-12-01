@@ -221,7 +221,7 @@ export const FLOWS = [
         render: Admin.Review,
       },
       {
-        title: "The fulfilment queue",
+        title: "Orders that went wrong",
         render: Admin.Queue,
       },
       {

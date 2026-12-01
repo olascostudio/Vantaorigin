@@ -148,7 +148,7 @@ const ADMIN_SCREEN = {
   "Where we sell": "Where we sell",
   Presses: "Presses",
   "Creators selling": "Creators selling",
-  "Fulfilment queue": "The fulfilment queue",
+  "Fulfilment queue": "Orders that went wrong",
   "Shops waiting on you": "Shops waiting on you",
   Payouts: "Payouts",
 };

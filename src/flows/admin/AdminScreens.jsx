@@ -45,35 +45,72 @@ function State({ tone, children }) {
 
 // 1. Everything waiting on somebody, with what the next move is.
 export function Queue({ next, back, goTo, demo, set }) {
+  // Nothing here is an order waiting to be assigned, because none ever
+  // is: the reader picks the press at checkout and that press is emailed
+  // the moment the order is placed. This screen used to offer "send to a
+  // printer", which was left over from before readers chose, and it made
+  // a job that no longer exists look like your job.
+  //
+  // So these are exceptions. An order reaches this list when a press
+  // handed it back, sat on it too long, or a reader raised a claim.
   const rows = [
-    ["VO-1039", "Urokojin, Vol. 1", "6.625 × 10.25in", "Ikeja, Lagos", "₦11,000", "2 days", "Send to a printer", true],
-    ["VO-1043", "Urokojin, Vol. 1", "6.625 × 10.25in", "Yaba, Lagos", "₦11,000", "4 hours", "Send to a printer"],
-    ["VO-1042", "Atlas Veyron", "6 × 9in", "Abuja", "₦12,400", "1 day", "With the courier"],
-    ["VO-1038", "Atlas Veyron", "6 × 9in", "Leeds, UK", "£14.20", "6 hours", "Settle the claim", true],
+    [
+      "VO-1039",
+      "Urokojin, Vol. 1",
+      "6.625 × 10.25in",
+      "Ikeja, Lagos",
+      "Printfactory handed it back",
+      "The interior will not open",
+      "2 days",
+      "Find another press",
+      true,
+    ],
+    [
+      "VO-1043",
+      "Urokojin, Vol. 1",
+      "6.625 × 10.25in",
+      "Yaba, Lagos",
+      "Lagos Press Co have not started",
+      "They paused the day after taking it",
+      "4 hours",
+      "Find another press",
+      true,
+    ],
+    [
+      "VO-1038",
+      "Atlas Veyron",
+      "6 × 9in",
+      "Leeds, UK",
+      "A reader reported damage",
+      "Leeds Print Co, binding",
+      "6 hours",
+      "Settle the claim",
+      true,
+    ],
   ];
 
   return (
     <AdminFrame
       goTo={goTo}
       here="Fulfilment queue"
-      title="Fulfilment queue"
-      lead="Everything waiting on somebody. Oldest at the top."
+      title="Orders that went wrong"
+      lead="Everything else is running without you. These three are not."
     >
       <section aria-label="Counts" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Figure label="Needs a printer" value="2" note="Nothing moves until you assign one" />
-        <Figure label="In production" value="4" />
-        <Figure label="With the courier" value="3" />
-        <Figure label="Claims open" value="1" note="A reader is waiting on you" />
+        <Figure label="Running fine" value="7" note="Printing or with a courier" />
+        <Figure label="Handed back" value="1" note="A press could not do it" urgent />
+        <Figure label="Nobody has started" value="1" note="Taken, then paused" urgent />
+        <Figure label="Claims open" value="1" note="A reader is waiting on you" urgent />
       </section>
 
       <section aria-label="Orders needing work" className={`${A_CARD} mt-5 overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse">
+          <table className="w-full min-w-[920px] border-collapse">
             <thead>
               <tr>
-                {["Order", "Book & format", "Deliver to", "Paid", "Waiting", "Next step"].map(
-                  (head, at) => (
-                    <th key={head} scope="col" className={`${A_TH} ${at === 3 ? NUM : ""}`}>
+                {["Order", "Book & format", "Deliver to", "What happened", "Waiting", "Next step"].map(
+                  (head) => (
+                    <th key={head} scope="col" className={A_TH}>
                       {head}
                     </th>
                   )
@@ -81,7 +118,7 @@ export function Queue({ next, back, goTo, demo, set }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(([ref, book, format, to, paid, waited, next, urgent]) => (
+              {rows.map(([ref, book, format, to, what, why, waited, nextStep, urgent]) => (
                 <tr key={ref}>
                   <td className={`${A_TD} tabular-nums`}>{ref}</td>
                   <td className={A_TD}>
@@ -89,12 +126,19 @@ export function Queue({ next, back, goTo, demo, set }) {
                     <span className="block font-ui text-xs text-office-muted">{format}</span>
                   </td>
                   <td className={A_TD}>{to}</td>
-                  <td className={`${A_TD} ${NUM}`}>{paid}</td>
                   <td className={A_TD}>
-                    {urgent ? <State tone="warn">{waited}</State> : waited}
+                    <span className="font-medium text-office-ink">{what}</span>
+                    <span className="block font-ui text-xs text-office-muted">{why}</span>
                   </td>
+                  <td className={A_TD}>{urgent ? <State tone="warn">{waited}</State> : waited}</td>
                   <td className={A_TD}>
-                    <span className={urgent ? A_BTN : A_BTN_QUIET}>{next}</span>
+                    <button
+                      type="button"
+                      onClick={nextStep === "Settle the claim" ? () => goTo("A damage claim") : next}
+                      className={urgent ? A_BTN : A_BTN_QUIET}
+                    >
+                      {nextStep}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -103,9 +147,11 @@ export function Queue({ next, back, goTo, demo, set }) {
         </div>
       </section>
 
-      <p className="mt-4 font-ui text-[13px] text-office-muted">
-        Nothing assigns itself yet. An order sits here until you put a printer on it, which is
-        deliberate while there are few enough to read.
+      <p className="mt-4 max-w-[680px] font-ui text-[13px] leading-relaxed text-office-muted">
+        An order does not pass through here on its way. The reader picks the press at checkout and
+        that press is emailed the moment it is paid for, so most orders are printed and delivered
+        without you seeing them. A row appears only when a press hands one back, sits on one, or a
+        reader says something arrived damaged.
       </p>
     </AdminFrame>
   );
@@ -128,21 +174,37 @@ export function Order({ next, back, goTo, demo, set }) {
     <AdminFrame goTo={goTo} here="Fulfilment queue" title="VO-1039" lead="Urokojin, Vol. 1 · paid 15 November">
       <div className="mt-6 flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
-          <section className={`${A_CARD} p-5`} aria-label="Send it to print">
-            <h2 className="font-ui text-base font-semibold text-office-ink">Send it to print</h2>
-            <p className="mb-4 mt-1 font-ui text-[13px] text-office-muted">
-              The shop you pick gets the files and the address, and nothing about the money.
+          {/* Not an assignment. The reader chose Printfactory at checkout
+              and they were emailed then; this says who has it and offers
+              the one thing you might need to do, which is move it after a
+              press hands it back or goes quiet. */}
+          <section className={`${A_CARD} p-5`} aria-label="Who has it">
+            <h2 className="font-ui text-base font-semibold text-office-ink">Who has it</h2>
+            <p className="mb-4 mt-1 font-ui text-[13px] leading-relaxed text-office-muted">
+              The reader picked Printfactory at checkout and they were emailed straight away. They
+              have the files and the address, and nothing about the money.
             </p>
-            <div className="max-w-[320px]">
-              <label className={LABEL} htmlFor="printer">
-                Printer
-              </label>
-              <div className={`${FIELD} flex items-center`}>Printfactory, Anthony</div>
+            <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-office-line bg-office-paper px-4 py-3">
+              <div className="min-w-0 flex-[999_1_auto]">
+                <p className="font-ui text-sm font-medium text-office-ink">Printfactory</p>
+                <p className="mt-0.5 font-ui text-xs text-office-muted">
+                  Yaba, Lagos · 4.8 from 92 · accepted 15 Nov, 10:05
+                </p>
+              </div>
+              <State tone="good">Printing</State>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
-              <button type="button" onClick={next} className={A_BTN}>Make a link</button>
-              <button type="button" onClick={next} className={A_BTN_QUIET}>Mark as in production</button>
+              <button type="button" onClick={next} className={A_BTN_QUIET}>
+                Move it to another press
+              </button>
+              <button type="button" onClick={next} className={A_BTN_QUIET}>
+                Send them new file links
+              </button>
             </div>
+            <p className="mt-3 font-ui text-xs leading-relaxed text-office-muted">
+              Moving it emails both presses and tells the reader it is taking a little longer.
+              Only worth doing if this one has handed it back or gone quiet.
+            </p>
           </section>
 
           <section className={`${A_CARD} p-5`} aria-label="Delivery">
@@ -673,7 +735,7 @@ export function Review({ next, back, goTo, demo, set }) {
 // at the end of it.
 export function Overview({ goTo }) {
   const needs = [
-    ["2 orders have no press", "Both readers were out of range and chose to wait.", "The fulfilment queue", true],
+    ["2 orders have gone wrong", "One handed back, one taken then paused.", "Orders that went wrong", true],
     ["1 press is waiting on review", "iPrints, sent two days ago.", "Shops waiting on you", true],
     ["1 damage claim is open", "A reader in Leeds, six hours.", "A damage claim", true],
     ["₦66,900 is due out", "Two payouts past their window.", "Payouts", false],
@@ -688,7 +750,7 @@ export function Overview({ goTo }) {
       lead="What is waiting on you, and what is simply running."
     >
       <section aria-label="Today" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Figure label="Need a press" value="2" note="Nothing assigns itself" urgent />
+        <Figure label="Gone wrong" value="2" note="Handed back, or nobody started" urgent />
         <Figure label="Being printed" value="4" />
         <Figure label="With couriers" value="3" />
         <Figure label="Claims open" value="1" note="A reader is waiting" urgent />
