@@ -138,7 +138,19 @@ const ADMIN_NAV = [
   { group: "Walkthroughs", items: ["Fulfilment queue", "Printers", "Payouts"] },
 ];
 
-export function AdminFrame({ here, title, lead, action, children }) {
+// Four of the admin's sections are screens in this walkthrough. The rest
+// are the real admin's and have no drawing behind them, so they are dimmed
+// rather than left looking pressable: a nav item that does nothing reads
+// as broken, and the fix for that is to look unavailable, not to be wired
+// to nowhere.
+const ADMIN_SCREEN = {
+  "Costs and rates": "Costs and rates",
+  Printers: "Printers",
+  "Fulfilment queue": "The fulfilment queue",
+  Payouts: "Payouts",
+};
+
+export function AdminFrame({ here, title, lead, action, goTo, children }) {
   return (
     <div className="flex min-h-[720px] flex-wrap items-stretch bg-office-paper font-ui text-office-body">
       <aside className="box-border hidden w-[248px] shrink-0 border-r border-office-line bg-white px-3 pb-7 pt-5 lg:block">
@@ -152,18 +164,36 @@ export function AdminFrame({ here, title, lead, action, children }) {
               {block.group}
             </p>
             <div className="flex flex-col gap-0.5">
-              {block.items.map((name) => (
-                <span
-                  key={name}
-                  className={`flex min-h-[42px] items-center rounded-xl px-3 font-ui text-sm ${
-                    name === here
-                      ? "bg-office-ink font-bold text-white"
-                      : "font-medium text-office-body"
-                  }`}
-                >
-                  {name}
-                </span>
-              ))}
+              {block.items.map((name) => {
+                const to = ADMIN_SCREEN[name];
+                const base = "flex min-h-[42px] w-full items-center rounded-xl px-3 text-left font-ui text-sm";
+                if (!to || !goTo) {
+                  return (
+                    <span
+                      key={name}
+                      title="Not part of this walkthrough"
+                      className={`${base} font-medium text-office-label/60`}
+                    >
+                      {name}
+                    </span>
+                  );
+                }
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-current={name === here ? "page" : undefined}
+                    onClick={() => goTo(to)}
+                    className={`${base} transition-colors ${
+                      name === here
+                        ? "bg-office-ink font-bold text-white"
+                        : "font-medium text-office-body hover:bg-office-paper"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}

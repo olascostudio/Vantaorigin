@@ -53,6 +53,7 @@ export function Queue({ next, back, goTo, demo, set }) {
 
   return (
     <AdminFrame
+      goTo={goTo}
       here="Fulfilment queue"
       title="Fulfilment queue"
       lead="Everything waiting on somebody. Oldest at the top."
@@ -111,15 +112,19 @@ export function Queue({ next, back, goTo, demo, set }) {
 
 // 2. One order: the two moves you make on it, and where the money sits.
 export function Order({ next, back, goTo, demo, set }) {
+  // The same order the reader placed in their own walkthrough, and the
+  // same arithmetic. The four parties sum to what the reader paid less
+  // the gateway's cut, which is the rule the real ledger is written
+  // under: the card fee never reaches our account, so it is never a party.
   const money = [
-    ["The printer", "₦3,450", "Paid monthly against what they printed"],
+    ["Printfactory", "₦3,200", "Paid monthly against what they printed"],
     ["The courier", "₦1,500", "Booked by us"],
-    ["Our share", "₦1,100", "10% of the book price"],
+    ["Our share", "₦410", "A tenth of what Ola keeps"],
     ["Ola Oriola", "₦4,100", "Held until the window passes"],
   ];
 
   return (
-    <AdminFrame here="Fulfilment queue" title="VO-1039" lead="Urokojin, Vol. 1 · paid 15 November">
+    <AdminFrame goTo={goTo} here="Fulfilment queue" title="VO-1039" lead="Urokojin, Vol. 1 · paid 15 November">
       <div className="mt-6 flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
           <section className={`${A_CARD} p-5`} aria-label="Send it to print">
@@ -195,12 +200,17 @@ export function Order({ next, back, goTo, demo, set }) {
                 <p className="mt-0.5 font-ui text-xs text-office-muted">{note}</p>
               </div>
             ))}
-            <div className="flex justify-between gap-3 border-t-2 border-office-line pt-2.5 font-ui text-sm font-semibold text-office-ink">
-              <span>The reader paid</span>
-              <span className="tabular-nums">₦11,000</span>
+            <div className="flex justify-between gap-3 border-t border-office-line pt-2.5 font-ui text-sm text-office-muted">
+              <span>Paystack&rsquo;s cut</span>
+              <span className="tabular-nums">₦141</span>
             </div>
-            <p className="mt-2 font-ui text-xs text-office-muted">
-              The card fee of ₦250 is taken by the provider and never reaches us.
+            <div className="mt-1.5 flex justify-between gap-3 border-t-2 border-office-line pt-2.5 font-ui text-sm font-semibold text-office-ink">
+              <span>The reader paid</span>
+              <span className="tabular-nums">₦9,351</span>
+            </div>
+            <p className="mt-2 font-ui text-xs leading-relaxed text-office-muted">
+              The four above come to ₦9,210, which is the ₦9,351 less Paystack&rsquo;s ₦141. That
+              cut never reaches our account, so it is never one of the parties.
             </p>
           </section>
         </div>
@@ -222,6 +232,7 @@ export function Claim({ next, back, goTo, demo, set }) {
 
   return (
     <AdminFrame
+      goTo={goTo}
       here="Fulfilment queue"
       title="A damage claim"
       lead="VO-1038 · Atlas Veyron · Leeds, UK · raised 6 hours ago"
@@ -339,7 +350,7 @@ export function Printers({ next, back, goTo, demo, set }) {
   ];
 
   return (
-    <AdminFrame here="Printers" title="Printers" lead="Who prints for us, and how it is going.">
+    <AdminFrame goTo={goTo} here="Printers" title="Printers" lead="Who prints for us, and how it is going.">
       <section aria-label="Printers" className={`${A_CARD} mt-6 overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse">
@@ -423,6 +434,7 @@ export function Payouts({ next, back, goTo, demo, set }) {
 
   return (
     <AdminFrame
+      goTo={goTo}
       here="Payouts"
       title="Payouts"
       lead="Who is owed what, and whether you can actually pay them."
@@ -489,6 +501,7 @@ export function Rates({ next, back, goTo, demo, set }) {
 
   return (
     <AdminFrame
+      goTo={goTo}
       here="Costs and rates"
       title="Costs and rates"
       lead="Every price on the site is worked out from these numbers."

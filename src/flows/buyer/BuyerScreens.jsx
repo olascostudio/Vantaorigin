@@ -16,8 +16,16 @@ import { Shield, Truck, Tick, Close, Back, Warn, Clock } from "../Glyphs.jsx";
 
 // What the creator keeps and what we take do not move. Printing and
 // delivery do, which is the whole point of letting somebody choose.
+// One money model across every walkthrough. The creator says what they
+// keep, our share is a tenth of that, the shop and the courier charge what
+// they charge, and the card fee is solved rather than added because it is a
+// percentage of the total it is part of.
+//
+// The four parties always sum to the total less the gateway's cut, which is
+// the same rule the real ledger is written under.
 const CREATOR = 4100;
-const PLATFORM = 1100;
+const SHARE_RATE = 0.1;
+const CARD_RATE = 0.015;
 
 const SHOPS = [
   {
@@ -49,7 +57,15 @@ const SHOPS = [
 ];
 
 const naira = (n) => `₦${n.toLocaleString()}`;
-const totalFor = (shop) => CREATOR + PLATFORM + shop.print + shop.delivery;
+
+function billFor(shop, keep = CREATOR) {
+  const share = Math.round(keep * SHARE_RATE);
+  const beforeFee = keep + share + shop.print + shop.delivery;
+  const total = Math.ceil(beforeFee / (1 - CARD_RATE));
+  return { keep, share, book: keep + share, fee: total - beforeFee, total };
+}
+
+const totalFor = (shop) => billFor(shop).total;
 
 // Whichever shop the person clicking has picked, defaulting to the nearest.
 // Read from the player's state rather than held per screen, so the total on
@@ -114,10 +130,15 @@ function Cover({ w = "68px", h = "94px" }) {
 
 // The running total, shown once a shop has been chosen and not before.
 function Bill({ shop }) {
+  const bill = billFor(shop);
+  // Every line shown, including the card fee, so the column adds up. A
+  // bill whose parts do not reach its own total reads as a mistake, and
+  // a reader checking it is exactly the person you want to convince.
   const rows = [
-    ["The book", CREATOR + PLATFORM],
+    ["The book", bill.book],
     [`Printing at ${shop.name}`, shop.print],
     [`Delivery, ${shop.km}km`, shop.delivery],
+    ["Card fee", bill.fee],
   ];
   return (
     <div className="rounded-xl border border-studio-line bg-studio-card px-4 py-[15px]">
@@ -129,7 +150,7 @@ function Bill({ shop }) {
       ))}
       <div className="flex justify-between border-t border-studio-line pt-2.5 font-ui text-[17px] font-semibold text-studio-ink">
         <span>Total</span>
-        <span className="tabular-nums">{naira(totalFor(shop))}</span>
+        <span className="tabular-nums">{naira(bill.total)}</span>
       </div>
     </div>
   );
@@ -511,15 +532,19 @@ export function Pay({ next, back, goTo, demo, set }) {
       <div className="shrink-0 border-b border-studio-line bg-studio-card px-4 py-3">
         <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
           <span>Urokojin, Vol. 1 · 1 copy</span>
-          <span className="tabular-nums">{naira(CREATOR + PLATFORM)}</span>
+          <span className="tabular-nums">{naira(billFor(CHOSEN).book)}</span>
         </div>
         <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
           <span>Printing at {CHOSEN.name}</span>
           <span className="tabular-nums">{naira(CHOSEN.print)}</span>
         </div>
-        <div className="mb-2 flex justify-between font-ui text-[13px] text-studio-muted">
+        <div className="mb-1 flex justify-between font-ui text-[13px] text-studio-muted">
           <span>Delivery, {CHOSEN.km}km</span>
           <span className="tabular-nums">{naira(CHOSEN.delivery)}</span>
+        </div>
+        <div className="mb-2 flex justify-between font-ui text-[13px] text-studio-muted">
+          <span>Card fee</span>
+          <span className="tabular-nums">{naira(billFor(CHOSEN).fee)}</span>
         </div>
         <div className="flex justify-between border-t border-studio-line pt-2 font-ui text-base font-semibold text-studio-ink">
           <span>Total</span>
