@@ -169,6 +169,10 @@ export const FLOWS = [
         render: Admin.Printers,
       },
       {
+        title: "Shops waiting on you",
+        render: Admin.Review,
+      },
+      {
         title: "The fulfilment queue",
         render: Admin.Queue,
       },

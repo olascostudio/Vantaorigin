@@ -5,6 +5,7 @@
 // watch it ship, you settle a claim when one comes, and you pay everybody.
 // None of that is automated yet, and a prototype that pretended otherwise
 // would be selling you a system you do not have.
+import { useState } from "react";
 import { AdminFrame, A_CARD, A_TH, A_TD, A_BTN, A_BTN_QUIET, FIELD, LABEL } from "../Chrome.jsx";
 import { Clock, Tick, Truck, Warn } from "../Glyphs.jsx";
 
@@ -343,10 +344,14 @@ export function Claim({ next, back, goTo, demo, set }) {
 
 // 4.
 export function Printers({ next, back, goTo, demo, set }) {
+  // Capacity and paused are the shop's own settings, shown here because
+  // a quiet press and a full one look identical from this side otherwise,
+  // and only one of them is a problem.
   const shops = [
-    ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "Fine", "good"],
-    ["Leeds Print Co", "Leeds, UK", "41 jobs", "2 claims, both binding", "warn"],
-    ["iPrints", "Abuja, NG", "No jobs yet", "Invited 2 days ago, not opened", "muted"],
+    ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "4 of 12 this week", "Taking jobs", "good"],
+    ["Lagos Press Co", "Lagos, NG", "18 jobs", "Paused until Monday", "Paused", "muted"],
+    ["Leeds Print Co", "Leeds, UK", "41 jobs", "9 of 20 this week", "2 claims, both binding", "warn"],
+    ["iPrints", "Yaba, NG", "No jobs yet", "Cap of 12", "Waiting on your review", "brand"],
   ];
 
   return (
@@ -356,25 +361,32 @@ export function Printers({ next, back, goTo, demo, set }) {
           <table className="w-full min-w-[720px] border-collapse">
             <thead>
               <tr>
-                {["Printer", "Where", "Prints", "Where things stand", "Action"].map((head) => (
-                  <th key={head} scope="col" className={A_TH}>
-                    {head}
-                  </th>
-                ))}
+                {["Printer", "Where", "Prints", "Taking now", "Where things stand", "Action"].map(
+                  (head) => (
+                    <th key={head} scope="col" className={A_TH}>
+                      {head}
+                    </th>
+                  )
+                )}
               </tr>
             </thead>
             <tbody>
-              {shops.map(([name, where, jobs, standing, tone]) => (
+              {shops.map(([name, where, jobs, capacity, standing, tone]) => (
                 <tr key={name}>
                   <td className={`${A_TD} font-medium text-office-ink`}>{name}</td>
                   <td className={A_TD}>{where}</td>
                   <td className={`${A_TD} tabular-nums`}>{jobs}</td>
+                  <td className={`${A_TD} tabular-nums text-office-muted`}>{capacity}</td>
                   <td className={A_TD}>
                     {tone === "muted" ? standing : <State tone={tone}>{standing}</State>}
                   </td>
                   <td className={A_TD}>
-                    <button type="button" onClick={next} className={A_BTN_QUIET}>
-                      {tone === "muted" ? "Send again" : "Nudge"}
+                    <button
+                      type="button"
+                      onClick={tone === "brand" ? () => goTo("Shops waiting on you") : next}
+                      className={tone === "brand" ? A_BTN : A_BTN_QUIET}
+                    >
+                      {tone === "brand" ? "Review them" : tone === "muted" ? "Leave them" : "Nudge"}
                     </button>
                   </td>
                 </tr>
@@ -491,12 +503,25 @@ export function Payouts({ next, back, goTo, demo, set }) {
   );
 }
 
-// 6.
+
+// 6. What shops charge.
+//
+// This used to be where you typed each press's per copy price in by hand,
+// with a column marking whether the figure was a real quote or a guess.
+// Printers set their own prices now, in their own flow, so this screen
+// cannot also be the source of that truth: two screens claiming the same
+// number is how they end up disagreeing.
+//
+// So the shops' side is read only, and what stays editable is what is
+// genuinely ours: our share, and what a courier charges us.
 export function Rates({ next, back, goTo, demo, set }) {
-  const costs = [
-    ["Printfactory", "6.625 × 10.25in colour comic", "₦3,200", "₦2,400", "₦250", "Quoted"],
-    ["Printfactory", "6 × 9in B&W paperback", "₦2,750", "₦2,050", "₦250", "Quoted"],
-    ["Leeds Print Co", "6 × 9in B&W paperback", "£4.10", "£3.20", "£0.40", "Placeholder"],
+  const [share, setShare] = useState(demo.share ?? 10);
+
+  const quoted = [
+    ["Printfactory", "Lagos, NG", "₦18", "₦55", "₦400 / ₦900", "₦250", "2 days ago"],
+    ["Lagos Press Co", "Lagos, NG", "₦16", "₦48", "₦350 / ₦850", "₦300", "6 days ago"],
+    ["Ikeja Print Hub", "Lagos, NG", "₦21", "₦62", "₦420 / ₦980", "₦200", "Three weeks ago"],
+    ["Leeds Print Co", "Leeds, UK", "£0.04", "£0.11", "£0.90 / £1.80", "£0.40", "Yesterday"],
   ];
 
   return (
@@ -504,20 +529,34 @@ export function Rates({ next, back, goTo, demo, set }) {
       goTo={goTo}
       here="Costs and rates"
       title="Costs and rates"
-      lead="Every price on the site is worked out from these numbers."
+      lead="What the shops charge us, and the two numbers that are still ours."
     >
-      <section className={`${A_CARD} mt-6 overflow-hidden`} aria-label="Printer costs">
+      <div
+        role="note"
+        className="mt-6 flex items-start gap-3 rounded-[10px] border border-office-line bg-white px-4 py-3.5"
+      >
+        <Tick size={18} />
+        <p className="font-ui text-[13px] leading-relaxed text-office-body">
+          <strong className="text-office-ink">Shops set their own prices now.</strong> You can see
+          them and compare them, and you cannot type over them. If a figure looks wrong, ring the
+          shop: changing it here would make this screen disagree with what they think they charge.
+        </p>
+      </div>
+
+      <section className={`${A_CARD} mt-5 overflow-hidden`} aria-label="What shops charge">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-office-line px-4 py-3.5">
-          <h2 className="font-ui text-base font-semibold text-office-ink">What a printer charges</h2>
-          <button type="button" onClick={next} className={A_BTN_QUIET}>Add a printer</button>
+          <h2 className="font-ui text-base font-semibold text-office-ink">What shops charge</h2>
+          <button type="button" className={A_BTN_QUIET} onClick={() => goTo("Printers")}>
+            All printers
+          </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] border-collapse">
+          <table className="w-full min-w-[840px] border-collapse">
             <thead>
               <tr>
-                {["Printer", "Format", "Per copy", "Per copy, 5+", "Packaging", "Quoted"].map(
+                {["Shop", "Where", "Mono / page", "Colour / page", "Saddle / perfect", "Packing", "Last changed"].map(
                   (head, at) => (
-                    <th key={head} scope="col" className={`${A_TH} ${at > 1 && at < 5 ? NUM : ""}`}>
+                    <th key={head} scope="col" className={`${A_TH} ${at > 1 && at < 6 ? NUM : ""}`}>
                       {head}
                     </th>
                   )
@@ -525,20 +564,15 @@ export function Rates({ next, back, goTo, demo, set }) {
               </tr>
             </thead>
             <tbody>
-              {costs.map((row) => (
-                <tr key={`${row[0]}-${row[1]}`}>
+              {quoted.map((row) => (
+                <tr key={row[0]}>
                   <td className={`${A_TD} font-medium text-office-ink`}>{row[0]}</td>
                   <td className={A_TD}>{row[1]}</td>
                   <td className={`${A_TD} ${NUM}`}>{row[2]}</td>
                   <td className={`${A_TD} ${NUM}`}>{row[3]}</td>
                   <td className={`${A_TD} ${NUM}`}>{row[4]}</td>
-                  <td className={A_TD}>
-                    {row[5] === "Quoted" ? (
-                      <State tone="good">Quoted</State>
-                    ) : (
-                      <State tone="warn">Placeholder</State>
-                    )}
-                  </td>
+                  <td className={`${A_TD} ${NUM}`}>{row[5]}</td>
+                  <td className={`${A_TD} text-office-muted`}>{row[6]}</td>
                 </tr>
               ))}
             </tbody>
@@ -553,13 +587,13 @@ export function Rates({ next, back, goTo, demo, set }) {
         >
           <h2 className="font-ui text-base font-semibold text-office-ink">Delivery</h2>
           <p className="mb-3.5 mt-1 font-ui text-[13px] text-office-muted">
-            Per parcel, plus each extra copy in it.
+            What the courier charges us, per parcel. Ours to type, because we book them.
           </p>
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                {["Where", "Cost", "Days"].map((head, at) => (
-                  <th key={head} scope="col" className={`${A_TH} ${at === 1 ? NUM : ""}`}>
+                {["Where", "Per parcel", "Each extra", "Days"].map((head, at) => (
+                  <th key={head} scope="col" className={`${A_TH} ${at ? NUM : ""}`}>
                     {head}
                   </th>
                 ))}
@@ -567,36 +601,224 @@ export function Rates({ next, back, goTo, demo, set }) {
             </thead>
             <tbody>
               {[
-                ["Lagos", "₦1,500", "2 to 4"],
-                ["Rest of Nigeria", "₦3,500", "3 to 7"],
-                ["United Kingdom", "£2.90", "3 to 5"],
+                ["Lagos", "1,500", "400", "2 to 4"],
+                ["Rest of Nigeria", "3,500", "600", "3 to 7"],
+                ["United Kingdom", "2.90", "0.80", "3 to 5"],
               ].map((row) => (
                 <tr key={row[0]}>
                   <td className={A_TD}>{row[0]}</td>
-                  <td className={`${A_TD} ${NUM}`}>{row[1]}</td>
-                  <td className={`${A_TD} tabular-nums`}>{row[2]}</td>
+                  <td className={`${A_TD} ${NUM}`}>
+                    <input
+                      aria-label={`Per parcel to ${row[0]}`}
+                      className={`${FIELD} w-[96px] text-right tabular-nums`}
+                      defaultValue={row[1]}
+                    />
+                  </td>
+                  <td className={`${A_TD} ${NUM}`}>
+                    <input
+                      aria-label={`Each extra copy to ${row[0]}`}
+                      className={`${FIELD} w-[88px] text-right tabular-nums`}
+                      defaultValue={row[2]}
+                    />
+                  </td>
+                  <td className={`${A_TD} tabular-nums`}>{row[3]}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <button type="button" className={`${A_BTN} mt-4`} onClick={next}>
+            Save delivery rates
+          </button>
         </section>
 
-        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Fees">
-          <h2 className="font-ui text-base font-semibold text-office-ink">Fees</h2>
-          <p className="mb-3.5 mt-1 font-ui text-[13px] text-office-muted">
-            The one number here that is ours rather than somebody else&rsquo;s.
+        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Our share">
+          <h2 className="font-ui text-base font-semibold text-office-ink">Our share</h2>
+          <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-office-muted">
+            A share of what the creator keeps, not of the whole order. A shop charging more does
+            not earn us more.
           </p>
-          <label className={LABEL} htmlFor="fee">
-            Platform fee
+          <label className={LABEL} htmlFor="share">
+            Share of the creator&rsquo;s take
           </label>
           <div className="flex items-center gap-2">
-            <input id="fee" className={`${FIELD} w-24 text-right tabular-nums`} defaultValue="10" />
-            <span className="font-ui text-sm text-office-muted">% of the book price</span>
+            <input
+              id="share"
+              type="number"
+              className={`${FIELD} w-24 text-right tabular-nums`}
+              value={share}
+              onChange={(event) => {
+                const value = Number(event.target.value) || 0;
+                setShare(value);
+                set({ share: value });
+              }}
+            />
+            <span className="font-ui text-sm text-office-muted">%</span>
           </div>
           <p className="mt-3 font-ui text-xs leading-relaxed text-office-muted">
-            For comparison: Gumroad takes 10% plus a fixed fee on a direct sale.
+            At {share}%, a creator keeping ₦4,100 earns us{" "}
+            <strong className="tabular-nums text-office-ink">
+              ₦{Math.round(4100 * (share / 100)).toLocaleString()}
+            </strong>{" "}
+            on that copy. For comparison, Gumroad takes 10% of the whole sale.
           </p>
         </section>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 7. The other side of the printer's "with us for review".
+//
+// A shop we have never met is about to hold strangers' home addresses and
+// be paid money, so somebody looks first. The checks that matter are the
+// ones a form cannot do: does the certificate say what they typed, and is
+// the bank account in the company's name rather than somebody's own.
+export function Review({ next, back, goTo, demo, set }) {
+  const decided = demo.reviewed;
+
+  const checks = [
+    ["Agreement accepted", "v2, 29 November, 14:02", true],
+    ["Registered name matches the certificate", "iPrints Nigeria Limited", true],
+    ["Registration number reads clearly", "RC 1234567", true],
+    ["TIN given", "01234567-0001", true],
+    [
+      "Bank account is in the company name",
+      "Zenith ····8820, iPrints Nigeria Limited",
+      true,
+    ],
+    ["Someone here has looked", decided ? "You, just now" : "Not yet", Boolean(decided)],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Printers"
+      title="Shops waiting on you"
+      lead="Two have sent everything. Nothing is offered to a reader until you say so."
+    >
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <section
+          className={`${A_CARD} min-w-0 flex-[999_1_420px] p-5`}
+          aria-label="The shop under review"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-ui text-[17px] font-semibold text-office-ink">iPrints</h2>
+              <p className="mt-1 font-ui text-[13px] text-office-muted">
+                Yaba, Lagos · sent 2 days ago · invited by you
+              </p>
+            </div>
+            {decided ? (
+              <State tone="good">Approved</State>
+            ) : (
+              <State tone="warn">Waiting 2 days</State>
+            )}
+          </div>
+
+          <div className="mt-4 border-t border-office-line pt-4">
+            <h3 className="mb-3 font-ui text-sm font-semibold text-office-ink">The checks</h3>
+            {checks.map(([name, detail, ok]) => (
+              <div key={name} className="flex items-start gap-3 border-t border-office-line py-3 first:border-t-0 first:pt-0">
+                <span
+                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
+                    ok ? "bg-studio-good" : "border border-studio-edge bg-white"
+                  }`}
+                >
+                  {ok && <Tick tone="#ffffff" size={12} weight={3} />}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-ui text-sm text-office-body">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs tabular-nums text-office-muted">{detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 border-t border-office-line pt-4">
+            <h3 className="mb-2.5 font-ui text-sm font-semibold text-office-ink">
+              Certificate of incorporation
+            </h3>
+            <div className="flex gap-2.5">
+              <div
+                className="h-24 w-20 rounded-lg border border-office-line bg-studio-shelf"
+                aria-hidden="true"
+              />
+              <p className="min-w-0 font-ui text-[13px] leading-relaxed text-office-muted">
+                Readable. The number and the name both match what they typed, which is the only
+                thing this check is for.
+              </p>
+            </div>
+          </div>
+
+          {!decided && (
+            <div className="mt-5 flex flex-wrap gap-3 border-t border-office-line pt-4">
+              <button type="button" className={A_BTN} onClick={() => set({ reviewed: true })}>
+                Approve and go live
+              </button>
+              <button type="button" className={A_BTN_QUIET}>
+                Ask them a question
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-[40px] items-center rounded-lg px-4 font-ui text-sm font-medium text-office-muted hover:text-studio-bad"
+              >
+                Turn them down
+              </button>
+            </div>
+          )}
+          {decided && (
+            <div className="mt-5 border-t border-office-line pt-4">
+              <p className="font-ui text-[13px] text-office-body">
+                Live. They can be picked by readers in Nigeria from now, up to their own weekly
+                cap of 12.
+              </p>
+              <button type="button" className={`${A_BTN} mt-3`} onClick={next}>
+                Next shop
+              </button>
+            </div>
+          )}
+        </section>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="What they can print">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              What they say they can do
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              Three formats: US comic, trade paperback, A5. Mono and full colour. 8 to 320 pages,
+              saddle and perfect. Two days to print one copy, Monday to Saturday.
+            </p>
+            <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
+              Konica AccurioPress C4070 ×2, Heidelberg SM 52, Horizon stitcher, perfect binder to
+              50mm. No foil or spot UV.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="What they charge">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">What they charge</h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              ₦18 a mono page, ₦55 colour, ₦400 saddle, ₦900 perfect, ₦250 packing.
+            </p>
+            <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
+              Near the middle of the three Lagos shops. Nothing here needs your approval: a reader
+              sees it beside the others and picks.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Still waiting">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">Also waiting</h2>
+            <button
+              type="button"
+              onClick={() => goTo("Printers")}
+              className="mt-2 w-full rounded-[10px] border border-office-line px-3.5 py-3 text-left transition-colors hover:bg-office-paper"
+            >
+              <p className="font-ui text-sm font-medium text-office-ink">Kano Press</p>
+              <p className="mt-0.5 font-ui text-xs text-office-muted">
+                Kano, NG · sent 5 hours ago · no certificate yet
+              </p>
+            </button>
+          </section>
+        </div>
       </div>
     </AdminFrame>
   );
