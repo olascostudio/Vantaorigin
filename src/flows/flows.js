@@ -97,12 +97,60 @@ export const FLOWS = [
         render: Printer.Invite,
       },
       {
+        title: "Your sign-in",
+        render: Printer.Account,
+      },
+      {
+        title: "The shop",
+        render: Printer.Shop,
+      },
+      {
+        title: "Registration and tax",
+        render: Printer.Registration,
+      },
+      {
+        title: "What you run",
+        render: Printer.Machines,
+      },
+      {
+        title: "What you can print",
+        render: Printer.Capability,
+      },
+      {
+        title: "Your prices",
+        render: Printer.Prices,
+      },
+      {
+        title: "Getting paid",
+        render: Printer.Payment,
+      },
+      {
+        title: "With us for review",
+        render: Printer.Verification,
+      },
+      {
         title: "Jobs to print",
         render: Printer.Jobs,
       },
       {
         title: "One job",
         render: Printer.Job,
+      },
+      {
+        title: "Turning a job down",
+        render: Printer.Decline,
+      },
+      {
+        title: "A reprint",
+        render: Printer.Reprint,
+      },
+      {
+        title: "Capacity",
+        render: Printer.Capacity,
+      },
+      {
+        title: "Money and your record",
+        render: Printer.Money,
       },
     ],
   },
