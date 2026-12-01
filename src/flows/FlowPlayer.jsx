@@ -116,15 +116,6 @@ export default function FlowPlayer({ flow }) {
         )}
       </header>
 
-      <div className="border-b border-white/10 bg-night-bar">
-        <div className="mx-auto max-w-[1400px] px-4 py-2.5 sm:px-6">
-          <p className="font-ui text-[13px] text-neutral-400">
-            <span className="font-semibold text-neutral-200">{screen.title}.</span>{" "}
-            {screen.note}
-          </p>
-        </div>
-      </div>
-
       <main className="flex-1">
         <Screen
           next={() => go(index + 1)}
