@@ -11,6 +11,8 @@
 // our share. Their take is the input and the buyer's total is the output,
 // so there is no floor to enforce and nothing to refuse.
 import { useState } from "react";
+import { RequestBody, RequestedBody } from "../payout/RequestBody.jsx";
+import { shareOf } from "../payout.js";
 import { StudioFrame, CARD, TH, TD, NUM, BTN, BTN_QUIET, FIELD, LABEL } from "../Chrome.jsx";
 import { Box, Clock, Tick, Truck, Warn, Shield } from "../Glyphs.jsx";
 
@@ -1731,8 +1733,13 @@ export function Money({ goTo, demo }) {
     <StudioFrame
       goTo={goTo}
       here="Orders"
-      title="Money"
+      title="Earnings"
       lead="What is set aside, what is due, and what has gone out."
+      action={
+        <button type="button" onClick={() => goTo("Request a payment")} className={BTN}>
+          Withdraw
+        </button>
+      }
     >
       <section aria-label="Totals" className="mt-6 grid gap-4 sm:grid-cols-3">
         <Figure label="Held" value="₦74,200" note="Orders still inside their 48 hours" />
@@ -1804,6 +1811,43 @@ export function Money({ goTo, demo }) {
           </section>
         </div>
       </div>
+    </StudioFrame>
+  );
+}
+
+// Withdrawing. The money screen could always show what they had earned;
+// it could never get it to them. Same body as the printer's, because it
+// is the same question about the same money.
+export function RequestPayment({ next, goTo, demo, set }) {
+  return (
+    <StudioFrame
+      goTo={goTo}
+      here="Payments"
+      title="Request a payment"
+      lead="Your money, when you want it rather than when we get to it."
+    >
+      <RequestBody
+        available={2870000}
+        held={7420000}
+        heldWhy="Those orders are still inside their 48 hours. Each one frees itself as the window passes, with no claim raised."
+        account="GTBank ····4471, Ola Oriola"
+        demo={demo}
+        set={set}
+        next={next}
+      />
+    </StudioFrame>
+  );
+}
+
+export function Requested({ goTo, demo }) {
+  return (
+    <StudioFrame
+      goTo={goTo}
+      here="Payments"
+      title="Payment requested"
+      lead="Asked for just now. Nothing else is needed from you."
+    >
+      <RequestedBody demo={demo} goTo={goTo} backTo="Earnings" fallback={shareOf(2870000, 50)} />
     </StudioFrame>
   );
 }

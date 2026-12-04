@@ -24,7 +24,7 @@ const NAV = [
   { group: "Overview", items: ["Dashboard"] },
   { group: "Books", items: ["Your books", "Add a book"] },
   { group: "Selling", items: ["Regional pricing", "Embed code"] },
-  { group: "Earnings", items: ["Orders"] },
+  { group: "Earnings", items: ["Orders", "Payments"] },
 ];
 
 // Which walkthrough screen each rail item is a picture of. An item with
@@ -37,6 +37,7 @@ export const RAIL_SCREEN = {
   "Regional pricing": "Pricing it per country",
   "Embed code": "Putting it on your own site",
   Orders: "Your orders",
+  Payments: "Request a payment",
 };
 
 // A creator's rail, and it navigates: every item here is a screen in this
@@ -140,7 +141,7 @@ const ADMIN_NAV = [
   },
   {
     group: "Orders",
-    items: ["Fulfilment queue", "Shops waiting on you", "Refunds", "Payouts"],
+    items: ["Fulfilment queue", "Shops waiting on you", "Refunds", "Payment requests", "Payouts"],
   },
   { group: "Complaints", items: ["Rights complaints", "Reviews"] },
 ];
@@ -162,6 +163,7 @@ export const ADMIN_SCREEN = {
   "Creators selling": "Creators selling",
   "Fulfilment queue": "Orders that went wrong",
   "Shops waiting on you": "Shops waiting on you",
+  "Payment requests": "Payment requests",
   Payouts: "Payouts",
 };
 

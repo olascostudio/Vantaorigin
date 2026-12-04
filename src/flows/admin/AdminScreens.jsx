@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { AdminFrame, A_CARD, A_TH, A_TD, A_BTN, A_BTN_QUIET, FIELD, LABEL } from "../Chrome.jsx";
 import { Clock, Tick, Truck, Warn, Shield, Box } from "../Glyphs.jsx";
+import { quote, nairaExact } from "../payout.js";
 
 const NUM = "text-right tabular-nums";
 
@@ -529,7 +530,7 @@ export function Payouts({ next, back, goTo, demo, set }) {
           <table className="w-full min-w-[760px] border-collapse">
             <thead>
               <tr>
-                {["Who", "For", "Pay into", "Amount", "State", "Action"].map((head, at) => (
+                {["Who", "For", "Pay into", "Owed", "State", "Action"].map((head, at) => (
                   <th key={head} scope="col" className={`${A_TH} ${at === 3 ? NUM : ""}`}>
                     {head}
                   </th>
@@ -561,6 +562,11 @@ export function Payouts({ next, back, goTo, demo, set }) {
       <p className="mt-4 font-ui text-[13px] leading-relaxed text-office-muted">
         Payouts are made by hand and marked here. That is honest while the numbers are small, and
         it is the first thing to automate when they are not.
+      </p>
+      <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+        These are gross, the whole of what each one is owed. Somebody who asks to withdraw gets it
+        less the 1 percent and the stamp duty, so the figure you transfer is the one on their
+        request and never the total here.
       </p>
     </AdminFrame>
   );
@@ -1911,6 +1917,301 @@ export function Stop({ next, back, goTo, demo, set }) {
             <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
               Paid either way. Stopping a shop is not a way to avoid paying one, and a shop that
               thinks it might be will never take a risky job again.
+            </p>
+          </section>
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 15. Payment requests. Creators and printers ask, you say yes or no.
+// The one thing this screen must not do is imply that approving sends
+// the money: payouts are still made by hand, and a screen that pretends
+// otherwise is how you find out three days later that nobody paid.
+export function Requests({ next, goTo, demo, set }) {
+  const rows = [
+    ["Ola Oriola", "Creator", 1435000, "GTBank ····4471", "Covered by their balance", "good"],
+    ["Printfactory", "Printer", 3820000, "Zenith ····8820", "You stopped them on Monday", "bad"],
+    ["Tunde Bakare", "Creator", 200000, "Access ····1120", "Covered by their balance", "good"],
+  ];
+  const done = demo.approved ?? {};
+
+  // The tiles count what is actually left, so deciding one in front of
+  // you moves them. A header that still says three after you have
+  // approved two is a header nobody reads twice.
+  const open = rows.filter(([who]) => !done[who]);
+  const asking = open.reduce((sum, row) => sum + row[2], 0);
+  const ourFee = open.reduce((sum, row) => sum + quote(row[2]).fee, 0);
+  const lead =
+    open.length === rows.length
+      ? "Three people are asking for their own money. Two are straightforward."
+      : open.length === 2
+        ? "Two are still waiting on you."
+        : open.length === 1
+          ? "One is still waiting on you."
+          : "All three are decided. The transfers are yours to make.";
+
+  return (
+    <AdminFrame goTo={goTo} here="Payment requests" title="Payment requests" lead={lead}>
+      <section aria-label="Totals" className="mt-6 grid gap-4 sm:grid-cols-3">
+        <Figure
+          label="Waiting on you"
+          value={String(open.length)}
+          note={open.length ? "Oldest is 4 hours" : "Nothing left to decide"}
+          urgent={open.length > 0}
+        />
+        <Figure label="They are asking for" value={nairaExact(asking)} />
+        <Figure label="Our fee on it" value={nairaExact(ourFee)} note="1 percent, theirs not yours" />
+      </section>
+
+      <section aria-label="Requests" className={`${A_CARD} mt-5 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse">
+            <thead>
+              <tr>
+                {["Who", "Asked for", "Fee", "Duty", "Lands", "Account", "State", "Decide"].map(
+                  (h, at) => (
+                    <th key={h} scope="col" className={`${A_TH} ${at > 0 && at < 5 ? NUM : ""}`}>
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([who, role, asked, account, state, tone]) => {
+                const bill = quote(asked);
+                const mark = done[who];
+                return (
+                  <tr key={who}>
+                    <td className={`${A_TD} font-medium text-office-ink`}>
+                      {who}
+                      <span className="block font-ui text-xs text-office-muted">{role}</span>
+                    </td>
+                    <td className={`${A_TD} ${NUM}`}>{nairaExact(bill.asked)}</td>
+                    <td className={`${A_TD} ${NUM} text-office-muted`}>{nairaExact(bill.fee)}</td>
+                    <td className={`${A_TD} ${NUM} text-office-muted`}>
+                      {bill.duty ? nairaExact(bill.duty) : "None"}
+                    </td>
+                    <td className={`${A_TD} ${NUM} font-semibold text-office-ink`}>
+                      {nairaExact(bill.lands)}
+                    </td>
+                    <td className={`${A_TD} text-office-muted`}>{account}</td>
+                    <td className={A_TD}>
+                      <State tone={tone}>{state}</State>
+                    </td>
+                    <td className={A_TD}>
+                      {mark ? (
+                        <State tone={mark === "Approved" ? "good" : "bad"}>{mark}</State>
+                      ) : tone === "bad" ? (
+                        <button type="button" onClick={next} className={A_BTN}>
+                          Look at it
+                        </button>
+                      ) : (
+                        <span className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => set({ approved: { ...done, [who]: "Approved" } })}
+                            className={A_BTN}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => set({ approved: { ...done, [who]: "Declined" } })}
+                            className={A_BTN_QUIET}
+                          >
+                            Decline
+                          </button>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p className="mt-2 font-ui text-xs text-office-muted xl:hidden">
+        Scroll the table sideways to reach Approve and Decline.
+      </p>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <section
+          className={`${A_CARD} min-w-0 flex-[999_1_380px] border-studio-note-line bg-studio-note-soft p-5`}
+          aria-label="What approving does"
+        >
+          <h2 className="flex items-center gap-2 font-ui text-base font-semibold text-studio-note-ink">
+            <Warn tone="currentColor" size={16} />
+            Approving does not send the money
+          </h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+            It tells them yes and takes the amount out of their available balance so they cannot
+            ask twice. The row stays here, marked Approved. You still make the transfer yourself,
+            for the figure in the Lands column rather than the one they asked for, and that is the
+            only number you ever type into a bank.
+          </p>
+          <button
+            type="button"
+            onClick={() => goTo("Payouts")}
+            className={`${A_BTN_QUIET} mt-3.5`}
+          >
+            See everything we owe
+          </button>
+        </section>
+
+        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="The fee">
+          <h2 className="font-ui text-base font-semibold text-office-ink">The 1 percent</h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+            Comes out of what they withdraw, not out of your pocket, and it is the same rate for a
+            creator and a printer. Stamp duty on top of it is the bank&rsquo;s, at ₦50 on anything
+            from ₦10,000, and it is shown separately so nobody thinks we took ₦50 of it.
+          </p>
+        </section>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 16. The one that is not a click. A press you stopped on Monday is
+// asking for everything they are owed, which they are entitled to, and
+// four jobs of theirs are still unfinished.
+export function OneRequest({ next, back, goTo, demo, set }) {
+  const bill = quote(3820000);
+  const choices = [
+    [
+      "Approve all of it",
+      "Everything they are owed, the four jobs in their shop included. Stopping a shop is not a way to avoid paying one.",
+      `${nairaExact(bill.lands)} is on its way, the whole of what you asked for. The four jobs you are still holding do not change that, and they were never in question. Call me about the three that went quiet.`,
+    ],
+    [
+      "Approve what is finished",
+      "₦19,200 now for the jobs that shipped, the rest as each of the four in their shop is delivered.",
+      "₦19,200 is on its way for the jobs that shipped. The rest follows as each of the four you are still holding is delivered, and none of it is in question. Call me about the three that went quiet.",
+    ],
+    [
+      "Decline for now",
+      "Only with a reason they can read. They will reply, and they will be right to.",
+      "I am holding this request until the four jobs you still have are delivered. The money is not in question and nothing is being taken off you. Call me today and we can go through the three that went quiet.",
+    ],
+  ];
+  const picked = demo.payout ?? "Approve what is finished";
+  const saying = (choices.find(([name]) => name === picked) ?? choices[1])[2];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Payment requests"
+      title="One payment request"
+      lead="Printfactory, Anthony · asked 4 hours ago · you stopped them on Monday"
+    >
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} px-5 py-1`} aria-label="The request">
+            <div className="flex items-baseline justify-between gap-4 border-b border-office-line py-3">
+              <span className="font-ui text-sm text-office-body">They asked for</span>
+              <span className="font-ui text-sm tabular-nums text-office-body">
+                {nairaExact(bill.asked)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 border-b border-office-line py-3">
+              <span className="font-ui text-sm text-office-body">
+                Our fee
+                <span className="block font-ui text-xs text-office-muted">1% of what they take</span>
+              </span>
+              <span className="font-ui text-sm tabular-nums text-office-body">
+                - {nairaExact(bill.fee)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 border-b border-office-line py-3">
+              <span className="font-ui text-sm text-office-body">
+                Stamp duty
+                <span className="block font-ui text-xs text-office-muted">The bank&rsquo;s, not ours</span>
+              </span>
+              <span className="font-ui text-sm tabular-nums text-office-body">
+                - {nairaExact(bill.duty)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 py-3">
+              <span className="font-ui text-sm font-semibold text-office-ink">
+                Lands in Zenith ····8820
+              </span>
+              <span className="font-ui text-[17px] font-semibold tabular-nums text-office-ink">
+                {nairaExact(bill.lands)}
+              </span>
+            </div>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Decide">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What to do</h2>
+            <div role="radiogroup" aria-label="What to do" className="mt-3.5 flex flex-col gap-2.5">
+              {choices.map(([name, note]) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={name === picked}
+                  onClick={() => set({ payout: name })}
+                  className={`w-full rounded-[10px] border px-4 py-3 text-left transition-colors ${
+                    name === picked
+                      ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                      : "border-studio-edge bg-white hover:bg-office-paper"
+                  }`}
+                >
+                  <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4">
+              <label className={LABEL} htmlFor="pay-why">
+                What you are telling them
+              </label>
+              {/* Keyed on the choice so picking a different one rewrites the
+                  message instead of leaving a part payment announced under a
+                  full approval. Still yours to edit once it is there. */}
+              <textarea
+                key={picked}
+                id="pay-why"
+                rows={4}
+                className={`${FIELD} resize-y py-3`}
+                defaultValue={saying}
+              />
+            </div>
+            <button type="button" onClick={next} className={`${A_BTN} mt-4`}>
+              Apply and tell them
+            </button>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="Why this one stopped">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              Why this one is not a click
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              You took no new work off them on Monday. They are still holding four jobs, and they
+              are asking for everything at once.
+            </p>
+            <button
+              type="button"
+              onClick={() => goTo("Stopping a press")}
+              className={`${A_BTN_QUIET} mt-3 w-full`}
+            >
+              See why they were stopped
+            </button>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="They are owed it">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              They are owed it either way
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              ₦19,200 of this is for books that are printed and delivered. That part is not a
+              judgement call and never was.
             </p>
           </section>
         </div>

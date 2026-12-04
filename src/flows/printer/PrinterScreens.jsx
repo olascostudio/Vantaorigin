@@ -10,6 +10,8 @@
 // goes, and never what anybody paid, because a press quoting us a price
 // should not be quoting against the retail price of the book.
 import { useState } from "react";
+import { RequestBody, RequestedBody } from "../payout/RequestBody.jsx";
+import { shareOf } from "../payout.js";
 import { PrinterFrame, CARD, BTN, BTN_QUIET, FIELD, LABEL, H1, LEAD } from "../Chrome.jsx";
 import { Clock, Tick, Warn, Shield, Box } from "../Glyphs.jsx";
 
@@ -1357,7 +1359,7 @@ export function Capacity({ next, demo, set }) {
 // 15. What they are owed, and what we think of them. The second half
 // matters: a shop sees our judgement only when we act on it, which is too
 // late to do anything about.
-export function Money() {
+export function Money({ goTo }) {
   const rows = [
     ["November", "11 jobs", "₦38,200", "Due 1 December", "warn"],
     ["October", "14 jobs", "₦47,900", "Paid 1 November", "good"],
@@ -1382,8 +1384,15 @@ export function Money() {
 
   return (
     <PrinterFrame wide>
-      <h1 className={H1}>Earnings and your record</h1>
-      <p className={LEAD}>What you are owed, and what we see when we look at you.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className={H1}>Earnings and your record</h1>
+          <p className={LEAD}>What you are owed, and what we see when we look at you.</p>
+        </div>
+        <button type="button" onClick={() => goTo("Request a payment")} className={BTN}>
+          Withdraw
+        </button>
+      </div>
 
       <div className="mt-6 flex flex-wrap items-start gap-5">
         <section
@@ -1474,6 +1483,41 @@ export function Money() {
           </p>
         </section>
       </div>
+    </PrinterFrame>
+  );
+}
+
+// Withdrawing, identical to the creator's. A shop that cannot get its
+// money out on its own schedule is a shop that chases you by phone.
+export function RequestPayment({ next, goTo, demo, set }) {
+  return (
+    <PrinterFrame wide>
+      <h1 className={H1}>Request a payment</h1>
+      <p className={LEAD}>What you have earned, out when you want it.</p>
+      <RequestBody
+        available={3820000}
+        held={960000}
+        heldWhy="December is still running. It frees on the first of the month, the same as November did."
+        account="Zenith ····8820, Printfactory Ltd"
+        demo={demo}
+        set={set}
+        next={next}
+      />
+    </PrinterFrame>
+  );
+}
+
+export function Requested({ goTo, demo }) {
+  return (
+    <PrinterFrame wide>
+      <h1 className={H1}>Payment requested</h1>
+      <p className={LEAD}>Asked for just now. Nothing else is needed from you.</p>
+      <RequestedBody
+        demo={demo}
+        goTo={goTo}
+        backTo="Earnings and your record"
+        fallback={shareOf(3820000, 50)}
+      />
     </PrinterFrame>
   );
 }

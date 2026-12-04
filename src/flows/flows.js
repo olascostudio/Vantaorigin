@@ -80,6 +80,14 @@ export const FLOWS = [
         title: "Earnings",
         render: Creator.Money,
       },
+      {
+        title: "Request a payment",
+        render: Creator.RequestPayment,
+      },
+      {
+        title: "Payment requested",
+        render: Creator.Requested,
+      },
     ],
   },
   {
@@ -196,6 +204,14 @@ export const FLOWS = [
         title: "Earnings and your record",
         render: Printer.Money,
       },
+      {
+        title: "Request a payment",
+        render: Printer.RequestPayment,
+      },
+      {
+        title: "Payment requested",
+        render: Printer.Requested,
+      },
     ],
   },
   {
@@ -259,6 +275,14 @@ export const FLOWS = [
       {
         title: "Creators selling",
         render: Admin.Creators,
+      },
+      {
+        title: "Payment requests",
+        render: Admin.Requests,
+      },
+      {
+        title: "One payment request",
+        render: Admin.OneRequest,
       },
       {
         title: "Payouts",
