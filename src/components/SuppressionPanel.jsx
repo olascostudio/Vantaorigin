@@ -80,7 +80,7 @@ function Row({ row, onLift, busy }) {
             id={`why-${row.id}`}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="They wrote in — their mail server was misconfigured"
+            placeholder="They wrote in, their mail server was misconfigured"
             className="mt-2 w-full rounded-md border border-[#e6e8ec] bg-black/30 px-4 py-2.5 font-ui text-sm text-[#1b2233] outline-none placeholder:text-[#677181] focus:border-[#e6e8ec]"
           />
           <p className="mt-2 font-ui text-xs text-[#677181]">
@@ -242,7 +242,7 @@ export default function SuppressionPanel({ onTrouble }) {
       <WebhookFeed />
 
       <p className="font-ui text-base leading-relaxed text-[#39435a]">
-        Addresses nothing is sent to — not even a password reset. Bounces and spam complaints land
+        Addresses nothing is sent to, not even a password reset. Bounces and spam complaints land
         here on their own.
       </p>
 
@@ -305,7 +305,7 @@ export default function SuppressionPanel({ onTrouble }) {
                 <span className="font-bold text-[#1b2233] break-all">{lift.email}</span>
                 <span className="text-[#677181]">
                   {" "}
-                  — was {WHY[lift.wasReason] || lift.wasReason}. {lift.liftedBy} on{" "}
+                  was {WHY[lift.wasReason] || lift.wasReason}. {lift.liftedBy} on{" "}
                   {day(lift.liftedAt)}: {lift.note}
                 </span>
               </li>

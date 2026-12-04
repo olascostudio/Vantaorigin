@@ -558,7 +558,7 @@ export function Prices({ next, back, demo, set }) {
         <Tick size={18} tone="#6a28a8" />
         <p className="font-ui text-[13px] leading-relaxed">
           <strong className="text-studio-ink">Our guide for Nigeria is filled in below.</strong>{" "}
-          Roughly &#8358;2,000 for a ten page mono booklet, bound and packed. Change anything that
+          Roughly ₦2,000 for a ten page mono booklet, bound and packed. Change anything that
           does not work for you. Materials cost differently from state to state and we would
           rather have your real price than our tidy one.
         </p>
@@ -915,7 +915,7 @@ export function Jobs({ next, goTo, demo }) {
         <button
           type="button"
           className="mt-2 font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark"
-          onClick={() => goTo("Money and your record")}
+          onClick={() => goTo("Earnings and your record")}
         >
           See the breakdown
         </button>
@@ -1382,7 +1382,7 @@ export function Money() {
 
   return (
     <PrinterFrame wide>
-      <h1 className={H1}>Money and your record</h1>
+      <h1 className={H1}>Earnings and your record</h1>
       <p className={LEAD}>What you are owed, and what we see when we look at you.</p>
 
       <div className="mt-6 flex flex-wrap items-start gap-5">

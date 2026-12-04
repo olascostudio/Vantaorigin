@@ -331,7 +331,7 @@ export default function EmailPreferences() {
 
       <p className="mt-8 font-ui text-sm leading-relaxed text-subtext">
         Password resets, verification codes, security notices and changes to our terms are not
-        optional — they are how we reach you about your own account. Everything else is above.
+        optional. They are how we reach you about your own account. Everything else is above.
       </p>
     </Shell>
   );

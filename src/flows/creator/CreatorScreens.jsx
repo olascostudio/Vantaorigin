@@ -129,7 +129,7 @@ export function Dashboard({ next, goTo, demo }) {
             <h2 className="font-ui text-base font-semibold text-studio-ink">Recent orders</h2>
             <button
               type="button"
-              onClick={() => goTo("Their orders")}
+              onClick={() => goTo("Your orders")}
               className="font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark"
             >
               All orders
@@ -193,7 +193,7 @@ export function Dashboard({ next, goTo, demo }) {
             done={Boolean(demo.published)}
             label="Put the button on your site"
             cta="Get the code"
-            onGo={() => goTo("Putting it on their own site")}
+            onGo={() => goTo("Putting it on your own site")}
           />
         </section>
       </div>
@@ -604,7 +604,7 @@ export function Pricing({ next, goTo, demo, set }) {
                     <td className={`${TD} ${NUM}`}>{show(place, bill.platform)}</td>
                     <td className={`${TD} ${NUM} text-studio-muted`}>{show(place, bill.fee)}</td>
                     <td className={`${TD} ${NUM} text-[15px] font-semibold text-studio-ink`}>
-                      {keep ? show(place, bill.total) : "—"}
+                      {keep ? show(place, bill.total) : "Not set"}
                     </td>
                   </tr>
                 );
@@ -1480,7 +1480,7 @@ export function Publish({ next, goTo, demo, set }) {
               Live. Anybody with the link can order a printed copy.
             </p>
             <div className="mt-3 flex flex-wrap gap-3">
-              <button type="button" className={BTN} onClick={() => goTo("Putting it on their own site")}>
+              <button type="button" className={BTN} onClick={() => goTo("Putting it on your own site")}>
                 Get the link and code
               </button>
               <button
@@ -1798,7 +1798,7 @@ export function Money({ goTo, demo }) {
               {kind === "person" ? "Yourself, against your NIN." : "A company, against its TIN."}{" "}
               Change it before the first of the month and the next payout follows the change.
             </p>
-            <button type="button" className={`${BTN_QUIET} mt-3 w-full`} onClick={() => goTo("Who we pay")}>
+            <button type="button" className={`${BTN_QUIET} mt-3 w-full`} onClick={() => goTo("Your payout account")}>
               Change who we pay
             </button>
           </section>

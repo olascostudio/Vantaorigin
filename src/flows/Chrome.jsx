@@ -24,19 +24,19 @@ const NAV = [
   { group: "Overview", items: ["Dashboard"] },
   { group: "Books", items: ["Your books", "Add a book"] },
   { group: "Selling", items: ["Regional pricing", "Embed code"] },
-  { group: "Money", items: ["Orders"] },
+  { group: "Earnings", items: ["Orders"] },
 ];
 
 // Which walkthrough screen each rail item is a picture of. An item with
 // no screen behind it is dimmed rather than left looking pressable,
 // because a nav item that does nothing reads as broken.
 export const RAIL_SCREEN = {
-  Dashboard: "Their dashboard",
-  "Your books": "Their books",
+  Dashboard: "Your dashboard",
+  "Your books": "Your books",
   "Add a book": "Adding a book",
   "Regional pricing": "Pricing it per country",
-  "Embed code": "Putting it on their own site",
-  Orders: "Their orders",
+  "Embed code": "Putting it on your own site",
+  Orders: "Your orders",
 };
 
 // A creator's rail, and it navigates: every item here is a screen in this

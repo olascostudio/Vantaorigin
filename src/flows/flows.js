@@ -21,7 +21,7 @@ export const FLOWS = [
         render: Creator.FirstTime,
       },
       {
-        title: "Who we pay",
+        title: "Your payout account",
         render: Creator.WhoWePay,
       },
       {
@@ -53,19 +53,19 @@ export const FLOWS = [
         render: Creator.Publish,
       },
       {
-        title: "Their dashboard",
+        title: "Your dashboard",
         render: Creator.Dashboard,
       },
       {
-        title: "Their books",
+        title: "Your books",
         render: Creator.Books,
       },
       {
-        title: "Putting it on their own site",
+        title: "Putting it on your own site",
         render: Creator.Embed,
       },
       {
-        title: "Their orders",
+        title: "Your orders",
         render: Creator.Orders,
       },
       {
@@ -77,7 +77,7 @@ export const FLOWS = [
         render: Creator.Claim,
       },
       {
-        title: "Money",
+        title: "Earnings",
         render: Creator.Money,
       },
     ],
@@ -97,7 +97,7 @@ export const FLOWS = [
         render: Buyer.Where,
       },
       {
-        title: "Printers near you",
+        title: "Print shops near you",
         render: Buyer.Printers,
       },
       {
@@ -121,7 +121,7 @@ export const FLOWS = [
         render: Buyer.Status,
       },
       {
-        title: "Rating the press",
+        title: "Rating the print shop",
         render: Buyer.Rate,
       },
       {
@@ -133,7 +133,7 @@ export const FLOWS = [
   {
     slug: "printer",
     name: "Printer flow",
-    who: "A print shop we invited. They see what to print and where it goes, and no money.",
+    who: "A print shop we invited. They set their own prices, take the jobs they can, and see what they are paid.",
     tint: "#f5af32", // design-drift: allow
     screens: [
       {
@@ -193,7 +193,7 @@ export const FLOWS = [
         render: Printer.Capacity,
       },
       {
-        title: "Money and your record",
+        title: "Earnings and your record",
         render: Printer.Money,
       },
     ],

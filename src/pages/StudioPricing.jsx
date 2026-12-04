@@ -136,7 +136,7 @@ function PriceRow({ book, place, onPriced }) {
           />
         </td>
         <td className={`${TD} ${NUM} font-semibold ${below ? "text-studio-muted" : "text-studio-good"}`}>
-          {below || keeps == null ? "—" : money(keeps, place.currency)}
+          {below || keeps == null ? "Not set" : money(keeps, place.currency)}
         </td>
       </tr>
 

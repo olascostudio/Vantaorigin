@@ -1169,7 +1169,7 @@ export function Rights({ next, back, goTo, demo, set }) {
           </section>
 
           <section className={`${A_CARD} p-5`} aria-label="Money held">
-            <h2 className="font-ui text-[15px] font-semibold text-office-ink">Money held</h2>
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">Earnings held</h2>
             <p className="mt-2 font-ui text-sm leading-relaxed">
               <strong className="tabular-nums text-office-ink">₦36,900</strong> of Ola&rsquo;s is
               frozen until this is settled.

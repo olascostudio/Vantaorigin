@@ -48,7 +48,7 @@ export const fromMinor = (minor) =>
 // Number, and finite: typeof NaN is "number", so the old guard let NaN
 // through and printed a currency symbol in front of it.
 const money = (minor, currency) => {
-  if (typeof minor !== "number" || !Number.isFinite(minor)) return "—";
+  if (typeof minor !== "number" || !Number.isFinite(minor)) return "Not set";
   const symbol = currency === "NGN" ? "₦" : currency === "GBP" ? "£" : "";
   const units = minor / 100;
   return `${symbol}${units.toLocaleString(undefined, {
@@ -544,7 +544,7 @@ function DeliveryRates({ data, run, currencyOf }) {
                   <td className={`border-b border-[#e6e8ec] px-3 py-3 font-ui text-sm tabular-nums ${BODY}`}>
                     {row.estDaysMin} to {row.estDaysMax}
                   </td>
-                  <td className={`border-b border-[#e6e8ec] px-3 py-3 font-ui text-sm ${BODY}`}>{row.courier ?? "—"}</td>
+                  <td className={`border-b border-[#e6e8ec] px-3 py-3 font-ui text-sm ${BODY}`}>{row.courier ?? "None"}</td>
                   <td className="border-b border-[#e6e8ec] px-3 py-3">
                     {row.isPlaceholder ? (
                       <span className="font-ui text-xs font-bold uppercase tracking-wide text-[#92400e]">Placeholder</span>

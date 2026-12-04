@@ -351,7 +351,7 @@ export function Where({ next, back, goTo, demo, set }) {
       </div>
 
       <footer className="shrink-0 border-t border-studio-line bg-studio-card px-4 pb-[18px] pt-3">
-        <button type="button" onClick={next} className={GO}>Find printers near me</button>
+        <button type="button" onClick={next} className={GO}>Find print shops near me</button>
         <p className="mt-2 text-center font-ui text-[11px] text-studio-muted">
           Step 1 of 3 · You stay on Ola&rsquo;s site the whole way
         </p>
@@ -366,7 +366,7 @@ export function Printers({ next, back, goTo, demo, set }) {
   const CHOSEN = shopIn(demo);
   return (
     <Phone label="Checkout, step two">
-      <SheetHead onBack title="Printers near you" />
+      <SheetHead onBack title="Print shops near you" />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-4">
         <MapStrip />
 
@@ -375,7 +375,7 @@ export function Printers({ next, back, goTo, demo, set }) {
           means cheaper to deliver and quicker to arrive.
         </p>
 
-        <div role="radiogroup" aria-label="Printers near you" className="mt-4 flex flex-col gap-2.5">
+        <div role="radiogroup" aria-label="Print shops near you" className="mt-4 flex flex-col gap-2.5">
           {SHOPS.map((shop) => (
             <button
               key={shop.name}
@@ -471,7 +471,7 @@ export function Total({ next, back, goTo, demo, set }) {
           <p className="mt-2">
             <Stars score={CHOSEN.stars} count={CHOSEN.reviews} young={CHOSEN.young} />
           </p>
-          <button type="button" onClick={() => goTo("Printers near you")} className="mt-2.5 font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark">
+          <button type="button" onClick={() => goTo("Print shops near you")} className="mt-2.5 font-ui text-[13px] font-medium text-studio-brand hover:text-studio-brand-dark">
             Pick a different shop
           </button>
         </div>
@@ -821,8 +821,8 @@ export function Status({ next, back, goTo, demo, set }) {
 // when that changes.
 export function NoPrinter({ next, back, goTo, demo, set }) {
   return (
-    <Phone label="No printer near you">
-      <SheetHead onBack title="Printers near you" />
+    <Phone label="No print shop near you">
+      <SheetHead onBack title="Print shops near you" />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-4">
         <div className="flex gap-3.5">
           <Cover />
@@ -846,10 +846,10 @@ export function NoPrinter({ next, back, goTo, demo, set }) {
           <Warn />
           <div className="min-w-0">
             <p className="font-ui text-sm font-semibold text-studio-warn">
-              No printer in Ghana yet
+              No print shop in Ghana yet
             </p>
             <p className="mt-1.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
-              The nearest press we work with is in Lagos, 420km away. Shipping it across a border
+              The nearest print shop we work with is in Lagos, 420km away. Shipping it across a border
               would cost more than the book, which is the whole thing we are trying to avoid.
             </p>
           </div>
@@ -897,7 +897,7 @@ export function Rate({ next, demo, set }) {
   const chosen = demo.tags ?? [];
 
   return (
-    <Phone label="Rate the press">
+    <Phone label="Rate the print shop">
       <SheetHead title="How did it arrive?" />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-5">
         <div className="flex gap-3.5">
@@ -975,7 +975,7 @@ export function Rate({ next, demo, set }) {
                 id="rate-note"
                 rows={3}
                 className={`${FIELD} resize-y py-3`}
-                placeholder="Optional. The press reads this."
+                placeholder="Optional. The print shop reads this."
               />
             </div>
           </>
