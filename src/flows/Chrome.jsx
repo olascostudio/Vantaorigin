@@ -30,7 +30,7 @@ const NAV = [
 // Which walkthrough screen each rail item is a picture of. An item with
 // no screen behind it is dimmed rather than left looking pressable,
 // because a nav item that does nothing reads as broken.
-const RAIL_SCREEN = {
+export const RAIL_SCREEN = {
   Dashboard: "Their dashboard",
   "Your books": "Their books",
   "Add a book": "Adding a book",
@@ -134,8 +134,15 @@ export function PrinterFrame({ who = "Printfactory, Anthony", wide, children }) 
 const ADMIN_NAV = [
   { group: "At a glance", items: ["Overview"] },
   { group: "Watching", items: ["Reports", "Characters"] },
-  { group: "Selling books", items: ["Where we sell", "Presses", "Creators selling"] },
-  { group: "Orders", items: ["Fulfilment queue", "Shops waiting on you", "Payouts"] },
+  {
+    group: "Selling books",
+    items: ["Where we sell", "Coverage", "Readers waiting", "Presses", "Creators selling"],
+  },
+  {
+    group: "Orders",
+    items: ["Fulfilment queue", "Shops waiting on you", "Refunds", "Payouts"],
+  },
+  { group: "Complaints", items: ["Rights complaints", "Reviews"] },
 ];
 
 // Four of the admin's sections are screens in this walkthrough. The rest
@@ -143,10 +150,15 @@ const ADMIN_NAV = [
 // rather than left looking pressable: a nav item that does nothing reads
 // as broken, and the fix for that is to look unavailable, not to be wired
 // to nowhere.
-const ADMIN_SCREEN = {
+export const ADMIN_SCREEN = {
   Overview: "Distribution",
   "Where we sell": "Where we sell",
+  Coverage: "Can we actually print?",
+  "Readers waiting": "Readers waiting",
   Presses: "Presses",
+  Refunds: "Money back",
+  "Rights complaints": "A rights complaint",
+  Reviews: "A review that needs you",
   "Creators selling": "Creators selling",
   "Fulfilment queue": "Orders that went wrong",
   "Shops waiting on you": "Shops waiting on you",
@@ -175,7 +187,7 @@ export function AdminFrame({ here, title, lead, action, goTo, children }) {
                     <span
                       key={name}
                       title="Not part of this walkthrough"
-                      className={`${base} font-medium text-office-label/60`}
+                      className={`${base} font-medium italic text-office-muted`}
                     >
                       {name}
                     </span>

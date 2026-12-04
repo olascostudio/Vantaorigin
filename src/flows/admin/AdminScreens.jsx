@@ -412,7 +412,7 @@ export function Presses({ next, back, goTo, demo, set }) {
   const shops = [
     ["Printfactory, Anthony", "Lagos, NG", "32 jobs", "4.8 from 92", "4 of 12 this week", "Taking jobs", "good"],
     ["Lagos Press Co", "Lagos, NG", "18 jobs", "4.3 from 41", "Paused until Monday", "Paused", "muted"],
-    ["Leeds Print Co", "Leeds, UK", "41 jobs", "3.9 from 55", "9 of 20 this week", "2 claims, both binding", "warn"],
+    ["Leeds Print Co", "Leeds, UK", "41 jobs", "3.9 from 55", "Paused since Friday", "Paused, a press is being repaired", "muted"],
     ["iPrints", "Yaba, NG", "No jobs yet", "No ratings yet", "Cap of 12", "Waiting on your review", "brand"],
   ];
 
@@ -592,7 +592,7 @@ export function Review({ next, back, goTo, demo, set }) {
   return (
     <AdminFrame
       goTo={goTo}
-      here="Presses"
+      here="Shops waiting on you"
       title="Shops waiting on you"
       lead="Two have sent everything. Nothing is offered to a reader until you say so."
     >
@@ -735,9 +735,12 @@ export function Review({ next, back, goTo, demo, set }) {
 // at the end of it.
 export function Overview({ goTo }) {
   const needs = [
+    ["The UK cannot print anything", "Its only press paused on Friday. 2 orders have come in since.", "Can we actually print?", true],
+    ["1 rights complaint is open", "Atlas Veyron, down 2 days, creator has not answered.", "A rights complaint", true],
     ["2 orders have gone wrong", "One handed back, one taken then paused.", "Orders that went wrong", true],
     ["1 press is waiting on review", "iPrints, sent two days ago.", "Shops waiting on you", true],
     ["1 damage claim is open", "A reader in Leeds, six hours.", "A damage claim", true],
+    ["2 reviews need a decision", "One is about the writing, not the printing.", "A review that needs you", false],
     ["₦66,900 is due out", "Two payouts past their window.", "Payouts", false],
     ["1 creator has no bank account", "Ada Nwosu, ₦8,200 owed and nowhere to send it.", "Creators selling", false],
   ];
@@ -754,6 +757,12 @@ export function Overview({ goTo }) {
         <Figure label="Being printed" value="4" />
         <Figure label="With couriers" value="3" />
         <Figure label="Claims open" value="1" note="A reader is waiting" urgent />
+      </section>
+
+      <section aria-label="Waiting" className="mt-4 grid gap-4 sm:grid-cols-3">
+        <Figure label="Readers waiting" value="100" note="74 of them in 3 cities we cannot reach" />
+        <Figure label="Refunded this month" value="₦26,964" note="Out of your own pocket" urgent />
+        <Figure label="Countries at risk" value="1" note="Selling with nobody free to print" urgent />
       </section>
 
       <section aria-label="Needs you" className={`${A_CARD} mt-5 overflow-hidden`}>
@@ -924,7 +933,7 @@ export function Creators({ next, goTo }) {
     ["Ola Oriola", "@Vtgshadowscribe", "3 books", "7 orders", "₦28,700", "Due now", "good"],
     ["Tunde Bakare", "@tundedraws", "2 books", "4 orders", "₦14,400", "Held", "warn"],
     ["Ada Nwosu", "@adanwosu", "1 book", "2 orders", "₦8,200", "No bank account", "bad"],
-    ["Chidi Eze", "@chidi", "1 book", "No orders", "—", "Nothing on sale yet", "muted"],
+    ["Chidi Eze", "@chidi", "1 book", "No orders", "None", "Nothing on sale yet", "muted"],
   ];
 
   return (
@@ -1010,6 +1019,901 @@ export function Creators({ next, goTo }) {
             See everything blocked
           </button>
         </section>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// ---- Added once the other three flows were real ----
+//
+// Six screens, and every one of them exists because another flow already
+// promised it. The creator warrants the rights, so a complaint has to
+// land somewhere. Readers out of range join a waiting list, so somebody
+// has to read it. Readers rate presses, so a bad review has to be
+// actionable. A press could be let in and never put out.
+
+// 10. A rights complaint. The book is already down: you said down first,
+// which is the safer side legally and the harsher one for the creator,
+// so the screen has to be honest that it has already acted.
+export function Rights({ next, back, goTo, demo, set }) {
+  const choices = [
+    ["Leave it down", "The listing stays off sale. Tell both of them why, in a line each can read."],
+    ["Put it back up", "The complaint does not hold. The claimant is told, and the creator gets the days back."],
+    ["Wait for the creator", "Another 7 days. It stays down while you wait, and the claimant is told that too."],
+  ];
+  const picked = demo.rights ?? "Wait for the creator";
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Rights complaints"
+      title="A rights complaint"
+      lead="RC-204 · Atlas Veyron · raised 2 days ago by Marcus Ibe"
+    >
+      <section
+        className={`${A_CARD} mt-6 border-studio-note-line bg-studio-note-soft p-4`}
+        aria-label="Already down"
+      >
+        <p className="flex items-center gap-2 font-ui text-sm font-semibold text-studio-note-ink">
+          <Warn tone="currentColor" size={16} />
+          This book came off sale the moment the complaint arrived
+        </p>
+        <p className="mt-1.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+          Nobody can buy it and the creator has been told why. Two orders placed before it came
+          down are still being printed, because the copies are already paid for and on a press.
+        </p>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="The complaint">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What they claim</h2>
+            <blockquote className="mt-3 border-l-[3px] border-studio-note-line bg-studio-note-soft px-4 py-3 font-ui text-sm leading-relaxed text-studio-note-ink">
+              The cover art on this book is mine. I drew it in 2023 and it is on my own page,
+              posted a year before this listing went up. I have never licensed it to anybody.
+            </blockquote>
+            <h3 className="mb-2.5 mt-4 font-ui text-[13px] font-semibold text-office-ink">
+              What they sent
+            </h3>
+            <div className="flex gap-2.5">
+              {[0, 1].map((n) => (
+                <div
+                  key={n}
+                  className="h-20 w-24 rounded-lg border border-office-line bg-studio-shelf"
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
+            <p className="mt-2.5 font-ui text-xs text-office-muted">
+              Two dated screenshots. You are not judging who owns it, only whether this is serious
+              enough to stay down while they settle it between themselves.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="What the creator warranted">
+            <h2 className="font-ui text-base font-semibold text-office-ink">
+              What the creator agreed to
+            </h2>
+            <p className="mt-2.5 font-ui text-sm leading-relaxed text-office-body">
+              On 4 November, listing this book, Ola Oriola ticked:{" "}
+              <em className="text-office-ink">
+                this work is mine to sell, including the cover, and I will cover any claim against
+                it.
+              </em>
+            </p>
+            <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
+              That warranty is why there is no approval queue on listings. It only means anything
+              if a complaint actually reaches a person.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="The creator's answer">
+            <h2 className="font-ui text-base font-semibold text-office-ink">
+              The creator has not answered yet
+            </h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed text-office-body">
+              Asked 2 days ago, 5 days left. They have opened the message.
+            </p>
+            <button
+              type="button"
+              onClick={() => set({ chased: true })}
+              disabled={Boolean(demo.chased)}
+              className={`${A_BTN_QUIET} mt-3.5`}
+            >
+              {demo.chased ? "Reminder sent just now" : "Chase them"}
+            </button>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Decide">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What happens now</h2>
+            <div
+              role="radiogroup"
+              aria-label="What happens now"
+              className="mt-3.5 flex flex-col gap-2.5"
+            >
+              {choices.map(([name, note]) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={name === picked}
+                  onClick={() => set({ rights: name })}
+                  className={`w-full rounded-[10px] border px-4 py-3 text-left transition-colors ${
+                    name === picked
+                      ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                      : "border-studio-edge bg-white hover:bg-office-paper"
+                  }`}
+                >
+                  <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={next} className={`${A_BTN} mt-4`}>
+              Decide and tell them both
+            </button>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="The book">
+            <h2 className="mb-2.5 font-ui text-[15px] font-semibold text-office-ink">The book</h2>
+            <div className="mb-3 h-28 w-20 rounded-lg border border-office-line bg-studio-shelf" aria-hidden="true" />
+            <p className="font-ui text-sm leading-relaxed">
+              Atlas Veyron · 6 × 9in · 180 pages
+              <br />
+              On sale since 4 November
+              <br />
+              <span className="tabular-nums">9 copies</span> sold
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Money held">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">Money held</h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              <strong className="tabular-nums text-office-ink">₦36,900</strong> of Ola&rsquo;s is
+              frozen until this is settled.
+            </p>
+            <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
+              The presses are still paid. They printed what they were sent, and whose art it is was
+              never their question.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="This creator">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              This creator&rsquo;s record
+            </h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              Ola Oriola: 3 books, 7 orders, no complaints before this one.
+            </p>
+            <button
+              type="button"
+              onClick={() => goTo("Creators selling")}
+              className={`${A_BTN_QUIET} mt-3 w-full`}
+            >
+              Open their account
+            </button>
+          </section>
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 11. Money back, outside a claim. The damage claim already had refunds
+// in it; this is the order that never printed, the press that went quiet,
+// the duplicate charge. You said we absorb it, so the screen's job is to
+// show what that actually costs before you press the button.
+export function Refund({ next, back, goTo, demo, set }) {
+  const reasons = [
+    ["The order never printed", "No press took it inside the window and the reader gave up waiting."],
+    ["A press went quiet", "Accepted, then nothing. The reader has been waiting 11 days."],
+    ["Charged twice", "Two identical orders, one minute apart. One is being printed."],
+    ["The reader changed their mind", "Before any press accepted it. Nothing has been spent yet."],
+  ];
+  const picked = demo.why ?? "A press went quiet";
+  // Only one of the four means somebody has already spent money on this
+  // order. The other three are refunds before any press touched it, and
+  // the gap between them is the whole point of this screen: refunding
+  // early costs you the card fee, refunding late costs you nearly all of
+  // it, and the figure is the only thing that makes that real.
+  const spent = picked === "A press went quiet";
+
+  const parties = spent
+    ? [
+        ["Printfactory", "₦3,200", "Keeps it. Paper and plates are already bought."],
+        ["The courier", "₦1,500", "Keeps it. The label was bought when the job was accepted."],
+        ["Ola Oriola", "₦4,100", "Keeps it. Their book was fine and their work is done."],
+        ["Our share", "₦410", "Gone, and the rest comes out of us on top."],
+      ]
+    : [
+        ["Printfactory", "Nothing", "No press ever accepted it, so nothing was printed."],
+        ["The courier", "Nothing", "No label was bought."],
+        ["Ola Oriola", "Nothing yet", "A creator's share is held until the delivery window passes."],
+        ["Our share", "₦410", "Gone with the rest of it."],
+      ];
+  const cost = spent ? "₦8,941" : "₦141";
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Refunds"
+      title="Money back"
+      lead="VO-1044 · Atlas Veyron · Ikeja, Lagos · paid 11 days ago"
+    >
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="Why">
+            <h2 className="font-ui text-base font-semibold text-office-ink">Why they are owed it</h2>
+            <p className="mb-3.5 mt-1 font-ui text-[13px] leading-relaxed text-office-muted">
+              A damage claim has its own screen, because there a book exists and the question is
+              what to do about it. Here there is no book.
+            </p>
+            <div role="radiogroup" aria-label="Why they are owed it" className="flex flex-col gap-2.5">
+              {reasons.map(([name, note]) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={name === picked}
+                  onClick={() => set({ why: name })}
+                  className={`w-full rounded-[10px] border px-4 py-3 text-left transition-colors ${
+                    name === picked
+                      ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                      : "border-studio-edge bg-white hover:bg-office-paper"
+                  }`}
+                >
+                  <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className={`${A_CARD} overflow-hidden`} aria-label="Who keeps what">
+            <div className="border-b border-office-line px-5 py-4">
+              <h2 className="font-ui text-base font-semibold text-office-ink">Who keeps what</h2>
+              <p className="mt-1 font-ui text-[13px] text-office-muted">
+                Nobody hands money back. They did the work they were paid for.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse">
+                <tbody>
+                  {parties.map(([who, amount, note]) => (
+                    <tr key={who}>
+                      <td className={`${A_TD} font-medium text-office-ink`}>{who}</td>
+                      <td className={`${A_TD} ${NUM} font-semibold text-office-ink`}>{amount}</td>
+                      <td className={`${A_TD} text-office-muted`}>{note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Send it">
+            <label className={LABEL} htmlFor="refund-note">
+              A line for the reader
+            </label>
+            <textarea
+              id="refund-note"
+              rows={3}
+              className={`${FIELD} resize-y py-3`}
+              defaultValue="Sorry. The print shop took your order and then stopped answering, and eleven days is far too long to leave you waiting. Your money is on its way back, in full."
+            />
+            <button type="button" onClick={next} className={`${A_BTN} mt-4`}>
+              Refund ₦9,351 to the reader
+            </button>
+            <p className="mt-2.5 font-ui text-xs text-office-muted">
+              Paystack returns it to the card they paid with. It lands in 3 to 5 working days, and
+              there is no undoing it once it goes.
+            </p>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section
+            className={`${A_CARD} border-studio-note-line bg-studio-note-soft p-5`}
+            aria-label="What it costs you"
+          >
+            <h2 className="font-ui text-[15px] font-semibold text-studio-note-ink">
+              What this costs you
+            </h2>
+            <p className="mt-2.5 font-ui text-[30px] font-semibold leading-none tabular-nums text-office-ink">
+              {cost}
+            </p>
+            {spent ? (
+              <>
+                <p className="mt-2.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+                  The reader gets <span className="tabular-nums">₦9,351</span> back. You are
+                  holding <span className="tabular-nums">₦410</span> of it. The rest has already
+                  gone to the other three and none of it is coming back.
+                </p>
+                <p className="mt-2.5 font-ui text-xs leading-relaxed text-studio-note-ink">
+                  Paystack keeps its <span className="tabular-nums">₦141</span> either way. A
+                  refunded order still cost you the fee on taking the money.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+                  The reader gets <span className="tabular-nums">₦9,351</span> back, and you are
+                  still holding <span className="tabular-nums">₦9,210</span> of it. Nobody had been
+                  paid yet, so there is nothing to claw back from anybody.
+                </p>
+                <p className="mt-2.5 font-ui text-xs leading-relaxed text-studio-note-ink">
+                  The <span className="tabular-nums">₦141</span> is Paystack&rsquo;s fee on taking
+                  the money. They keep it whether or not you give the money back, and it is the
+                  whole of what this one costs you.
+                </p>
+              </>
+            )}
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="This press">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              The press this went to
+            </h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              Printfactory, Anthony. Third job this month that went quiet.
+            </p>
+            <button
+              type="button"
+              onClick={() => goTo("Stopping a press")}
+              className={`${A_BTN_QUIET} mt-3 w-full`}
+            >
+              Look at stopping them
+            </button>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="This month">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">Refunds this month</h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              4 orders, <strong className="tabular-nums text-office-ink">₦26,964</strong> out of
+              your own pocket.
+            </p>
+            <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
+              Three of the four were one press, and those three are ₦26,823 of it. The fourth was
+              caught before anybody started and cost ₦141. That is a pattern, not bad luck.
+            </p>
+          </section>
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 12. A review that needs you. You said hide only, never delete, and the
+// reader's name stays visible. So the screen never offers a delete, and
+// the name is shown on the review itself rather than tucked away.
+export function Reviews({ next, back, goTo, demo, set }) {
+  const flagged = [
+    {
+      id: "RV-88",
+      who: "Tola A.",
+      press: "Printfactory, Anthony",
+      record: "4.8 across 92 reviews. 2 hidden this year, both about the writing.",
+      stars: 1,
+      why: "About the book, not the printing",
+      body: "The story goes nowhere and the ending made no sense to me. Would not recommend this one.",
+      leave: "It stands. A reader is entitled to think that, and a one star is a one star.",
+      hide: "It comes off Printfactory's page and out of their score. They printed the book, they did not write it.",
+      advice: "Hide it",
+      note: "This rating is about the writing rather than the printing, so it has been hidden from the press's score. Nothing has been deleted.",
+    },
+    {
+      id: "RV-91",
+      who: "Chinedu O.",
+      press: "Lagos Press Co",
+      record: "4.3 across 41 reviews. Paused until Monday.",
+      stars: 1,
+      why: "Reported by the press",
+      body: "Took nine days and the cover came scuffed. They did send a replacement without arguing.",
+      leave: "It stands. Nine days and a scuffed cover are about the printing, which is exactly what this score is for.",
+      hide: "It comes off their page and out of their score, and they are told why.",
+      advice: "Leave it",
+      note: "This one stands. Nine days and a scuffed cover are about the printing, and the replacement you sent does not undo the wait. Your reply is underneath it, which is the right answer here.",
+    },
+  ];
+  const picked = demo.review ?? "RV-88";
+  const row = flagged.find((r) => r.id === picked) ?? flagged[0];
+  // Kept per review, or deciding one would silently decide the other.
+  const vkey = `verdict-${row.id}`;
+  const outcome = demo[vkey] ?? row.advice;
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Reviews"
+      title="A review that needs you"
+      lead="Two of 139 reviews this month. The rest needed nobody."
+    >
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} overflow-hidden`} aria-label="Flagged">
+            <div className="border-b border-office-line px-5 py-4">
+              <h2 className="font-ui text-base font-semibold text-office-ink">Waiting on you</h2>
+            </div>
+            {flagged.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => set({ review: r.id })}
+                className={`flex w-full items-center gap-4 border-b border-office-line px-5 py-4 text-left transition-colors last:border-b-0 ${
+                  r.id === picked ? "bg-night-picked" : "hover:bg-office-paper"
+                }`}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-ui text-sm font-medium text-office-ink">
+                    {r.who} on {r.press}
+                  </span>
+                  <span className="block font-ui text-xs text-office-muted">{r.why}</span>
+                </span>
+                <State tone="bad">{r.stars} star</State>
+              </button>
+            ))}
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="The review">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-ui text-base font-semibold text-office-ink">
+                {row.who} on {row.press}
+              </h2>
+              <span className="font-ui text-[13px] text-office-muted">{row.id}</span>
+            </div>
+            <blockquote className="mt-3 border-l-[3px] border-studio-note-line bg-studio-note-soft px-4 py-3 font-ui text-sm leading-relaxed text-studio-note-ink">
+              {row.body}
+            </blockquote>
+            <p className="mt-3 font-ui text-[13px] leading-relaxed text-office-muted">
+              Verified: {row.who} ordered from {row.press} on 9 November and the copy was
+              delivered. Only a reader who received a book can rate the press that printed it.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Decide">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What happens to it</h2>
+            <div role="radiogroup" aria-label="What happens to it" className="mt-3.5 flex flex-col gap-2.5">
+              {[
+                ["Leave it", row.leave],
+                ["Hide it", `${row.hide} It is not deleted, and both of them are told why.`],
+              ].map(([name, note]) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={name === outcome}
+                  onClick={() => set({ [vkey]: name })}
+                  className={`w-full rounded-[10px] border px-4 py-3 text-left transition-colors ${
+                    name === outcome
+                      ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                      : "border-studio-edge bg-white hover:bg-office-paper"
+                  }`}
+                >
+                  <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4">
+              <label className={LABEL} htmlFor="rv-why">
+                Why, for both of them
+              </label>
+              <textarea
+                key={row.id}
+                id="rv-why"
+                rows={3}
+                className={`${FIELD} resize-y py-3`}
+                defaultValue={row.note}
+              />
+            </div>
+            <button type="button" onClick={next} className={`${A_BTN} mt-4`}>
+              Apply and tell them
+            </button>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section className={`${A_CARD} p-5`} aria-label="The rule">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              A score about printing
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              A reader rates the paper, the binding and how long it took. Not the book. A creator
+              choosing a press should not be reading other people&rsquo;s opinions of the writing,
+              and a press should not be marked down for a story they only printed.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Nothing is deleted">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              Nothing is ever deleted
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              Hiding keeps the record, and the name on it stays. A press can see who said it and
+              answer them, which is the thing that keeps both sides honest.
+            </p>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="This press">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              {row.press}
+            </h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">{row.record}</p>
+            <button
+              type="button"
+              onClick={() => goTo("Presses")}
+              className={`${A_BTN_QUIET} mt-3 w-full`}
+            >
+              Open the press
+            </button>
+          </section>
+        </div>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 13. Readers waiting. "Where we sell" has been telling you that readers
+// out of range join a waiting list since the day it was drawn, and there
+// has never been anywhere to read it. This is that list, sorted by the
+// only thing that matters about it, which is where to go next.
+export function Waiting({ next, goTo }) {
+  const places = [
+    ["Abuja", "Nigeria", "34", "6 weeks", "A press 2km away is registered but has not finished setting up", "chase"],
+    ["Accra", "Ghana", "28", "9 weeks", "Country is closed. No press, no courier rate.", "open"],
+    ["Port Harcourt", "Nigeria", "19", "3 weeks", "In range of Lagos, but delivery is ₦4,200 and they all stopped at the total", "none"],
+    ["Nairobi", "Kenya", "12", "11 weeks", "Country is closed. No press, no courier rate.", "open"],
+    ["Manchester", "United Kingdom", "7", "2 weeks", "Leeds Print Co covers this. They joined before it did.", "none"],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Readers waiting"
+      title="Readers waiting"
+      lead="100 people have asked to be told when you reach them. This is where they are."
+    >
+      <section aria-label="Totals" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Figure label="Waiting" value="100" note="Across 5 cities" />
+        <Figure label="Longest wait" value="11 weeks" note="Nairobi" urgent />
+        <Figure label="One press away" value="34" note="Abuja, and it is nearly set up" urgent />
+        <Figure label="Joined this week" value="9" />
+      </section>
+
+      <section aria-label="Where they are" className={`${A_CARD} mt-5 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] border-collapse">
+            <thead>
+              <tr>
+                {["City", "Country", "Waiting", "Longest", "Why they cannot buy", "Next"].map((head, at) => (
+                  <th key={head} scope="col" className={`${A_TH} ${at === 2 ? NUM : ""}`}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {places.map(([city, country, count, longest, why, action]) => (
+                <tr key={city}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{city}</td>
+                  <td className={A_TD}>{country}</td>
+                  <td className={`${A_TD} ${NUM} font-semibold text-office-ink`}>{count}</td>
+                  <td className={A_TD}>{longest}</td>
+                  <td className={`${A_TD} text-office-muted`}>{why}</td>
+                  <td className={A_TD}>
+                    {action === "chase" ? (
+                      <button type="button" onClick={() => goTo("Shops waiting on you")} className={A_BTN}>
+                        Chase the press
+                      </button>
+                    ) : action === "open" ? (
+                      <button type="button" onClick={() => goTo("Presses")} className={A_BTN_QUIET}>
+                        Invite a press
+                      </button>
+                    ) : (
+                      <span className="font-ui text-[13px] text-office-muted">Nothing to do</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <section className={`${A_CARD} min-w-0 flex-[999_1_380px] p-5`} aria-label="What this is for">
+          <h2 className="font-ui text-base font-semibold text-office-ink">
+            This list is the only honest signal you have
+          </h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+            Everywhere else tells you about orders that happened. This tells you about the ones
+            that could not. Abuja is 34 people and one press that has not finished its setup,
+            which is a single email, not a market to enter.
+          </p>
+          <p className="mt-2.5 font-ui text-[13px] leading-relaxed text-office-muted">
+            Port Harcourt is the awkward one. They can buy. They looked at ₦4,200 of delivery from
+            Lagos and stopped, so it is a courier problem wearing a coverage problem&rsquo;s coat.
+          </p>
+        </section>
+
+        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Telling them">
+          <h2 className="font-ui text-base font-semibold text-office-ink">When you open a city</h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+            Everybody waiting there is emailed once, with the book they were looking at when they
+            joined. One email, not a list they have to go hunting through.
+          </p>
+          <p className="mt-2.5 font-ui text-[13px] leading-relaxed text-office-muted">
+            Nobody is emailed twice, and somebody who joined for a book that has since come off
+            sale is left alone rather than sent to a dead page.
+          </p>
+        </section>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 14. Can we actually print. Presses pause themselves and set their own
+// capacity, which is right, and the consequence is that a country can
+// quietly end up with nobody able to take a job while the shop front
+// carries on selling. Nothing anywhere was watching for that.
+export function Coverage({ next, goTo }) {
+  const countries = [
+    ["United Kingdom", "0", "1", "0", "Nobody can take a job right now", "bad"],
+    ["Nigeria", "1", "1", "1", "1 press free, 4 of 12 jobs this week", "warn"],
+    ["Ghana", "0", "0", "0", "Closed. Readers join the waiting list.", "muted"],
+    ["Kenya", "0", "0", "0", "Closed. Readers join the waiting list.", "muted"],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Coverage"
+      title="Can we actually print?"
+      lead="Presses pause themselves. This is what that adds up to."
+    >
+      <section
+        className={`${A_CARD} mt-6 border-studio-note-line bg-studio-note-soft p-4`}
+        aria-label="At risk"
+      >
+        <p className="flex items-center gap-2 font-ui text-sm font-semibold text-studio-note-ink">
+          <Warn tone="currentColor" size={16} />
+          The United Kingdom is selling books nobody can print
+        </p>
+        <p className="mt-1.5 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+          Leeds Print Co paused on Friday for a press repair and they are the only shop there.
+          Nothing can route to the UK until they come back or a second shop joins.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <button type="button" onClick={() => goTo("Presses")} className={A_BTN}>
+            Find a second press in Leeds
+          </button>
+          <button type="button" onClick={() => goTo("Orders that went wrong")} className={A_BTN_QUIET}>
+            Open the fulfilment queue
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="By country" className={`${A_CARD} mt-5 overflow-hidden`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse">
+            <thead>
+              <tr>
+                {["Country", "Live", "Paused", "In review", "Can we take an order?"].map((head, at) => (
+                  <th key={head} scope="col" className={`${A_TH} ${at > 0 && at < 4 ? NUM : ""}`}>
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {countries.map(([name, live, paused, full, verdict, tone]) => (
+                <tr key={name}>
+                  <td className={`${A_TD} font-medium text-office-ink`}>{name}</td>
+                  <td className={`${A_TD} ${NUM}`}>{live}</td>
+                  <td className={`${A_TD} ${NUM}`}>{paused}</td>
+                  <td className={`${A_TD} ${NUM}`}>{full}</td>
+                  <td className={A_TD}>
+                    {tone === "muted" ? (
+                      <span className="font-ui text-[13px] text-office-muted">{verdict}</span>
+                    ) : (
+                      <State tone={tone}>{verdict}</State>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap items-start gap-5">
+        <section className={`${A_CARD} min-w-0 flex-[999_1_380px] p-5`} aria-label="Why one press is thin">
+          <h2 className="font-ui text-base font-semibold text-office-ink">
+            One press in a country is not coverage
+          </h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+            It is a single point of failure that can take itself offline on a Friday afternoon for
+            perfectly good reasons. The press did nothing wrong. Pausing is exactly what you want
+            a shop to do when a machine breaks, rather than accepting work it cannot finish.
+          </p>
+          <p className="mt-2.5 font-ui text-[13px] leading-relaxed text-office-muted">
+            The thing that is wrong is the shop front carrying on selling as though nothing
+            happened, and that is yours to notice, because nobody else can see the whole country.
+          </p>
+          <button type="button" onClick={() => goTo("Presses")} className={`${A_BTN_QUIET} mt-3.5`}>
+            Invite a second press in the UK
+          </button>
+        </section>
+
+        <section className={`${A_CARD} min-w-0 flex-[1_1_280px] p-5`} aria-label="Nigeria">
+          <h2 className="font-ui text-base font-semibold text-office-ink">Nigeria is thinner than it looks</h2>
+          <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-muted">
+            Three presses, but Lagos Press Co is paused and iPrints is still waiting on your
+            review. Everything lands on Printfactory, who have gone quiet on three jobs this month.
+          </p>
+          <button
+            type="button"
+            onClick={() => goTo("Stopping a press")}
+            className={`${A_BTN_QUIET} mt-3.5 w-full`}
+          >
+            Look at Printfactory
+          </button>
+        </section>
+      </div>
+    </AdminFrame>
+  );
+}
+
+// 15. Stopping a press. The review screen could let one in and nothing
+// could ever put one out, which made approval a decision you only got to
+// make once. The hard part is not the decision, it is the four jobs
+// sitting in their shop at the moment you make it.
+export function Stop({ next, back, goTo, demo, set }) {
+  const choices = [
+    [
+      "Take no new work",
+      "They finish the 4 jobs they are holding. Nothing new routes to them. Readers never see them in the picker.",
+    ],
+    [
+      "Stop them now",
+      "The 4 jobs move to another press today. Those readers are told it is taking longer, and the clock starts again.",
+    ],
+    [
+      "Give them a week",
+      "They are told what is wrong and what has to change. Nothing moves yet. You look again on the 11th.",
+    ],
+  ];
+  const picked = demo.stop ?? "Take no new work";
+
+  const evidence = [
+    ["3 jobs went quiet", "Accepted, then no answer. One became a refund: ₦9,351 back to the reader, ₦8,941 of it ours.", "bad"],
+    ["2 handed back late", "Both after 4 days, when the promise is 1.", "warn"],
+    ["Their rating has not moved", "Still 4.8 from 92. Three bad jobs against ninety-two reviews is noise, which is why a score will not warn you in time.", "warn"],
+    ["32 jobs before this month", "No claims, no complaints, on time. They are 4 of 12 this week, so this is not them being overloaded.", "good"],
+  ];
+
+  return (
+    <AdminFrame
+      goTo={goTo}
+      here="Presses"
+      title="Stopping a press"
+      lead="Printfactory, Anthony · Lagos, Nigeria · live since 14 August"
+    >
+      <div className="mt-6 flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
+          <section className={`${A_CARD} overflow-hidden`} aria-label="Why">
+            <div className="border-b border-office-line px-5 py-4">
+              <h2 className="font-ui text-base font-semibold text-office-ink">What changed</h2>
+              <p className="mt-1 font-ui text-[13px] text-office-muted">
+                Last 30 days, against the 3 months before it.
+              </p>
+            </div>
+            {evidence.map(([what, detail, tone]) => (
+              <div key={what} className="flex items-start gap-4 border-b border-office-line px-5 py-4 last:border-b-0">
+                <span className="mt-0.5 shrink-0">
+                  <State tone={tone}>{what}</State>
+                </span>
+                <span className="min-w-0 flex-1 font-ui text-[13px] leading-relaxed text-office-muted">
+                  {detail}
+                </span>
+              </div>
+            ))}
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Decide">
+            <h2 className="font-ui text-base font-semibold text-office-ink">What to do</h2>
+            <div role="radiogroup" aria-label="What to do" className="mt-3.5 flex flex-col gap-2.5">
+              {choices.map(([name, note]) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={name === picked}
+                  onClick={() => set({ stop: name })}
+                  className={`w-full rounded-[10px] border px-4 py-3 text-left transition-colors ${
+                    name === picked
+                      ? "border-studio-brand bg-night-picked outline outline-1 outline-studio-brand"
+                      : "border-studio-edge bg-white hover:bg-office-paper"
+                  }`}
+                >
+                  <p className="font-ui text-sm font-medium text-office-ink">{name}</p>
+                  <p className="mt-0.5 font-ui text-xs leading-relaxed text-office-muted">{note}</p>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4">
+              <label className={LABEL} htmlFor="stop-why">
+                What you are telling them
+              </label>
+              <textarea
+                id="stop-why"
+                rows={3}
+                className={`${FIELD} resize-y py-3`}
+                defaultValue="Three jobs this month were accepted and then went quiet, and one of those readers waited eleven days before we refunded them. No new work will route to you while we sort this out. Finish the four you are holding and call me."
+              />
+            </div>
+            <button type="button" onClick={next} className={`${A_BTN} mt-4`}>
+              Apply and tell them
+            </button>
+            <p className="mt-2.5 font-ui text-xs text-office-muted">
+              Reversible. A press you stop can be put back the same way, and their rating and
+              record stay exactly as they are.
+            </p>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+          <section
+            className={`${A_CARD} border-studio-note-line bg-studio-note-soft p-5`}
+            aria-label="Jobs in their hands"
+          >
+            <h2 className="font-ui text-[15px] font-semibold text-studio-note-ink">
+              4 jobs are in their shop now
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-studio-note-ink">
+              Two are on a press today. If you stop them now, all four move, and four readers who
+              have done nothing wrong wait longer.
+            </p>
+            <button
+              type="button"
+              onClick={() => goTo("Orders that went wrong")}
+              className={`${A_BTN_QUIET} mt-3 w-full`}
+            >
+              Open the fulfilment queue
+            </button>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="What it does to Nigeria">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">
+              What it does to Nigeria
+            </h2>
+            <p className="mt-2 font-ui text-[13px] leading-relaxed text-office-body">
+              Lagos Press Co is paused and iPrints is still in review. Stop this one and Nigeria
+              has nobody free, which is where the UK already is.
+            </p>
+            <button
+              type="button"
+              onClick={() => goTo("Can we actually print?")}
+              className={`${A_BTN_QUIET} mt-3 w-full`}
+            >
+              Check coverage first
+            </button>
+          </section>
+
+          <section className={`${A_CARD} p-5`} aria-label="Money">
+            <h2 className="font-ui text-[15px] font-semibold text-office-ink">What they are owed</h2>
+            <p className="mt-2 font-ui text-sm leading-relaxed">
+              <strong className="tabular-nums text-office-ink">₦19,200</strong> for work already
+              printed.
+            </p>
+            <p className="mt-2.5 font-ui text-xs leading-relaxed text-office-muted">
+              Paid either way. Stopping a shop is not a way to avoid paying one, and a shop that
+              thinks it might be will never take a risky job again.
+            </p>
+          </section>
+        </div>
       </div>
     </AdminFrame>
   );

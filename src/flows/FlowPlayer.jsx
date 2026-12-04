@@ -16,7 +16,13 @@ import logoMark from "../assets/landing/hero/logo-mark.svg";
 export default function FlowPlayer({ flow }) {
   const { step } = useParams();
   const navigate = useNavigate();
-  const index = Math.max(0, Math.min(flow.screens.length - 1, Number(step ?? 1) - 1));
+  // Number("banana") is NaN, and NaN survives both Math.min and Math.max,
+  // so a mistyped step used to index past the end of the array and the
+  // whole page rendered blank with no error anybody could see.
+  const asked = Number(step ?? 1) - 1;
+  const index = Number.isFinite(asked)
+    ? Math.max(0, Math.min(flow.screens.length - 1, asked))
+    : 0;
   const screen = flow.screens[index];
   const [menu, setMenu] = useState(false);
 
@@ -31,13 +37,24 @@ export default function FlowPlayer({ flow }) {
   usePrivatePage();
 
   const go = (to) => {
-    const next = Math.max(0, Math.min(flow.screens.length - 1, to));
+    const next = Number.isFinite(to) ? Math.max(0, Math.min(flow.screens.length - 1, to)) : 0;
     navigate(`/flows/${flow.slug}/${next + 1}`);
     setMenu(false);
   };
 
   useEffect(() => {
+    // Left and right move between screens, but not while somebody is
+    // typing in one. The handler is on the window, so without this a
+    // reader writing a note to a press loses it on the first arrow key,
+    // and a keyboard user moving between radio options leaves the screen.
+    const typing = (target) =>
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        Boolean(target.closest('[role="radiogroup"]')));
+
     const onKey = (event) => {
+      if (event.defaultPrevented || typing(event.target)) return;
       if (event.key === "ArrowRight") go(index + 1);
       if (event.key === "ArrowLeft") go(index - 1);
     };

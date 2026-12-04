@@ -201,7 +201,7 @@ export const FLOWS = [
   {
     slug: "admin",
     name: "Admin flow",
-    who: "You. Costs, printers, the fulfilment queue, and where every naira went.",
+    who: "You. Where we sell, who prints, what goes wrong, and where every naira went.",
     tint: "#4ea1ff", // design-drift: allow
     screens: [
       {
@@ -213,12 +213,24 @@ export const FLOWS = [
         render: Admin.Countries,
       },
       {
+        title: "Can we actually print?",
+        render: Admin.Coverage,
+      },
+      {
+        title: "Readers waiting",
+        render: Admin.Waiting,
+      },
+      {
         title: "Presses",
         render: Admin.Presses,
       },
       {
         title: "Shops waiting on you",
         render: Admin.Review,
+      },
+      {
+        title: "Stopping a press",
+        render: Admin.Stop,
       },
       {
         title: "Orders that went wrong",
@@ -231,6 +243,18 @@ export const FLOWS = [
       {
         title: "A damage claim",
         render: Admin.Claim,
+      },
+      {
+        title: "Money back",
+        render: Admin.Refund,
+      },
+      {
+        title: "A rights complaint",
+        render: Admin.Rights,
+      },
+      {
+        title: "A review that needs you",
+        render: Admin.Reviews,
       },
       {
         title: "Creators selling",
