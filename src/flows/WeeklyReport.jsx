@@ -19,7 +19,7 @@
 // week's own figures and returns nothing when the numbers do not support
 // it. See that file for the line that made it necessary.
 import { usePrivatePage } from "../data/pageMeta";
-import { intro, headline, subline, suggestion, showsBusiest, plural } from "./weeklyReportCopy";
+import { intro, headline, subline, goal, showsBusiest, plural } from "./weeklyReportCopy";
 
 const INK = "#1b2233";
 const BODY = "#39435a";
@@ -86,7 +86,7 @@ export default function WeeklyReport({ week = WEEK }) {
   const opening = intro(week);
   const lead = headline(week);
   const under = subline(week);
-  const advice = suggestion(week);
+  const advice = goal(week);
   const busiest = showsBusiest(week);
 
   return (
@@ -211,9 +211,11 @@ export default function WeeklyReport({ week = WEEK }) {
                 </tbody>
               </table>
 
-              {/* The one suggestion, and its heading, both chosen from
-                  what the week actually did. A quiet week says so rather
-                  than offering advice about a character nobody saw. */}
+              {/* The goal. This box used to report which character drew
+                  attention, which the busiest-character row below already
+                  says in one line. A report tells somebody what happened;
+                  the thing worth the widest box on the page is what to do
+                  next, so the box asks for something and the row reports. */}
               <table
                 role="presentation"
                 width="100%"

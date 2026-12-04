@@ -1,17 +1,10 @@
 import { describe, it, expect } from "vitest";
-import {
-  plural,
-  intro,
-  headline,
-  subline,
-  topClause,
-  suggestion,
-  showsBusiest,
-} from "./weeklyReportCopy";
+import { plural, intro, headline, subline, goal, showsBusiest } from "./weeklyReportCopy";
 
 const week = (over = {}) => ({
   weekNumber: 1,
   name: "Ola",
+  handle: "Vtgshadowscribe",
   gained: 12,
   total: 148,
   lost: 1,
@@ -32,6 +25,13 @@ describe("plural", () => {
   it("makes everything else plural, zero included", () => {
     expect(plural(0, "subscriber", "subscribers")).toBe("0 subscribers");
     expect(plural(3, "person", "people")).toBe("3 people");
+  });
+
+  // COUNT(*) is bigint, and postgres.js hands bigint back as a string, so
+  // "1" === 1 is false and the first subscriber read "1 subscribers".
+  it("treats a string one as singular", () => {
+    expect(plural("1", "subscriber", "subscribers")).toBe("1 subscriber");
+    expect(plural("12", "subscriber", "subscribers")).toBe("12 subscribers");
   });
 });
 
@@ -61,6 +61,7 @@ describe("headline", () => {
 
   it("does not print a headline of one as a plural", () => {
     expect(headline(week({ gained: 1 })).value).toBe("1 subscriber");
+    expect(headline({ gained: "1", total: "1" }).value).toBe("1 subscriber");
   });
 });
 
@@ -86,61 +87,162 @@ describe("subline", () => {
   });
 });
 
-describe("topClause", () => {
-  // The bug this whole file exists for.
-  it("claims the lead only when the lead is real", () => {
-    expect(topClause({ topLikes: 19, likes: 34 })).toBe("more than everything else put together");
+describe("the goal", () => {
+  it("always asks for something, under one heading", () => {
+    const g = goal(week());
+    expect(g.title).toBe("Your goal this week");
+    expect(g.body.length).toBeGreaterThan(10);
+    expect(g.body.endsWith(".")).toBe(true);
   });
 
-  it("will not claim it on a nose", () => {
-    expect(topClause({ topLikes: 5, likes: 11 })).toBe("your strongest this week");
+  // The same letter is rendered more than once: in the inbox, in a web
+  // view of it, and again on a resend. Two different targets for one
+  // email is worse than no target.
+  it("gives the same goal every time the same week is rendered", () => {
+    for (let i = 0; i < 20; i += 1) {
+      expect(goal(week())).toEqual(goal(week()));
+    }
   });
 
-  it("says nothing at all when the character barely featured", () => {
-    expect(topClause({ topLikes: 2, likes: 34 })).toBe("");
+  it("does not give the same goal forever", () => {
+    const bodies = new Set();
+    for (let weekNumber = 1; weekNumber <= 30; weekNumber += 1) {
+      bodies.add(goal(week({ weekNumber })).body);
+    }
+    expect(bodies.size).toBeGreaterThan(5);
   });
 
-  it("holds at the exact boundary", () => {
-    // 17 of 34 is half, which is not more than the rest.
-    expect(topClause({ topLikes: 17, likes: 34 })).toBe("your strongest this week");
-    expect(topClause({ topLikes: 18, likes: 34 })).toBe("more than everything else put together");
+  it("gives two creators different goals in the same week", () => {
+    const a = goal(week({ handle: "Vtgshadowscribe" }));
+    const b = goal(week({ handle: "someone-else" }));
+    const c = goal(week({ handle: "a-third-person" }));
+    expect(new Set([a.body, b.body, c.body]).size).toBeGreaterThan(1);
   });
 
-  it("says nothing when there were no likes", () => {
-    expect(topClause({ topLikes: 0, likes: 0 })).toBe("");
-  });
-});
-
-describe("suggestion", () => {
-  it("names the character and the true clause", () => {
-    const { title, body } = suggestion(week());
-    expect(title).toBe("One thing to try this week");
-    expect(body).toContain("Urokojin took 19 of your 34 likes, more than everything else put together.");
+  // The reason the target is a band and not a number.
+  it("never sets a target a small creator cannot reach", () => {
+    for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+      const g = goal(week({ weekNumber, total: 8, likes: 2, characters: 1 }));
+      const figure = Number(g.body.match(/\d+/)?.[0] ?? 0);
+      expect(figure).toBeLessThanOrEqual(10);
+      expect(figure).toBeGreaterThan(0);
+    }
   });
 
-  it("never prints the strong claim when it is false", () => {
-    const { body } = suggestion(week({ topLikes: 5, likes: 11 }));
-    expect(body).not.toContain("more than everything else put together");
-    expect(body).toContain("your strongest this week");
+  it("scales up for a creator who is further along", () => {
+    const figures = [];
+    for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+      const g = goal(week({ weekNumber, total: 5000, likes: 400 }));
+      if (g.id === "share") figures.push(Number(g.body.match(/\d+/)[0]));
+    }
+    expect(figures.length).toBeGreaterThan(0);
+    expect(Math.max(...figures)).toBeGreaterThan(50);
   });
 
-  it("notices a week with no new characters", () => {
-    const { body } = suggestion(week({ characters: 0 }));
-    expect(body).toContain("You added no characters");
+  it("does not tell somebody with no audience to message their audience", () => {
+    for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+      const g = goal(week({ weekNumber, total: 0, likes: 0, characters: 0 }));
+      expect(g.id).not.toBe("updates");
+      expect(g.id).not.toBe("likes");
+      expect(g.body).not.toContain("already follow you");
+    }
   });
 
-  it("changes shape entirely on a dead week", () => {
-    const { title, body } = suggestion(
-      week({ likes: 0, characters: 0, highlights: 0, topLikes: 0, topCharacter: null })
-    );
-    expect(title).toBe("A quiet week");
-    expect(body).toContain("That happens.");
-    expect(body).not.toContain("0 of your 0 likes");
+  it("asks a creator to beat a week only when there was one to beat", () => {
+    for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+      const g = goal(week({ weekNumber, likes: 0 }));
+      expect(g.body).not.toContain("Beat last week");
+    }
   });
 
-  it("speaks to a week that published but got nothing back", () => {
-    const { body } = suggestion(week({ likes: 0, topLikes: 0, topCharacter: null, characters: 1 }));
-    expect(body).toContain("You added 1 character and nothing was liked yet");
+  it("is grammatical and sane across every week and every size", () => {
+    for (const size of [0, 1, 2, 8, 50, 148, 5000, 100000]) {
+      for (let weekNumber = 1; weekNumber <= 60; weekNumber += 1) {
+        const g = goal(week({ weekNumber, total: size, likes: size, characters: 0 }));
+        expect(g.body).not.toContain("NaN");
+        expect(g.body).not.toContain("undefined");
+        expect(g.body).not.toMatch(/\b1 (new subscribers|updates|new characters|highlights|likes)\b/);
+        expect(g.body).not.toMatch(/\b0 \w/);
+      }
+    }
+  });
+
+  it("survives a creator with no handle at all", () => {
+    const g = goal({ weekNumber: 1, total: 0, likes: 0, characters: 0 });
+    expect(g.title).toBe("Your goal this week");
+    expect(g.body).not.toContain("undefined");
+  });
+
+  // The ceiling. The band was a straight percentage with nothing on top
+  // of it, so a page with twelve thousand readers was told to bring in up
+  // to 2,400 more inside one week.
+  it("does not ask a large page for a week nobody could have", () => {
+    for (const total of [1000, 12000, 500000]) {
+      for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+        const g = goal(week({ weekNumber, total, likes: 0 }));
+        if (g.id !== "share") continue;
+        expect(Number(g.body.match(/\d+/)[0])).toBeLessThanOrEqual(150);
+      }
+    }
+  });
+
+  // And the pages below the ceiling are untouched by it: the cap must not
+  // quietly flatten everybody onto the same target.
+  it("still scales for the pages the ceiling does not reach", () => {
+    const figures = [];
+    for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+      const g = goal(week({ weekNumber, total: 148, likes: 0 }));
+      if (g.id === "share") figures.push(Number(g.body.match(/\d+/)[0]));
+    }
+    expect(figures.length).toBeGreaterThan(0);
+    expect(Math.min(...figures)).toBeGreaterThanOrEqual(7);
+    expect(Math.max(...figures)).toBeLessThanOrEqual(30);
+  });
+
+  // The compounding, which the ceiling alone does not fix: each week's
+  // likes target becomes next week's baseline, so a fixed multiple runs
+  // away. At 1.8x a week, a creator starting on thirty likes and hitting
+  // the target every week for a year is asked for about ten trillion.
+  // The floor, which the ceiling test above does not cover. Take the
+  // floor away and a page with eight readers is asked to bring in one
+  // more, which is not a goal, it is a rounding error.
+  it("still sets a real target for a page with almost nobody on it", () => {
+    for (const total of [0, 1, 8]) {
+      for (let weekNumber = 1; weekNumber <= 200; weekNumber += 1) {
+        const g = goal(week({ weekNumber, total, likes: 0 }));
+        if (g.id !== "share") continue;
+        const figure = Number(g.body.split("bring in ")[1].split(" ")[0]);
+        expect(figure).toBeGreaterThanOrEqual(3);
+        expect(figure).toBeLessThanOrEqual(8);
+      }
+    }
+  });
+
+  // A figure that is not a real number is not a target. An infinite
+  // count used to reach the creator's inbox as the literal word "NaN".
+  it("never prints a non-number into somebody's inbox", () => {
+    for (const likes of [Infinity, -Infinity, "Infinity", Number.MAX_SAFE_INTEGER, NaN, null]) {
+      for (const total of [Infinity, 148, NaN, null]) {
+        const g = goal(week({ weekNumber: 2, total, likes }));
+        for (const rubbish of ["NaN", "Infinity", "undefined", "null", "e+"]) {
+          expect(g.body).not.toContain(rubbish);
+        }
+      }
+    }
+  });
+
+  it("does not let the likes target run away over a year of hitting it", () => {
+    const topOf = (likes) => {
+      let most = 0;
+      for (let weekNumber = 1; weekNumber <= 60; weekNumber += 1) {
+        const g = goal(week({ weekNumber, likes, total: 500 }));
+        if (g.id === "likes") most = Math.max(most, Number(g.body.match(/\d+/)[0]));
+      }
+      return most || likes;
+    };
+    let likes = 30;
+    for (let w = 0; w < 52; w += 1) likes = topOf(likes);
+    expect(likes).toBeLessThan(20000);
   });
 });
 
@@ -152,86 +254,5 @@ describe("showsBusiest", () => {
   it("removes it rather than print a zero", () => {
     expect(showsBusiest(week({ topLikes: 0 }))).toBe(false);
     expect(showsBusiest(week({ topCharacter: null }))).toBe(false);
-  });
-});
-
-// Everything below was found by the checker after the first pass. Each one
-// is a sentence that was grammatically broken on input a real creator can
-// produce, which is the same class of bug this file was written to end.
-describe("the plurals the first pass missed", () => {
-  it("does not say 1 likes", () => {
-    const { body } = suggestion(week({ likes: 1, topLikes: 1 }));
-    expect(body).not.toContain("1 likes");
-    expect(body).toContain("Urokojin took your only like this week.");
-  });
-
-  it("does not say 1 subscribers, in any of the four places that say it", () => {
-    const bodies = [
-      suggestion(week({ total: 1, likes: 0, characters: 0, highlights: 0, topLikes: 0 })).body,
-      suggestion(week({ total: 1, characters: 0 })).body,
-      suggestion(week({ total: 1, likes: 0, topLikes: 0, topCharacter: null, characters: 1 })).body,
-      suggestion(week({ total: 1, likes: 0, topLikes: 0, topCharacter: null, highlights: 2 })).body,
-    ];
-    for (const body of bodies) {
-      expect(body).not.toContain("1 subscribers");
-      expect(body).toContain("1 subscriber");
-    }
-  });
-
-  it("agrees the verb with the one subscriber", () => {
-    const { body } = suggestion(week({ total: 1, characters: 0 }));
-    expect(body).toContain("your 1 subscriber hears from you");
-    const many = suggestion(week({ total: 148, characters: 0 }));
-    expect(many.body).toContain("your 148 subscribers hear from you");
-  });
-
-  it("counts a single character singular", () => {
-    const { body } = suggestion(
-      week({ likes: 0, topLikes: 0, topCharacter: null, characters: 1 })
-    );
-    expect(body).toContain("You added 1 character and");
-  });
-});
-
-describe("figures that arrive as strings", () => {
-  // COUNT(*) is bigint, and postgres.js hands bigint back as a string, so
-  // "1" === 1 is false and the very first subscriber read "1 subscribers".
-  it("treats a string one as singular", () => {
-    expect(plural("1", "subscriber", "subscribers")).toBe("1 subscriber");
-    expect(headline({ gained: "1", total: "1" }).value).toBe("1 subscriber");
-    expect(subline({ gained: 0, total: "1", lost: "1" })).toBe("1 person left.");
-  });
-
-  it("still pluralises a string many", () => {
-    expect(plural("12", "subscriber", "subscribers")).toBe("12 subscribers");
-  });
-});
-
-describe("likes with no character to credit them to", () => {
-  // A character deleted or renamed mid-week leaves likes with no name on
-  // them. The fall-through used to assert nothing was liked, over the top
-  // of real likes.
-  it("never claims nothing was liked when something was", () => {
-    const cases = [
-      week({ likes: 12, topLikes: 6, topCharacter: null, characters: 2 }),
-      week({ likes: 12, topLikes: 0, topCharacter: "Mira", characters: 0 }),
-      week({ likes: 1, topLikes: 0, topCharacter: null, characters: 0 }),
-    ];
-    for (const w of cases) {
-      const { body } = suggestion(w);
-      expect(body).not.toContain("nothing was liked");
-      expect(body).not.toContain("Nothing was liked");
-      expect(body).not.toContain("nothing was liked yet");
-    }
-  });
-
-  it("reports the likes it cannot attribute", () => {
-    const { body } = suggestion(week({ likes: 12, topLikes: 0, topCharacter: null, characters: 0 }));
-    expect(body).toContain("Your page took 12 likes this week.");
-  });
-
-  it("keeps the singular there too", () => {
-    const { body } = suggestion(week({ likes: 1, topLikes: 0, topCharacter: null, characters: 0 }));
-    expect(body).toContain("Your page took 1 like this week.");
   });
 });

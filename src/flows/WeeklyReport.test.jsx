@@ -49,11 +49,6 @@ describe("The weekly report, week one", () => {
     expect(img).toBeTruthy();
     expect(img.getAttribute("alt")).toBe("VantaOrigin");
   });
-
-  it("makes the claim only because the numbers carry it", () => {
-    render(<WeeklyReport week={week()} />);
-    expect(screen.getByText(/more than everything else put together/)).toBeTruthy();
-  });
 });
 
 describe("The weekly report, every week after the first", () => {
@@ -67,14 +62,6 @@ describe("The weekly report, every week after the first", () => {
     expect(screen.getByText("152 in total.")).toBeTruthy();
     expect(screen.queryByText(/person left|people left/)).toBeNull();
   });
-
-  it("climbs down from the strong claim when the lead is narrow", () => {
-    render(
-      <WeeklyReport week={week({ weekNumber: 2, likes: 11, topLikes: 5, topCharacter: "Hope Breaker" })} />
-    );
-    expect(screen.queryByText(/more than everything else put together/)).toBeNull();
-    expect(screen.getByText(/your strongest this week/)).toBeTruthy();
-  });
 });
 
 describe("The weekly report, a week where nothing happened", () => {
@@ -87,10 +74,9 @@ describe("The weekly report, a week where nothing happened", () => {
     expect(screen.getByText("No change this week.")).toBeTruthy();
   });
 
-  it("names the quiet week instead of giving advice about nobody", () => {
+  it("still sets a goal, because a quiet week is when one is worth having", () => {
     render(<WeeklyReport week={quiet} />);
-    expect(screen.getByText("A quiet week")).toBeTruthy();
-    expect(screen.queryByText("One thing to try this week")).toBeNull();
+    expect(screen.getByText("Your goal this week")).toBeTruthy();
   });
 
   it("removes the busiest character panel rather than fill it with a zero", () => {
@@ -102,6 +88,31 @@ describe("The weekly report, a week where nothing happened", () => {
   it("still offers the way out", () => {
     render(<WeeklyReport week={quiet} />);
     expect(screen.getByText("Turn off weekly reports")).toBeTruthy();
+  });
+});
+
+describe("The weekly report sets a goal rather than recapping attention", () => {
+  it("asks for something, in the widest box on the page", () => {
+    render(<WeeklyReport week={week()} />);
+    expect(screen.getByText("Your goal this week")).toBeTruthy();
+    expect(screen.queryByText("One thing to try this week")).toBeNull();
+  });
+
+  it("leaves the reporting to the row that reports", () => {
+    render(<WeeklyReport week={week()} />);
+    expect(screen.getByText("Your busiest character")).toBeTruthy();
+    expect(screen.getByText("Urokojin")).toBeTruthy();
+    expect(screen.getByText("19 likes")).toBeTruthy();
+  });
+
+  it("renders a goal for every week without breaking", () => {
+    for (let weekNumber = 1; weekNumber <= 25; weekNumber += 1) {
+      const { container, unmount } = render(<WeeklyReport week={week({ weekNumber })} />);
+      expect(container.textContent).toContain("Your goal this week");
+      expect(container.textContent).not.toContain("NaN");
+      expect(container.textContent).not.toContain("undefined");
+      unmount();
+    }
   });
 });
 

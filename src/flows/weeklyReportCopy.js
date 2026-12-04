@@ -58,76 +58,124 @@ export function subline({ gained, total, lost }) {
   return bits.join(" ");
 }
 
-// How the top character did, said only as strongly as the numbers allow.
-// Three outcomes, and the empty one matters most: when a character leads
-// by a nose there is no phrase for it that is both true and worth
-// printing, so nothing is printed.
-export function topClause({ topLikes, likes }) {
-  if (likes <= 0 || topLikes <= 0) return "";
-  const rest = likes - topLikes;
-  if (topLikes > rest) return "more than everything else put together";
-  if (topLikes * 3 >= likes) return "your strongest this week";
-  return "";
-}
-
-// The one suggestion, picked from what actually happened. The old version
-// gave the same advice every week regardless of the data, which is a tip
-// of the week wearing a report's clothes.
-export function suggestion({ likes, characters, highlights, topCharacter, topLikes, total }) {
-  // Said four times below, and every one of them used to read "your 1
-  // subscribers are still there" on the week somebody had exactly one.
-  const subs = plural(total, "subscriber", "subscribers");
-  const subsVerb = Number(total) === 1 ? "hears" : "hear";
-  const likeCount = plural(likes, "like", "likes");
-
-  if (likes === 0 && characters === 0 && highlights === 0) {
-    return {
-      title: "A quiet week",
-      body: `Nothing new went up and nothing was liked. That happens. Your ${subs} are still there, and the quickest way back is one highlight on a character you already have.`,
-    };
+// The goal. Random, but not random every time it is rendered: the seed
+// is the creator and the week, so the letter in the inbox, the web view
+// of it and a resend all show the same goal. Math.random() here would
+// mean a creator who opened the same email twice was set two different
+// targets, which is worse than no goal at all.
+const seedFrom = (text) => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
+  return h >>> 0;
+};
 
-  if (topCharacter && topLikes > 0) {
-    const clause = topClause({ topLikes, likes });
-    // The first like of somebody's life. "took 1 of your 1 like, more
-    // than everything else put together" is arithmetically true and
-    // reads like a machine, so that week gets its own sentence.
-    const onlyOne = Number(likes) === 1 && Number(topLikes) === 1;
-    const opening = onlyOne
-      ? `${topCharacter} took your only like this week.`
-      : clause
-        ? `${topCharacter} took ${topLikes} of your ${likeCount}, ${clause}.`
-        : `${topCharacter} took ${topLikes} of your ${likeCount}.`;
-    const follow =
-      characters === 0
-        ? `You added no characters, and your ${subs} ${subsVerb} from you when you do.`
-        : "A highlight about how you made them tends to bring the rest of your page along with it.";
-    return { title: "One thing to try this week", body: `${opening} ${follow}` };
-  }
-
-  // Likes arrived but there is no character to credit them to, which
-  // happens if the character that earned them was deleted or renamed
-  // mid-week. The branches below assert that nothing was liked, so
-  // without this they would say so over the top of real likes.
-  if (likes > 0) {
-    return {
-      title: "One thing to try this week",
-      body: `Your page took ${likeCount} this week. Your ${subs} ${subsVerb} from you when you publish, and a highlight is the shortest way to say something.`,
-    };
-  }
-
-  if (characters > 0) {
-    return {
-      title: "One thing to try this week",
-      body: `You added ${plural(characters, "character", "characters")} and nothing was liked yet. A highlight saying what they are gives your ${subs} a reason to look.`,
-    };
-  }
-
-  return {
-    title: "A quiet week",
-    body: `Nothing was liked this week. Your ${subs} are still there, and one highlight on a character you already have is the quickest way back.`,
+const randomFrom = (seed) => {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+};
+
+// An integer somewhere in the band, inclusive, never below one.
+//
+// Number(x) || 1 catches a NaN and a zero but not an Infinity, and an
+// infinite band makes hi - lo a NaN of its own, which arrives in
+// somebody's inbox as the literal word "NaN". A figure that is not a
+// real number is not a target.
+const real = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+
+const pick = (rand, low, high) => {
+  const lo = Math.max(1, Math.round(real(low, 1)));
+  const hi = Math.max(lo, Math.round(real(high, lo)));
+  return lo + Math.floor(rand() * (hi - lo + 1));
+};
+
+// A share of what somebody has, held between a floor and a ceiling.
+// A plain percentage breaks at both ends: a fifth of eight people is two,
+// which is no goal at all, and a fifth of twelve thousand is 2,400 in a
+// week, which nobody does. The floor stops the first, the ceiling the
+// second.
+const SHARE_FLOOR = [3, 8];
+const SHARE_CEILING = [40, 150];
+
+const held = ([low, high], floor, ceiling) => {
+  const top = Math.min(Math.max(high, floor[1]), ceiling[1]);
+  const bottom = Math.min(Math.max(low, floor[0]), ceiling[0]);
+  // The two ends are clamped apart, so a band that arrives inverted
+  // would leave inverted, and a band is not a band once its floor sits
+  // above its roof.
+  return [Math.min(bottom, top), top];
+};
+
+// Likes compound, which a fixed multiple did not account for. Taking 1.8
+// times last week is a fair week's work at thirty likes and impossible at
+// three thousand, and because this week's target becomes next week's
+// baseline, a creator who keeps hitting it is eventually set a number no
+// week could reach. So the lift shrinks as the figure it applies to
+// grows: close to its full size on a small page, close to flat on a large
+// one, a real week's work on either.
+const LIFT_HALVES_AT = 200;
+const lift = (likes, most) => 1 + most / (1 + Math.max(0, Number(likes) || 0) / LIFT_HALVES_AT);
+
+// Each target is a band rather than a figure, and the band is drawn from
+// what this creator already has. "Get 100 new subscribers" to somebody
+// with eight of them is not ambition, it is a number picked by a machine
+// that did not look, and the week they miss it is the week they stop
+// reading. A goal has to be reachable by the person being set it.
+const GOALS = [
+  {
+    id: "share",
+    fits: () => true,
+    band: ({ total }) =>
+      held([Math.round(total * 0.05), Math.round(total * 0.2)], SHARE_FLOOR, SHARE_CEILING),
+    line: (n) => `Share your page somewhere you have not before, and bring in ${plural(n, "new subscriber", "new subscribers")}.`,
+  },
+  {
+    id: "updates",
+    fits: ({ total }) => Number(total) > 0,
+    band: () => [1, 3],
+    line: (n) => `Send ${plural(n, "update", "updates")} to the people who already follow you.`,
+  },
+  {
+    id: "publish",
+    fits: () => true,
+    band: () => [1, 3],
+    line: (n) => `Publish ${plural(n, "new character", "new characters")} this week.`,
+  },
+  {
+    id: "highlights",
+    fits: () => true,
+    band: () => [2, 5],
+    line: (n) => `Post ${plural(n, "highlight", "highlights")} about work you have already made.`,
+  },
+  {
+    id: "likes",
+    fits: ({ likes }) => Number(likes) > 0,
+    band: ({ likes }) => [
+      Math.round(likes * lift(likes, 0.2)) + 1,
+      Math.round(likes * lift(likes, 0.8)) + 2,
+    ],
+    line: (n) => `Beat last week, and take ${plural(n, "like", "likes")} across your page.`,
+  },
+];
+
+// One goal a week, drawn from the ones that make sense for this creator.
+export function goal(week) {
+  const { weekNumber = 1, handle = "" } = week;
+  const rand = randomFrom(seedFrom(`${handle}:${weekNumber}`));
+  const eligible = GOALS.filter((g) => g.fits(week));
+  const chosen = eligible[Math.floor(rand() * eligible.length)] || GOALS[0];
+  const [low, high] = chosen.band(week);
+  return { id: chosen.id, title: "Your goal this week", body: chosen.line(pick(rand, low, high)) };
 }
+
 
 // The busiest-character panel is removed on a week with no likes, rather
 // than shown with a dash or a zero in it. A panel headed "your busiest
