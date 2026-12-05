@@ -29,6 +29,8 @@ import Studio from "./pages/Studio";
 import StudioBooks from "./pages/StudioBooks";
 import StudioBook from "./pages/StudioBook";
 import StudioPricing from "./pages/StudioPricing";
+import StudioPayouts from "./pages/StudioPayouts";
+import PrintPayouts from "./pages/PrintPayouts";
 import StudioDashboard from "./pages/StudioDashboard";
 import StudioAddBook from "./pages/StudioAddBook";
 import StudioEmbed from "./pages/StudioEmbed";
@@ -125,6 +127,7 @@ export default function App() {
             an account made the ordinary way is not a printer account. */}
         <Route path="/print/invite/:token" element={<PrintInvite />} />
         <Route path="/print" element={<RequireAuth><PrintPortal /></RequireAuth>} />
+        <Route path="/print/payouts" element={<RequireAuth><PrintPayouts /></RequireAuth>} />
         {/* Live, and not open. Linked only from the bottom of the admin,
             and admin behind that link too, because a door whose only
             protection is that nobody was told about it is not protected. */}
@@ -146,6 +149,7 @@ export default function App() {
         <Route path="/studio/embed" element={<RequireAuth><RequireStudio><StudioEmbed /></RequireStudio></RequireAuth>} />
         <Route path="/studio/orders" element={<RequireAuth><RequireStudio><StudioOrders /></RequireStudio></RequireAuth>} />
         <Route path="/studio/pricing" element={<RequireAuth><RequireStudio><StudioPricing /></RequireStudio></RequireAuth>} />
+        <Route path="/studio/payouts" element={<RequireAuth><RequireStudio><StudioPayouts /></RequireStudio></RequireAuth>} />
         <Route
           path="/studio/pricing/:publicId"
           element={<RequireAuth><RequireStudio><StudioPricing /></RequireStudio></RequireAuth>}

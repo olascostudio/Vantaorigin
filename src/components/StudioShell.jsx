@@ -37,7 +37,10 @@ const GROUPS = [
   },
   {
     name: "Money",
-    items: [{ to: "/studio/orders", label: "Orders", icon: "bag" }],
+    items: [
+      { to: "/studio/orders", label: "Orders", icon: "bag" },
+      { to: "/studio/payouts", label: "Payout account", icon: "coin" },
+    ],
   },
 ];
 

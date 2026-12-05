@@ -145,7 +145,7 @@ function Job({ job, onMoved }) {
       )}
 
       {problem && (
-        <p role="alert" className="mt-4 font-ui text-sm text-[#ffb4c4]">
+        <p role="alert" className="mt-4 font-ui text-sm text-night-bad">
           {problem}
         </p>
       )}
@@ -189,12 +189,18 @@ export default function PrintPortal() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-white/10 px-5 py-4 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-8">
         <Link to="/print" className="flex items-center gap-2.5">
           <img src={logoMark} alt="" className="h-7 w-auto" aria-hidden="true" />
           <span className="font-ui text-base font-bold text-white">
             VantaOrigin <span className="text-neutral-400">for printers</span>
           </span>
+        </Link>
+        <Link
+          to="/print/payouts"
+          className="inline-flex min-h-[44px] items-center font-ui text-sm font-medium text-neutral-300 underline-offset-4 hover:text-white hover:underline"
+        >
+          Getting paid
         </Link>
       </header>
 

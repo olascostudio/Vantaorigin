@@ -79,6 +79,15 @@ export default {
           "page-body": "#c3cadd",
           "page-accent": "#a97bd8",
           picked: "#faf7fd",
+          // Trouble, said on a dark card. The studio's own bad and warn
+          // measure 2.19:1 and 2.00:1 on night-card, which is a warning
+          // nobody can read, and studio-brand as a focus ring on a dark
+          // field is 1.44:1 where 3:1 is the floor. These are 8.8:1,
+          // 7.3:1 and 5.6:1. The rose is the colour the print portal was
+          // already alerting in, spelled out in the file rather than named.
+          bad: "#ffb4c4",
+          warn: "#f5af32", // the same amber as chip-ink, doing another job
+          focus: "#c4a0f5",
         },
       },
       // The ruling behind the schematic map in the reader prototype. A
