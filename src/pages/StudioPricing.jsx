@@ -101,7 +101,15 @@ function PriceRow({ book, place, onPriced }) {
 
   const below = tried?.belowFloor || tried?.losesMoney;
   const keeps = tried?.creatorMinor ?? null;
-  const fees = (tried ?? place).gatewayFeeMinor + (tried ?? place).platformFeeMinor;
+
+  // Both fees depend on the price, so a row with no price has neither:
+  // the engine leaves them out rather than sending zero. Adding two
+  // absent numbers gave NaN, which money() renders as an empty cell.
+  const charged = tried ?? place;
+  const fees =
+    Number.isFinite(charged.gatewayFeeMinor) && Number.isFinite(charged.platformFeeMinor)
+      ? charged.gatewayFeeMinor + charged.platformFeeMinor
+      : null;
 
   return (
     <>
@@ -115,7 +123,13 @@ function PriceRow({ book, place, onPriced }) {
         </td>
         <td className={`${TD} ${NUM}`}>{money(place.printingMinor, place.currency)}</td>
         <td className={`${TD} ${NUM}`}>{money(place.deliveryMinor, place.currency)}</td>
-        <td className={`${TD} ${NUM}`}>{money(fees, place.currency)}</td>
+        <td className={`${TD} ${NUM}`}>
+          {fees == null ? (
+            <span className="text-studio-muted">Not set</span>
+          ) : (
+            money(fees, place.currency)
+          )}
+        </td>
         <td className={`${TD} ${NUM} font-semibold text-studio-ink`}>
           {money(place.floorMinor, place.currency)}
         </td>
@@ -132,7 +146,7 @@ function PriceRow({ book, place, onPriced }) {
             inputMode="decimal"
             value={typed}
             onChange={(event) => ask(event.target.value)}
-            onBlur={() => typed && save()}
+            onBlur={() => typed && !below && save()}
           />
         </td>
         <td className={`${TD} ${NUM} font-semibold ${below ? "text-studio-muted" : "text-studio-good"}`}>
@@ -140,7 +154,7 @@ function PriceRow({ book, place, onPriced }) {
         </td>
       </tr>
 
-      {(below || problem || said) && (
+      {(below || problem || said || busy) && (
         <tr>
           <td colSpan={7} className="border-b border-studio-line px-4 pb-[15px] pt-0">
             {below && (
@@ -161,7 +175,7 @@ function PriceRow({ book, place, onPriced }) {
                   <path d="M12 8v5" />
                   <path d="M12 16.5v.01" />
                 </svg>
-                {money(toMinor(typed), place.currency)} is below the{" "}
+                {money(Number(toMinor(typed) ?? NaN), place.currency)} is below the{" "}
                 {money(place.floorMinor, place.currency)} floor. At this price every sale loses
                 money, so it cannot be saved.
               </p>
@@ -340,7 +354,12 @@ export default function StudioPricing() {
               <tbody>
                 {quote.countries.map((place) => (
                   <PriceRow
-                    key={place.countryCode}
+                    // The book too, not just the country. Country codes
+                    // repeat across books, so keying on the code alone kept
+                    // the same rows mounted when you picked a different
+                    // book: the field held the previous book's price, and
+                    // blurring it saved that price onto the new book.
+                    key={`${book.publicId}-${place.countryCode}`}
                     book={book}
                     place={place}
                     onPriced={() => load(chosen)}
