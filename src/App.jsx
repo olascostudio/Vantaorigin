@@ -31,6 +31,7 @@ import StudioBook from "./pages/StudioBook";
 import StudioPricing from "./pages/StudioPricing";
 import StudioPayouts from "./pages/StudioPayouts";
 import PrintPayouts from "./pages/PrintPayouts";
+import PrintApply from "./pages/PrintApply";
 import StudioDashboard from "./pages/StudioDashboard";
 import StudioAddBook from "./pages/StudioAddBook";
 import StudioEmbed from "./pages/StudioEmbed";
@@ -123,8 +124,11 @@ export default function App() {
             address rather than by signing in. */}
         <Route path="/book/:publicId" element={<Checkout />} />
         <Route path="/order/:publicId" element={<OrderStatus />} />
-        {/* The print partner. Reached by an invitation and nothing else:
-            an account made the ordinary way is not a printer account. */}
+        {/* The print partner. An invitation still gets you straight in;
+            /print/apply is the door for a shop that found us on its own
+            and has to be looked at first, so it is public and the portal
+            behind it is not. */}
+        <Route path="/print/apply" element={<PrintApply />} />
         <Route path="/print/invite/:token" element={<PrintInvite />} />
         <Route path="/print" element={<RequireAuth><PrintPortal /></RequireAuth>} />
         <Route path="/print/payouts" element={<RequireAuth><PrintPayouts /></RequireAuth>} />

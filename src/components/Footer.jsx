@@ -25,7 +25,15 @@ const LINK_COLUMNS = [
     links: [
       { label: "Explore characters", to: "/discover" },
       { label: "Browse creators", to: "/creators" },
-      { label: "Creator Studio", to: "/marketplace" },
+      // Was pointing at /marketplace, which the column below already links
+      // to under its own name: two labels, one page, and neither of them
+      // the studio. Creator Studio proper is /studio and is invitation
+      // only, so the footer sends people to the hub, which is a creator's
+      // own space today and says "Creator Studio, soon" on it.
+      { label: "Creator Studio", to: "/creators-hub" },
+      // The only way into the print side used to be an invitation, so a
+      // shop that found us on its own had nowhere to knock.
+      { label: "Print for us", to: "/print/apply" },
       { label: "Blog", to: "/blog" },
     ],
   },
