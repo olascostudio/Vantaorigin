@@ -1005,3 +1005,59 @@ export const studioMembers = pgTable(
     userIdx: uniqueIndex("studio_members_user_key").on(table.userId),
   })
 );
+
+// A print shop asking to work with us, before it is one.
+//
+// Holds nothing that could pay anybody: an application we may turn down
+// should not leave us holding an account number. That is asked after
+// approval, in payoutAccounts, behind a sign-in.
+export const printerApplications = pgTable(
+  "printer_applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    status: text("status").default("waiting").notNull(),
+
+    tradingName: text("trading_name").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email").notNull(),
+    street: text("street").notNull(),
+    area: text("area"),
+    city: text("city").notNull(),
+    countryCode: text("country_code").default("NG").notNull(),
+    askFor: text("ask_for"),
+
+    kind: text("kind").notNull(),
+    fullName: text("full_name"),
+    nin: text("nin"),
+    companyName: text("company_name"),
+    rcNumber: text("rc_number"),
+    tin: text("tin"),
+    vat: text("vat"),
+
+    presses: text("presses"),
+    finishing: text("finishing"),
+    shopNote: text("shop_note"),
+
+    formats: jsonb("formats").default([]).notNull(),
+    minPages: integer("min_pages"),
+    maxPages: integer("max_pages"),
+    paper: text("paper"),
+    turnaroundDays: integer("turnaround_days"),
+    workingDays: text("working_days"),
+
+    priceMonoMinor: money("price_mono_minor"),
+    priceColourMinor: money("price_colour_minor"),
+    priceSaddleMinor: money("price_saddle_minor"),
+    pricePerfectMinor: money("price_perfect_minor"),
+    pricePackMinor: money("price_pack_minor"),
+    included: text("included"),
+
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: uuid("decided_by"),
+    decisionNote: text("decision_note"),
+    printerId: uuid("printer_id"),
+
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({ statusIdx: index("printer_applications_status_idx").on(table.status, table.createdAt) })
+);

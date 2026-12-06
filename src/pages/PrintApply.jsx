@@ -27,6 +27,7 @@ import {
   saveDraft,
   submitApplication,
   startOver,
+  said,
 } from "../data/printerApplication.js";
 
 const STEPS = [
@@ -223,7 +224,7 @@ export default function PrintApply() {
       setSent(held.sent);
       window.scrollTo({ top: 0 });
     } catch (error) {
-      setProblem(error.message || "That did not go through. Please try again.");
+      setProblem(said(error));
     } finally {
       setBusy(false);
     }

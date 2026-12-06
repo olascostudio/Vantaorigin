@@ -38,7 +38,7 @@ export const GROUPS = [
   // walkthroughs: clickable prototypes of each party's journey, which are
   // links rather than tabs because they are public pages meant to be sent
   // to somebody who has no account here.
-  { name: "Selling books", items: ["Costs and rates"] },
+  { name: "Selling books", items: ["Costs and rates", "Printer applications"] },
   {
     name: "Walkthroughs",
     items: [

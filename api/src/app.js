@@ -14,6 +14,7 @@ import creatorSalesRoutes from "./routes/creator-sales.js";
 import authRoutes from "./routes/auth.js";
 import checkoutRoutes from "./routes/checkout.js";
 import printerRoutes from "./routes/printer.js";
+import printerApplicationRoutes from "./routes/printer-applications.js";
 import studioRoutes from "./routes/studio.js";
 import blogRoutes from "./routes/blog.js";
 import blogPreviewRoutes from "./routes/blog-preview.js";
@@ -273,6 +274,7 @@ export async function buildApp() {
   await app.register(creatorSalesRoutes);
   await app.register(checkoutRoutes);
   await app.register(printerRoutes);
+  await app.register(printerApplicationRoutes);
   await app.register(studioRoutes);
   await app.register(preferenceRoutes);
   await app.register(previewRoutes);
