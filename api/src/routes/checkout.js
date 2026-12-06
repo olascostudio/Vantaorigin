@@ -252,6 +252,23 @@ export default async function checkoutRoutes(app) {
         printerCostMinor: q.printingMinor,
         totalMinor: q.totalMinor,
         paymentProvider: place.paymentProvider,
+        // Who prints it.
+        //
+        // This column has existed since 0032 and nothing ever wrote to it,
+        // while the printer portal lists a shop's work with
+        // `where(orders.printerId = theirs)`. So every order was created
+        // unassigned and every printer's job list was empty: the whole
+        // print side could not receive work.
+        //
+        // The band is not a free choice. It is the printer_costs row the
+        // buyer's price was built from, so paying any other shop would
+        // mean the order's economics describe work somebody else did.
+        // Placeholder bands cannot get this far: priceOrder refuses an
+        // unsellable quote above, which is what a placeholder makes it.
+        //
+        // This is assignment, not routing. It does not know which shop is
+        // busy or which is nearest the buyer. See the overnight report.
+        printerId: band?.printerId ?? null,
       })
       .returning();
 
@@ -280,7 +297,17 @@ export default async function checkoutRoutes(app) {
     // that actually arrives. A test holds that sum, because "who is owed
     // what" has no answer if the entries do not add up to what came in.
     await db.insert(ledgerEntries).values([
-      { orderId: order.id, party: "printer", amountMinor: q.printingMinor, currency: place.currency },
+      {
+        orderId: order.id,
+        party: "printer",
+        // Which shop, not just "a printer". party_printer_id has existed
+        // since 0032 and nothing filled it, so the printer rows said money
+        // was owed without saying to whom, and no printer balance could
+        // ever be worked out from them.
+        partyPrinterId: band?.printerId ?? null,
+        amountMinor: q.printingMinor,
+        currency: place.currency,
+      },
       { orderId: order.id, party: "courier", amountMinor: q.deliveryMinor, currency: place.currency },
       { orderId: order.id, party: "platform", amountMinor: q.platformFeeMinor, currency: place.currency },
       {
