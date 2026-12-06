@@ -14,7 +14,14 @@ import { requireAdmin } from "./admin.js";
 import { mailer } from "../adapters/email.js";
 import { renderIssue } from "../emails/issue.js";
 import { REASON_CATEGORIES, SERVICE_ANNOUNCEMENT, isUnavoidable } from "../email-classes.js";
-import { countAudience, countWaiting, deliver, isSending, whyNotSendable } from "../broadcast-send.js";
+import {
+  countAudience,
+  countWaiting,
+  deliver,
+  isSending,
+  whyNotSendable,
+  whyTheClassRefuses,
+} from "../broadcast-send.js";
 
 const block = z.object({ type: z.string().max(40) }).passthrough();
 
@@ -139,6 +146,16 @@ export default async function broadcastRoutes(app) {
     if (!row) return reply.code(404).send({ error: "No such announcement" });
 
     const to = String(request.body?.to || request.user.email).trim();
+
+    // Every announcement starts life with no reason category, and the mailer
+    // refuses a service announcement that has none. It is right to refuse,
+    // and it says exactly why, but it says it by throwing, and the catch
+    // below turned that into "could not be sent", which tells the person
+    // nothing they can do anything about. Asking first means the answer is
+    // the same sentence the send button and the preview already give.
+    const refusal = whyTheClassRefuses(row);
+    if (refusal) return reply.code(400).send({ error: refusal });
+
     const letter = renderIssue(row, { newsletter: false, reasonCategory: row.reasonCategory });
 
     try {

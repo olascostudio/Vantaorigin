@@ -61,17 +61,25 @@ export function whyNotSendable(broadcast) {
   if (!String(broadcast.subject || "").trim()) return "Give it a subject first.";
   if (!(broadcast.blocks || []).some(hasContent)) return "There is nothing written in it yet.";
 
-  // The category is not a label. It decides whether this reaches somebody
-  // who has reported us as spam, so sending without one would mean sending
-  // without having decided that.
-  if (broadcast.class === SERVICE_ANNOUNCEMENT) {
-    if (!broadcast.reasonCategory) return "Choose why this is being sent.";
-    if (!isReasonCategory(broadcast.reasonCategory)) return "That is not a reason we recognise.";
-    if (broadcast.reasonCategory === "terms_change" && !broadcast.termsVersion) {
-      // Otherwise the banner has no version to ask anybody to accept, and
-      // the letter announces a change nobody can agree to.
-      return "A terms change needs the version it is announcing.";
-    }
+  return whyTheClassRefuses(broadcast);
+}
+
+// The part of the above that the mailer itself enforces, on its own, so that
+// a caller who is about to hand a letter to the mailer can ask first and say
+// something useful instead of catching a throw.
+//
+// The category is not a label. It decides whether this reaches somebody who
+// has reported us as spam, so sending without one would mean sending without
+// having decided that.
+export function whyTheClassRefuses(broadcast) {
+  if (!broadcast || broadcast.class !== SERVICE_ANNOUNCEMENT) return null;
+
+  if (!broadcast.reasonCategory) return "Choose why this is being sent.";
+  if (!isReasonCategory(broadcast.reasonCategory)) return "That is not a reason we recognise.";
+  if (broadcast.reasonCategory === "terms_change" && !broadcast.termsVersion) {
+    // Otherwise the banner has no version to ask anybody to accept, and the
+    // letter announces a change nobody can agree to.
+    return "A terms change needs the version it is announcing.";
   }
 
   return null;

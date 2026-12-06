@@ -360,3 +360,56 @@ test("a test copy says it is a test and touches nothing", async () => {
   assert.equal(row.status, "draft");
   assert.equal(row.sentCount, 0);
 });
+
+// --- asking before throwing ----------------------------------------------
+//
+// Every announcement is created with no reason category, so this is the
+// state a person is in the moment they start writing one. The mailer will
+// refuse such a letter, and should: the category decides whether it reaches
+// somebody who has reported us as spam. But it refuses by throwing, and a
+// caught throw used to become "That test copy could not be sent.", which
+// names no cause and suggests no fix. These hold the sentence instead.
+
+test("a test copy of one with no reason says which decision is missing", async () => {
+  const made = await draft();
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+
+  assert.equal(res.statusCode, 400);
+  // The same words the send button and the preview already use, so the
+  // person is not told two different things about one missing decision.
+  assert.equal(res.json().error, "Choose why this is being sent.");
+  // And nothing was handed to the mailer, so no half-sent test exists.
+  assert.equal(sent.length, 0);
+});
+
+test("a test copy of a terms change with no version says so too", async () => {
+  const made = await draft({ reasonCategory: "terms_change" });
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.json().error, "A terms change needs the version it is announcing.");
+  assert.equal(sent.length, 0);
+});
+
+test("the sentence a test copy gives is the one sending gives", async () => {
+  const made = await draft();
+
+  const tested = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+  const sending = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+
+  // One missing decision, one sentence, whichever button found it. If these
+  // two ever drift apart, the rules have been copied instead of shared.
+  assert.equal(tested.json().error, sending.json().error);
+});
+
+test("a reason chosen, and the test copy goes out as before", async () => {
+  // The guard must not have closed the ordinary path: this is the same
+  // thing the happy-path test above does, asserted again right next to the
+  // refusals so a change that over-blocks shows up here.
+  const made = await draft({ reasonCategory: "security_notice" });
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /^\[Test\]/);
+});
