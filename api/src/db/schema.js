@@ -903,17 +903,66 @@ export const ledgerEntries = pgTable(
   })
 );
 
-export const payoutAccounts = pgTable("payout_accounts", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull(),
-  countryCode: text("country_code").notNull(),
-  accountName: text("account_name").notNull(),
-  accountNumber: text("account_number").notNull(),
-  bankName: text("bank_name").notNull(),
-  bankCode: text("bank_code"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+// Where we send somebody's money. One row per person per scope: the same
+// person's comics may earn as themself while their print shop invoices as
+// a company, and those are not the same account.
+export const payoutAccounts = pgTable(
+  "payout_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    scope: text("scope").default("creator").notNull(),
+    countryCode: text("country_code").notNull(),
+    // Who is being paid, as opposed to which account. Nigeria wants a NIN
+    // on a payment to a person and a registration number on one to a
+    // company, and our own filings have to say who we paid.
+    kind: text("kind").default("person").notNull(),
+    fullName: text("full_name"),
+    nin: text("nin"),
+    companyName: text("company_name"),
+    rcNumber: text("rc_number"),
+    tin: text("tin"),
+    accountName: text("account_name").notNull(),
+    accountNumber: text("account_number").notNull(),
+    bankName: text("bank_name").notNull(),
+    // The provider's code for the bank, filled in when we have one. We do
+    // not guess it: a wrong code is a payment into somebody else's account.
+    bankCode: text("bank_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({ userScopeIdx: uniqueIndex("payout_accounts_user_scope_key").on(table.userId, table.scope) })
+);
+
+// A change asked for and not yet confirmed by email. While one is waiting,
+// two complete accounts exist and exactly one of them is the one we pay,
+// which is why this is its own table and not nullable columns on the row
+// above: nobody reading that row has to remember which half is live.
+export const payoutAccountChanges = pgTable(
+  "payout_account_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    scope: text("scope").notNull(),
+    countryCode: text("country_code").notNull(),
+    kind: text("kind").notNull(),
+    fullName: text("full_name"),
+    nin: text("nin"),
+    companyName: text("company_name"),
+    rcNumber: text("rc_number"),
+    tin: text("tin"),
+    bankName: text("bank_name").notNull(),
+    bankCode: text("bank_code"),
+    accountNumber: text("account_number").notNull(),
+    accountName: text("account_name").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({ tokenIdx: uniqueIndex("payout_account_changes_token_key").on(table.tokenHash) })
+);
 
 export const distributionWaitlist = pgTable(
   "distribution_waitlist",

@@ -149,7 +149,10 @@ export const SILENTLY_IMPORTANT = [
     "RESEND_WEBHOOK_SECRET",
     "the Resend webhook refuses every event, so bounces and complaints go unrecorded and the suppression list stops growing",
   ],
-  ["API_PUBLIC_URL", "keep-awake cannot knock on our own door, so the host will sleep the service"],
+  [
+    "API_PUBLIC_URL",
+    "keep-awake cannot knock on our own door so the host will sleep the service, and we cannot build an unsubscribe link, which stops the newsletter from going out at all",
+  ],
 ];
 
 export const missingInProduction = () =>
@@ -157,4 +160,68 @@ export const missingInProduction = () =>
 
 for (const [name, consequence] of missingInProduction()) {
   console.warn(`[config] ${name} is not set: ${consequence}.`);
+}
+
+// Set rather than unset, and wrong.
+//
+// EMAIL_DRIVER defaults to "console", which prints mail to the terminal
+// instead of sending it. In production that is not a degraded service: no
+// verification, no password reset, no order confirmation and no payout
+// confirmation ever leaves the building, while every route answers as
+// though it did. render.yaml sets it, so the intended deploy is fine; any
+// other one inherits the default and looks healthy.
+//
+// Said separately from the list above because that list asks whether a
+// value is missing, and this one is present and wrong. Warned rather than
+// fatal, for the same reason given there: the routes that hand out dev
+// codes and confirm links now refuse in production whatever this says, so
+// a missed warning no longer costs the guarantee, only the mail.
+// Reads config rather than the isProduction const above, so a test can
+// ask the question without pretending to be a production boot. The gates
+// in routes/payouts.js and routes/auth.js that this backs up read config
+// the same way, for the same reason.
+export const consoleEmailInProduction = () =>
+  config.NODE_ENV === "production" && config.EMAIL_DRIVER === "console";
+
+if (consoleEmailInProduction()) {
+  console.warn(
+    "[config] EMAIL_DRIVER is \"console\" in production: no email is being sent, " +
+      "it is only printed to this log. Set EMAIL_DRIVER=resend."
+  );
+}
+
+// Said, as opposed to assumed.
+//
+// NODE_ENV has a default of "development" at the top of this file, which
+// is right for a laptop and is an assumption on a host that was handed
+// everything except this one line. Read at call time rather than once at
+// import so a test can ask the question both ways.
+export const nodeEnvWasSet = () =>
+  typeof process.env.NODE_ENV === "string" && process.env.NODE_ENV.trim() !== "";
+
+// May a response carry a development-only value: the sign-in code in
+// routes/auth.js, the payout confirm link in routes/payouts.js.
+//
+// Those two gates used to read "EMAIL_DRIVER is console AND NODE_ENV is
+// not production", which reads as careful and is not: with NODE_ENV unset
+// the default above makes it "development", so a deployment given a
+// database and nothing else answered "not production" and handed both
+// values straight back to whoever asked. The comment in payouts.js said
+// one missing variable should not be able to do that, while the gate
+// itself rested on a variable being present.
+//
+// So all three of these are positive statements somebody made, and an
+// unset variable states nothing, which means no.
+export const devValuesAllowed = () =>
+  nodeEnvWasSet() && config.NODE_ENV !== "production" && config.EMAIL_DRIVER === "console";
+
+// Worth a line at boot either way: on a host it explains why sign-in codes
+// and confirm links are being withheld, and on a laptop it explains why
+// they are not appearing.
+if (!nodeEnvWasSet()) {
+  console.warn(
+    `[config] NODE_ENV is not set, so "${config.NODE_ENV}" is being assumed. ` +
+      "Sign-in codes and payout confirm links are withheld from responses " +
+      "until it is set, because an unset variable cannot vouch for a machine."
+  );
 }

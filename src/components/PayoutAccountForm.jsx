@@ -190,7 +190,7 @@ export default function PayoutAccountForm({
   onSave,
   onRequestChange,
   onCancelChange,
-  onConfirmChange,
+  onResend,
 }) {
   const has = Boolean(account);
   const [editing, setEditing] = useState(false);
@@ -260,25 +260,20 @@ export default function PayoutAccountForm({
               ? "Until you do, we pay the account below it, which is the point: somebody who gets into your account still cannot move where the money goes."
               : "Until you do there is no account for us to pay into, so nothing can go out yet."}
           </p>
+          {/* There is deliberately no button here that confirms. This
+              screen is reached by being signed in, and if being signed in
+              were enough, the email would be guarding nothing. The only
+              way through is the link, which needs the mailbox. */}
           <div className="mt-4 flex flex-wrap gap-3">
-            {/* The stamp says WHICH change this is confirming. Without it
-                the confirm took whatever was in storage when the click
-                landed, so a change requested in another tab could be the
-                one confirmed by a button sitting under the old number. */}
-            <button
-              type="button"
-              className={ui.BTN}
-              onClick={() => onConfirmChange(pending.id)}
-              disabled={busy}
-            >
-              Confirm it now
+            <button type="button" className={ui.BTN} onClick={onResend} disabled={busy}>
+              Send it again
             </button>
             <button type="button" className={ui.BTN_QUIET} onClick={onCancelChange} disabled={busy}>
               Cancel this change
             </button>
           </div>
           <p className={`mt-3 font-ui text-xs ${ui.hint}`}>
-            There is no email yet, so the button stands in for the link one would carry.
+            Sending it again makes a new link and retires the old one. The link lasts a day.
           </p>
         </section>
 

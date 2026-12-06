@@ -9,7 +9,7 @@ import {
   savePayoutAccount,
   requestPayoutChange,
   cancelPayoutChange,
-  confirmPayoutChange,
+  resendPayoutEmail,
   said,
 } from "../data/payouts.js";
 
@@ -88,7 +88,7 @@ export default function StudioPayouts() {
           onSave={run(savePayoutAccount)}
           onRequestChange={run(requestPayoutChange)}
           onCancelChange={() => run(cancelPayoutChange)()}
-          onConfirmChange={(asked) => run(confirmPayoutChange)(asked)}
+          onResend={() => run(resendPayoutEmail)()}
         />
       )}
     </StudioShell>
