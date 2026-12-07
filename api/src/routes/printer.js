@@ -28,6 +28,7 @@ import { authenticate, hashPassword } from "../auth/auth.js";
 import { requireAdmin } from "./admin.js";
 import { AGREEMENT, AGREEMENT_VERSION } from "../distribution/print-agreement.js";
 import { joinStudio } from "./studio.js";
+import { tellBuyerItShipped } from "../emails/order-mail.js";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const newToken = () => randomBytes(32).toString("base64url");
@@ -391,6 +392,14 @@ export default async function printerRoutes(app) {
     });
 
     const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+    // Shipped is the one update the buyer is waiting on, and the tracking
+    // number reaches them nowhere else: the order page needs a link they
+    // only have if they kept the first letter. Sent after the write, so a
+    // mail failure cannot undo a shipment that happened.
+    if (body.data.status === "shipped") {
+      await tellBuyerItShipped(app, { order: updated, title: items[0]?.title });
+    }
+
     return asJob(updated, items);
   });
 

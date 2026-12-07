@@ -20,8 +20,9 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "../db/client.js";
-import { orderEvents, orderItems, orders } from "../db/schema.js";
+import { orderEvents, orderItems, orders, printers } from "../db/schema.js";
 import { requireAdmin } from "./admin.js";
+import { tellPrinterAboutJob } from "../emails/order-mail.js";
 
 const LIST_LIMIT = 100;
 
@@ -227,6 +228,27 @@ export default async function orderAdminRoutes(app) {
     });
 
     const items = await db.select().from(orderItems).where(eq(orderItems.orderId, paid.id));
+
+    // The shop was chosen at checkout, from the cost band the buyer's price
+    // was built from, so there is nothing to decide here: either this order
+    // has a printer or no shop can price it and it needs a human.
+    //
+    // After the claim and after the event, so a mail failure cannot undo a
+    // payment that was recorded. tellPrinterAboutJob never throws.
+    if (paid.printerId) {
+      const [shop] = await db
+        .select()
+        .from(printers)
+        .where(eq(printers.id, paid.printerId))
+        .limit(1);
+      await tellPrinterAboutJob(app, { printer: shop, order: paid, item: items[0] });
+    } else {
+      // Worth a line in the log rather than silence: an order nobody can
+      // print is paid for and sitting still, and the admin who recorded the
+      // payment has no way to see that from the screen.
+      request.log.warn({ orderPublicId: paid.publicId }, "paid order has no printer assigned");
+    }
+
     return forAdmin(paid, items);
   });
 

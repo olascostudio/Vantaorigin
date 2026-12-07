@@ -26,6 +26,7 @@ import { requireAdmin } from "./admin.js";
 import { AGREEMENT_VERSION } from "../distribution/print-agreement.js";
 import { costsFor } from "../distribution/application-costs.js";
 import { config } from "../config.js";
+import { tellPrinterNo, tellPrinterTheyAreIn } from "../emails/order-mail.js";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const newToken = () => randomBytes(32).toString("base64url");
@@ -326,6 +327,10 @@ export default async function printerApplicationRoutes(app) {
       }
 
       if (parsed.data.decision === "declined") {
+        // The note the admin typed is the reason, when they typed one. A
+        // shop that applied and heard nothing back is the complaint this
+        // answers.
+        await tellPrinterNo(app, { application: found, reason: parsed.data.note });
         return { decided: "declined" };
       }
 
@@ -441,6 +446,14 @@ export default async function printerApplicationRoutes(app) {
 
         throw error;
       }
+
+      // Outside the try, and after the rollback path above: a bounced letter
+      // must not undo a real approval. tellPrinterTheyAreIn never throws.
+      //
+      // The token is readable here and nowhere else afterwards, since only
+      // its hash is stored. The response still carries it as well, for an
+      // admin who needs to pass it on by hand.
+      await tellPrinterTheyAreIn(app, { application: found, token, days: INVITE_DAYS });
 
       return {
         decided: "approved",
