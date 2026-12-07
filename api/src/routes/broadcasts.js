@@ -145,7 +145,19 @@ export default async function broadcastRoutes(app) {
     const [row] = await db.select().from(broadcasts).where(eq(broadcasts.id, request.params.id));
     if (!row) return reply.code(404).send({ error: "No such announcement" });
 
-    const to = String(request.body?.to || request.user.email).trim();
+    // Unvalidated, this took anything: {} arrived as the address
+    // [object Object], an empty array as the empty string, and each came
+    // back 200 as though a letter had gone out. The newsletter's own test
+    // route has asked for an address all along; this is the same ask.
+    const asked = z
+      .object({ to: z.string().trim().email().max(320).optional() })
+      .safeParse(request.body ?? {});
+    if (!asked.success) {
+      return reply.code(400).send({ error: "That is not an address a test copy can go to." });
+    }
+
+    // Their own address unless they name another.
+    const to = asked.data.to ?? request.user.email;
 
     // Every announcement starts life with no reason category, and the mailer
     // refuses a service announcement that has none. It is right to refuse,

@@ -460,3 +460,42 @@ test("a reason chosen, and the test copy goes out as before", async () => {
   assert.equal(sent.length, 1);
   assert.match(sent[0].subject, /^\[Test\]/);
 });
+// --- who the test copy goes to -----------------------------------------
+//
+// This took whatever it was handed and reported success. An object came
+// out as the address "[object Object]", an empty array as the empty
+// string, a number as its digits, and every one of them answered 200 as
+// though a letter had gone somewhere. Nothing bounced, because nothing
+// was ever addressed.
+
+test("a test copy will not go to something that is not an address", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+
+  for (const nonsense of [{}, [], 12345, true, "not an address", "a@b", " "]) {
+    const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: nonsense });
+    assert.equal(res.statusCode, 400, `${JSON.stringify(nonsense)} should be refused`);
+    assert.equal(res.json().error, "That is not an address a test copy can go to.");
+  }
+
+  // And none of them reached the mailer, so none was reported as sent.
+  assert.equal(sent.length, 0);
+});
+
+test("a test copy still goes to the person asking when they name nobody", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, {});
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().to, "boss@vantaorigin.test");
+  assert.equal(sent[0].to, "boss@vantaorigin.test");
+});
+
+test("an address with space around it is trimmed, not refused", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, {
+    to: "  boss@vantaorigin.test  ",
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().to, "boss@vantaorigin.test");
+});
