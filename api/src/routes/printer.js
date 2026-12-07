@@ -27,6 +27,7 @@ import {
 import { authenticate, hashPassword } from "../auth/auth.js";
 import { requireAdmin } from "./admin.js";
 import { AGREEMENT, AGREEMENT_VERSION } from "../distribution/print-agreement.js";
+import { joinStudio } from "./studio.js";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const newToken = () => randomBytes(32).toString("base64url");
@@ -259,6 +260,12 @@ export default async function printerRoutes(app) {
         })
         .returning();
       userId = made.id;
+
+      // A print shop holds an account like anybody else, and every
+      // account has Studio. They are unlikely to use it, and an empty
+      // room is a smaller surprise than a door that opens for everyone
+      // except them.
+      await joinStudio(userId);
     }
 
     await db

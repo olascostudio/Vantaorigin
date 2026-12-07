@@ -24,6 +24,11 @@ const LINKS = [
 //
 // Admin is asked once per page load, and only while signed in: an ordinary
 // creator gets false and never sees the link.
+//
+// Studio is the other way round. Every account has it, so the link is
+// there for anybody signed in and nothing is asked of the server to
+// decide that. It was reachable only from the admin bar before, which
+// meant an invited creator had to be sent their own front door.
 // overBanner: sit the bar on top of whatever the page puts underneath it,
 // instead of above it. The hub uses it so the logo and the profile banner
 // share the same 76px rather than taking 76px each, which on a phone was
@@ -111,6 +116,19 @@ export default function DashboardNav({ active = "Discover", overBanner = false }
                 </NavLink>
               </li>
             ))}
+            {user && (
+              <li>
+                <NavLink
+                  to="/studio/dashboard"
+                  className={
+                    active === "Studio" ? "font-medium text-primary" : "text-white hover:opacity-80"
+                  }
+                  aria-current={active === "Studio" ? "page" : undefined}
+                >
+                  Studio
+                </NavLink>
+              </li>
+            )}
             {admin && (
               <li>
                 <NavLink
@@ -198,6 +216,17 @@ export default function DashboardNav({ active = "Discover", overBanner = false }
                 </NavLink>
               </li>
             ))}
+            {user && (
+              <li>
+                <Link
+                  to="/studio/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-lg px-3 py-4 text-white hover:bg-white/5"
+                >
+                  Studio
+                </Link>
+              </li>
+            )}
             {admin && (
               <li>
                 <Link

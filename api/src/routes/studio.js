@@ -37,6 +37,19 @@ export async function inStudio(user) {
   return Boolean(row);
 }
 
+// Every account has Studio. This is what puts them in it, and it is
+// called from each of the four places an account can come into being,
+// rather than each of them keeping its own copy of the insert: the
+// fifth way somebody adds next year should fail loudly here, in one
+// place, not quietly leave an account without a Studio.
+//
+// The row is still the thing inStudio() asks for, so removing one
+// person is still a delete and nothing puts it back.
+export async function joinStudio(userId, invitedEmail = null) {
+  if (!userId) return;
+  await db.insert(studioMembers).values({ userId, invitedEmail }).onConflictDoNothing();
+}
+
 // The guard for everything a studio member may reach.
 export function requireStudio() {
   const signedIn = authenticate();
@@ -204,10 +217,9 @@ export default async function studioRoutes(app) {
         userId = made.id;
       }
 
-      await db
-        .insert(studioMembers)
-        .values({ userId, invitedEmail: invite.email })
-        .onConflictDoNothing();
+      // Already true for any account that exists, but an invitation
+      // names the address it went to, which is worth keeping.
+      await joinStudio(userId, invite.email);
 
       await db
         .update(studioInvites)

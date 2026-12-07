@@ -114,12 +114,32 @@ test("a creator with nothing sold gets zeroes, not an error", async () => {
   });
 });
 
-test("somebody outside the studio cannot ask at all", async () => {
-  const outsider = await signUp("outsider@vantaorigin.test", "outsider");
+test("any account can ask, and a signed out one still cannot", async () => {
+  // Every account has the studio now, so an uninvited one gets its own
+  // empty dashboard rather than a 404.
+  const newcomer = await signUp("outsider@vantaorigin.test", "outsider");
   await db.update(schema.users).set({ emailVerifiedAt: new Date() });
-  assert.equal((await get("/me/studio/summary", outsider)).statusCode, 404);
-  assert.equal((await get("/me/studio/orders", outsider)).statusCode, 404);
+  assert.equal((await get("/me/studio/summary", newcomer)).statusCode, 200);
+  assert.equal((await get("/me/studio/orders", newcomer)).statusCode, 200);
+
+  // Signed out is still nobody, and that is a 401 rather than a 404,
+  // because the answer is sign in and not the thing does not exist.
   assert.equal((await app.inject({ method: "GET", url: "/me/studio/orders" })).statusCode, 401);
+});
+
+test("an account held out of the studio cannot ask", async () => {
+  const held = await signUp("held-sales@vantaorigin.test", "heldsales");
+  await db.update(schema.users).set({ emailVerifiedAt: new Date() });
+
+  const [user] = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, "held-sales@vantaorigin.test"))
+    .limit(1);
+  await db.delete(schema.studioMembers).where(eq(schema.studioMembers.userId, user.id));
+
+  assert.equal((await get("/me/studio/summary", held)).statusCode, 404);
+  assert.equal((await get("/me/studio/orders", held)).statusCode, 404);
 });
 
 test("a creator sees their own orders and their own share, and nobody else's", async () => {

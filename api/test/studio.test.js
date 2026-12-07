@@ -1,10 +1,15 @@
-// Letting a creator into Creator Studio.
+// Creator Studio, and who is in it.
 //
-// Distribution is built and not open, and this is the only door. So the
-// questions are the same ones the printer invite had to answer: that the
-// link is the only way in, that it works once, and that a withdrawn or
-// expired one stops working. If any of those is wrong, "not open" is a
-// claim rather than a fact.
+// It was invitation only while it was half built. It works end to end
+// now, so every account has it and the invitation is no longer a door
+// but a way of naming somebody before they arrive. The invite tests
+// below still earn their place: a link that works twice, or after it is
+// withdrawn, is a bug whether or not it is the only way in.
+//
+// What matters more now is that the gate is still a gate. Everybody is
+// let through by default, and the tests hold that taking one person's
+// row away still shuts the door on them: open by default is a decision,
+// not the absence of one.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
@@ -67,14 +72,64 @@ test("an admin has the studio without being invited", async () => {
   assert.equal(res.json().admin, true);
 });
 
-test("an ordinary account does not", async () => {
+test("an ordinary account has it too, without being invited", async () => {
   const res = await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: outsider } });
-  assert.equal(res.json().studio, false);
+  assert.equal(res.json().studio, true);
+  assert.equal(res.json().admin, false);
 
-  // And the feature is not found rather than refused, so the answer says
-  // nothing about whether it exists.
+  // Not just the flag: the thing the flag guards.
   const books = await app.inject({ method: "GET", url: "/me/books", headers: { cookie: outsider } });
+  assert.equal(books.statusCode, 200);
+});
+
+test("signing up is what puts them in, not a later visit", async () => {
+  const fresh = await signUp("fresh@vantaorigin.test", "fresh");
+  const res = await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: fresh } });
+  assert.equal(res.json().studio, true);
+
+  // A row, not a special case inside inStudio(), so there is something
+  // to delete when somebody has to be kept out.
+  const [user] = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, "fresh@vantaorigin.test"))
+    .limit(1);
+  const [row] = await db
+    .select()
+    .from(schema.studioMembers)
+    .where(eq(schema.studioMembers.userId, user.id))
+    .limit(1);
+  assert.ok(row, "signing up should have made a studio_members row");
+  // Nobody invited them, so there is no address to record.
+  assert.equal(row.invitedEmail, null);
+});
+
+test("the gate still shuts: take the row away and the studio goes", async () => {
+  const kept = await signUp("kept-out@vantaorigin.test", "keptout");
+  const [user] = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, "kept-out@vantaorigin.test"))
+    .limit(1);
+
+  assert.equal(
+    (await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: kept } })).json().studio,
+    true
+  );
+
+  await db.delete(schema.studioMembers).where(eq(schema.studioMembers.userId, user.id));
+
+  const after = await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: kept } });
+  assert.equal(after.json().studio, false);
+
+  // Still not found rather than refused, so the answer says nothing
+  // about whether the thing exists.
+  const books = await app.inject({ method: "GET", url: "/me/books", headers: { cookie: kept } });
   assert.equal(books.statusCode, 404);
+
+  // And nothing puts it back on its own.
+  const again = await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: kept } });
+  assert.equal(again.json().studio, false);
 });
 
 test("signed out, there is no studio at all", async () => {
@@ -226,4 +281,49 @@ test("a link will not take over an account that already exists", async () => {
   });
   assert.equal(res.statusCode, 409);
   assert.equal(res.json().needsSignIn, true);
+});
+// The migration runs against an empty users table here, so on its own it
+// proves nothing: the accounts it exists for are the ones that were made
+// before it. This runs the file's own SQL against accounts that have no
+// row, which is the state every real account was in the moment before
+// the deploy.
+test("the backfill gives the studio to accounts that predate it", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const { sql } = await import("drizzle-orm");
+
+  const here = dirname(fileURLToPath(import.meta.url));
+  const file = join(here, "..", "migrations", "0037_studio_for_everybody.sql");
+  const backfill = await readFile(file, "utf8");
+
+  // Put two accounts back into the state they were in before it ran.
+  const before = await signUp("old-one@vantaorigin.test", "oldone");
+  await signUp("old-two@vantaorigin.test", "oldtwo");
+  const olds = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, "old-one@vantaorigin.test"));
+  await db.delete(schema.studioMembers).where(eq(schema.studioMembers.userId, olds[0].id));
+
+  assert.equal(
+    (await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: before } })).json()
+      .studio,
+    false,
+    "the account should start without the studio, or this proves nothing"
+  );
+
+  await db.execute(sql.raw(backfill));
+
+  const after = await app.inject({ method: "GET", url: "/me/studio", headers: { cookie: before } });
+  assert.equal(after.json().studio, true);
+
+  // And running it twice does not fall over on the rows already there,
+  // which is what a redeploy does.
+  await db.execute(sql.raw(backfill));
+  const rows = await db
+    .select()
+    .from(schema.studioMembers)
+    .where(eq(schema.studioMembers.userId, olds[0].id));
+  assert.equal(rows.length, 1);
 });
