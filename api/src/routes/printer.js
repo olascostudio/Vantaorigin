@@ -393,9 +393,11 @@ export default async function printerRoutes(app) {
 
     const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
     // Shipped is the one update the buyer is waiting on, and the tracking
-    // number reaches them nowhere else: the order page needs a link they
-    // only have if they kept the first letter. Sent after the write, so a
-    // mail failure cannot undo a shipment that happened.
+    // number reaches them nowhere else. This is also the first letter the
+    // buyer gets at all, so it carries the only copy of their order link:
+    // the token in it is the whole of their authorisation, and nothing else
+    // sends it. Sent after the write, so a mail failure cannot undo a
+    // shipment that happened.
     if (body.data.status === "shipped") {
       await tellBuyerItShipped(app, { order: updated, title: items[0]?.title });
     }

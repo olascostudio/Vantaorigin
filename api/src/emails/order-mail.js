@@ -43,7 +43,12 @@ export const printPortal = () => `${SITE}/print`;
 //
 // Returns whether it went, for a caller that wants to say so, and never
 // throws.
-async function tell(app, template, build) {
+//
+// `about` is how the log line says which one: an order's public id, an
+// application's id. Identifiers only, never the address. The address goes
+// to email_log, which is the place that is meant to hold it.
+async function tell(app, template, build, about = {}) {
+  const which = { template, ...about };
   let message;
   try {
     // Building is as much a part of sending as the wire is. A row shaped
@@ -51,12 +56,12 @@ async function tell(app, template, build) {
     // that was only trying to be polite.
     message = { ...build(), kind: TRANSACTIONAL, template };
   } catch (error) {
-    app?.log?.error({ err: error, template }, "could not build the email");
+    app?.log?.error({ err: error, ...which }, "could not build the email");
     return false;
   }
 
   if (!message.to) {
-    app?.log?.warn({ template }, "no address to send to");
+    app?.log?.warn({ ...which }, "no address to send to");
     return false;
   }
   try {
@@ -65,12 +70,12 @@ async function tell(app, template, build) {
     // and says so rather than throwing. That is not a failure worth an error
     // line, but it is worth knowing happened.
     if (answer?.blocked) {
-      app?.log?.info({ template, why: answer.reason }, "email not sent");
+      app?.log?.info({ ...which, why: answer.reason }, "email not sent");
       return false;
     }
     return true;
   } catch (error) {
-    app?.log?.error({ err: error, template }, "email failed");
+    app?.log?.error({ err: error, ...which }, "email failed");
     return false;
   }
 }
@@ -86,7 +91,7 @@ export const tellBuyerItShipped = (app, { order, title }) =>
       trackingNumber: order?.trackingNumber,
       orderUrl: orderLink(order),
     }),
-  }));
+  }), { orderPublicId: order?.publicId });
 
 // A payment was recorded, so the job is now visible to the shop it was
 // assigned to at checkout. Until this existed, work arrived in a shop's
@@ -106,7 +111,7 @@ export const tellPrinterAboutJob = (app, { printer, order, item }) =>
       town: order?.address?.city,
       jobUrl: printPortal(),
     }),
-  }));
+  }), { orderPublicId: order?.publicId, printerId: printer?.id });
 
 // Approved. Carries the invitation rather than the portal: a shop that has
 // just been approved has no sign-in yet, and the invitation is where they
@@ -120,7 +125,7 @@ export const tellPrinterTheyAreIn = (app, { application, token, days }) =>
       inviteUrl: inviteLink(token),
       days,
     }),
-  }));
+  }), { applicationId: application?.id });
 
 // Declined. The note the admin typed is the reason, when they typed one.
 export const tellPrinterNo = (app, { application, reason }) =>
@@ -131,4 +136,4 @@ export const tellPrinterNo = (app, { application, reason }) =>
       shopName: application?.tradingName,
       reason,
     }),
-  }));
+  }), { applicationId: application?.id });

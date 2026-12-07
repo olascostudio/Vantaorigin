@@ -428,15 +428,6 @@ const safe = (value) =>
 //
 // Whitespace is collapsed on the way through, which also tidies a title
 // somebody pasted across three lines.
-// Two kinds of character have to come out of anything a person typed
-// before it reaches a subject line.
-//
-// A newline is header injection: a title of "Shipped\\r\\nBcc: somebody"
-// becomes two headers anywhere downstream that writes headers by hand.
-//
-// A bidi override reverses what follows it, so a creator-typed title can be
-// made to read on screen as something other than the characters it holds.
-// It is the trick that makes a filename look like a different extension.
 const CONTROL_OR_BIDI = /[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const trimmed = (value) =>
   safe(value)

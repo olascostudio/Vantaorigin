@@ -39,6 +39,11 @@ const consoleTransport = {
   },
 };
 
+// Resend answers in well under a second in normal use. Ten is the point at
+// which something is wrong, not slow, and nothing downstream is waiting on
+// the answer: the order is already paid, the job already claimed.
+const SEND_TIMEOUT_MS = 10_000;
+
 const resendTransport = {
   name: "resend",
   async send({ to, subject, html, text, replyTo, unsubscribeUrl, from }) {
@@ -66,6 +71,9 @@ const resendTransport = {
         ...(replyTo ? { reply_to: replyTo } : {}),
         ...(unsubscribeUrl ? { headers: unsubscribeHeaders } : {}),
       }),
+      // Without this the request waits forever on a socket nobody will
+      // close, and so does whoever asked for the thing the letter is about.
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
 
     if (!response.ok) {
