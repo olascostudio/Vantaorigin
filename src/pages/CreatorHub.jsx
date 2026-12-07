@@ -616,9 +616,13 @@ export default function CreatorHub() {
             <p className="mb-2 hidden text-center font-ui text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400 sm:block">
               Selling
             </p>
-            <span className="block rounded-full border border-dashed border-white/20 px-4 py-2 text-center font-ui text-sm font-bold text-neutral-400 sm:px-7 sm:py-2.5 sm:text-lg">
-              Creator Studio, soon
-            </span>
+            <Link
+              data-tour="hub-studio"
+              to="/studio/dashboard"
+              className="block rounded-full border border-white/25 px-4 py-2 text-center font-ui text-sm font-bold text-white transition hover:bg-white/10 sm:px-7 sm:py-2.5 sm:text-lg"
+            >
+              Creator Studio
+            </Link>
           </div>
         </nav>
 
