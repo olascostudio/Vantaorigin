@@ -9,7 +9,7 @@ import {
   savePayoutAccount,
   requestPayoutChange,
   cancelPayoutChange,
-  confirmPayoutChange,
+  resendPayoutEmail,
   said,
 } from "../data/payouts.js";
 
@@ -73,6 +73,16 @@ export default function StudioPayouts() {
         </p>
       )}
 
+      {/* Studio is open to every account now, and a creator can price a
+          book, put it on sale and be bought. Asking for the money is the
+          one step that does not exist yet, so this says so here, where
+          somebody has just finished typing their bank details and is
+          looking for the button. Saying nothing would let them hunt. */}
+      <p className="mt-6 rounded-[10px] border border-studio-note-line bg-studio-note-soft px-4 py-3 font-ui text-sm text-studio-note-ink">
+        Keep this up to date: it is where your earnings will be sent. Asking for a payment is
+        not something you can do yet, so nothing is waiting on you here once it is saved.
+      </p>
+
       {!held ? (
         <div className="mt-6 flex flex-col gap-4">
           <Skeleton className="h-10 w-1/2" />
@@ -88,7 +98,7 @@ export default function StudioPayouts() {
           onSave={run(savePayoutAccount)}
           onRequestChange={run(requestPayoutChange)}
           onCancelChange={() => run(cancelPayoutChange)()}
-          onConfirmChange={(asked) => run(confirmPayoutChange)(asked)}
+          onResend={() => run(resendPayoutEmail)()}
         />
       )}
     </StudioShell>

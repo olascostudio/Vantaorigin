@@ -26,6 +26,7 @@ let admin;
 let creator;
 let onSale;
 let notQuoted;
+let shopId;
 
 const cookieFrom = (res) => {
   const header = res.headers["set-cookie"];
@@ -70,6 +71,7 @@ before(async () => {
     name: "Printfactory",
     countryCode: "NG",
   }).then((r) => r.json());
+  shopId = printer.id;
 
   await post("/admin/distribution/printer-costs", admin, {
     printerId: printer.id,
@@ -359,4 +361,61 @@ test("the order does not hand out the buyer's address to anybody with the token"
   assert.equal(seen.address, undefined);
   assert.equal(seen.buyerEmail, undefined);
   assert.equal(seen.statusToken, undefined);
+});
+
+// Who prints it, and who we owe for printing it.
+//
+// orders.printer_id and ledger_entries.party_printer_id have both existed
+// since 0032 and neither was ever written. The printer portal lists a
+// shop's work with `where(orders.printerId = theirs)`, so every job list
+// was empty and the whole print side could not receive work; and the
+// printer's ledger row said money was owed without saying to whom, so no
+// shop's balance could be worked out from it.
+test("an order goes to the printer whose quote priced it", async () => {
+  const order = await buy({
+    ...BUYER,
+    bookId: onSale.publicId,
+    countryCode: "NG",
+    quantity: 1,
+  }).then((r) => r.json());
+
+  const [row] = await db
+    .select()
+    .from(schema.orders)
+    .where(eq(schema.orders.publicId, order.publicId));
+
+  assert.ok(row.printerId, "an unassigned order is one no printer can see");
+  assert.equal(
+    row.printerId,
+    shopId,
+    "and it is the shop whose cost band the buyer's price was built from"
+  );
+});
+
+test("the printer's ledger row says which printer", async () => {
+  const order = await buy({
+    ...BUYER,
+    bookId: onSale.publicId,
+    countryCode: "NG",
+    quantity: 1,
+  }).then((r) => r.json());
+
+  const [found] = await db
+    .select()
+    .from(schema.orders)
+    .where(eq(schema.orders.publicId, order.publicId));
+
+  const entries = await db
+    .select()
+    .from(schema.ledgerEntries)
+    .where(eq(schema.ledgerEntries.orderId, found.id));
+
+  const theirs = entries.filter((entry) => entry.party === "printer");
+  assert.equal(theirs.length, 1);
+  assert.equal(theirs[0].partyPrinterId, shopId, "money owed to nobody in particular is not owed");
+
+  // The other three parties are not a shop, and must not borrow one.
+  for (const entry of entries.filter((one) => one.party !== "printer")) {
+    assert.equal(entry.partyPrinterId, null, `${entry.party} is not a printer`);
+  }
 });

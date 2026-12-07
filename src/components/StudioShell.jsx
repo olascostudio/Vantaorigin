@@ -9,8 +9,10 @@
 // Studio is its own light world on a dark site, on purpose. A creator works
 // in here for an hour at a time, and the marketing site's black is not a
 // surface to work on.
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import logoMark from "../assets/landing/hero/logo-mark.svg";
+import { amIInStudio } from "../data/studio";
 
 // The nav the mockup draws, in its order. `soon` marks a screen the design
 // has and the build does not: shown, because leaving it out would hide how
@@ -121,6 +123,27 @@ export const LABEL = "mb-1.5 block font-ui text-sm font-semibold text-studio-ink
 export default function StudioShell({ title, lead, action, children }) {
   const { pathname } = useLocation();
 
+  // "Back to the admin" was written when the admin was the only door into
+  // Studio, which the card still says. Invitations changed that: a creator
+  // we invited lands here directly, has never seen the admin and cannot
+  // open it, so the card was pointing them at a page that answers "not
+  // found". Drawn only for somebody it is true for.
+  //
+  // The same question RequireStudio asks, which is the server's answer and
+  // not a flag in the browser. Nothing here guards anything: the admin
+  // refuses on its own, and this only decides what to draw.
+  const [admin, setAdmin] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    amIInStudio()
+      .then((answer) => !cancelled && setAdmin(Boolean(answer?.admin)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-wrap items-stretch bg-studio-paper font-ui text-studio-body">
       <aside className="box-border w-full shrink-0 border-studio-line bg-studio-card px-3.5 pb-7 pt-[22px] lg:w-[272px] lg:border-r">
@@ -181,15 +204,20 @@ export default function StudioShell({ title, lead, action, children }) {
           ))}
         </div>
 
-        <Link
-          to="/admin"
-          className="mt-[34px] block rounded-xl border border-studio-line bg-studio-paper p-3.5 transition-colors hover:border-studio-edge"
-        >
-          <p className="font-ui text-[13px] font-semibold text-studio-ink">Back to the admin</p>
-          <p className="mt-0.5 font-ui text-xs text-studio-muted">
-            Studio is reachable from there only
-          </p>
-        </Link>
+        {admin && (
+          <Link
+            to="/admin"
+            className="mt-[34px] block rounded-xl border border-studio-line bg-studio-paper p-3.5 transition-colors hover:border-studio-edge"
+          >
+            <p className="font-ui text-[13px] font-semibold text-studio-ink">Back to the admin</p>
+            {/* It used to read "Studio is reachable from there only", which
+                invitations made untrue: a creator we invite never passes
+                through the admin at all. */}
+            <p className="mt-0.5 font-ui text-xs text-studio-muted">
+              Where the rest of the dashboard is
+            </p>
+          </Link>
+        )}
       </aside>
 
       <main className="box-border min-w-0 flex-[999_1_560px] px-5 pb-12 pt-[34px] sm:px-10">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { config } from "../config.js";
+import { config, devValuesAllowed } from "../config.js";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { emailPreferences, sessions, users } from "../db/schema.js";
@@ -8,10 +8,18 @@ import { userByHandle } from "../db/handles.js";
 import { resetEmail, verificationEmail, welcomeEmail } from "../emails/templates.js";
 import { MARKETING, TRANSACTIONAL } from "../email-classes.js";
 import { confirmLink, subscribeQuietly, unsubscribeLink } from "../newsletter.js";
+import { joinStudio } from "./studio.js";
 // While emails only print to the terminal (local development), the code is
-// also returned so you can finish the flow without an inbox. Never in
-// production, where EMAIL_DRIVER is "resend".
-const devCode = (code) => (config.EMAIL_DRIVER === "console" ? { devCode: code } : {});
+// also returned so you can finish the flow without an inbox.
+//
+// Handed back only where somebody has said in the environment that this
+// is a development machine. EMAIL_DRIVER defaults to "console", so a
+// deployment that forgets to set it would otherwise hand every
+// verification code back to whoever asked for it, which is the same as
+// having no verification at all. An unset NODE_ENV used to be enough to
+// open this, which is the hole devValuesAllowed closes; the reasoning is
+// written out there and in routes/payouts.js.
+const devCode = (code) => (devValuesAllowed() ? { devCode: code } : {});
 
 // Guessing a password should be slow.
 //
@@ -111,6 +119,8 @@ export default async function authRoutes(app) {
       }
       throw error;
     }
+
+    await joinStudio(user.id);
 
     const code = await issueCode(user.id, "verify_email");
     const sent = await trySend(app, {

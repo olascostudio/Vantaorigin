@@ -116,3 +116,21 @@ export const saveDistributionSettings = (body) => api.patch("/admin/distribution
 // nobody prices into somewhere we cannot deliver to.
 export const setCountryOpen = (code, enabled) =>
   api.patch(`/admin/distribution/countries/${encodeURIComponent(code)}`, { enabled });
+
+// ---- Orders, and the one thing only an admin can do to one ----
+//
+// Nothing charges a card yet, so an order sits at pending_payment until
+// somebody says the money arrived. These three are what says it.
+
+export const loadOrders = ({ status = "pending_payment", limit = 100 } = {}) =>
+  api.get(
+    `/admin/orders?status=${encodeURIComponent(status)}&limit=${encodeURIComponent(limit)}`
+  );
+
+export const loadOrder = (publicId) =>
+  api.get(`/admin/orders/${encodeURIComponent(publicId)}`);
+
+// The reference is what proves it arrived. The amount is not sent: it was
+// decided when the order was written and this does not get to change it.
+export const recordPayment = (publicId, body) =>
+  api.post(`/admin/orders/${encodeURIComponent(publicId)}/payment`, body);

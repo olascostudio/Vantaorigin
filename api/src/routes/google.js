@@ -19,6 +19,7 @@ import { mailer } from "../adapters/email.js";
 import { TRANSACTIONAL } from "../email-classes.js";
 import { welcomeEmail } from "../emails/templates.js";
 import { confirmLink, subscribeQuietly, unsubscribeLink } from "../newsletter.js";
+import { joinStudio } from "./studio.js";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -219,6 +220,8 @@ export default async function googleRoutes(app) {
           emailVerifiedAt: new Date(),
         })
         .returning();
+
+      await joinStudio(user.id);
 
       const listed = await subscribeQuietly(app, email, "google");
 

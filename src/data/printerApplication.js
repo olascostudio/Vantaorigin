@@ -1,14 +1,19 @@
 // A print shop applying to work with us, from the browser's side.
 //
-// NOT CONNECTED. There is no printer application route on the API yet, so
-// this keeps the application in the browser. It is shaped like the real
-// thing on purpose: the three calls below are the three the API will need.
+// The submission goes to the API. The draft does not, and deliberately:
+// a half-filled form is the browser's business, and posting every step to
+// a public unauthenticated route would mean a table full of abandoned
+// applications that somebody has to look at.
 //
-// A draft is saved as they move between steps. Six steps of typing is a
-// long time to lose to a stray refresh or a dead phone, and a shop that
-// has to start again mostly does not.
+// A draft is kept as they move between steps because six steps of typing
+// is a long time to lose to a stray refresh or a dead phone, and a shop
+// that has to start again mostly does not.
+import { api, ApiError } from "./api.js";
 
 const KEY = "vantaorigin.printer-application";
+
+export const said = (error, fallback = "That did not go through. Please try again.") =>
+  error instanceof ApiError ? error.message : fallback;
 
 const read = () => {
   try {
@@ -97,11 +102,30 @@ export async function saveDraft(form) {
   return next;
 }
 
+// The one call that leaves the browser.
+//
+// What comes back is what we actually recorded, not what was typed, so
+// the "what you sent" screen shows the application as it exists rather
+// than as the form remembers it. If those two ever disagree, the person
+// should see ours.
 export async function submitApplication(form) {
-  const next = {
-    draft: null,
-    sent: { ...form, at: new Date().toISOString() },
-  };
+  const { sent } = await api.post("/printer-applications", {
+    ...form,
+    // The form keeps these as text so a field can be emptied while it is
+    // being typed in. The route wants numbers.
+    minPages: Number(form.minPages || 0),
+    maxPages: Number(form.maxPages || 0),
+    turnaround: Number(form.turnaround || 0),
+    mono: Number(form.mono || 0),
+    colour: Number(form.colour || 0),
+    saddle: Number(form.saddle || 0),
+    perfect: Number(form.perfect || 0),
+    pack: Number(form.pack || 0),
+  });
+
+  // The draft has served its purpose. Keeping what we sent lets the page
+  // say so after a refresh without asking the API again.
+  const next = { draft: null, sent: { ...form, ...sent } };
   write(next);
   return next;
 }

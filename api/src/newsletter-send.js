@@ -71,6 +71,17 @@ export function whyNotSendable(issue, waiting) {
 
   const said = (issue.blocks || []).some(hasContent);
   if (!said) return "There is nothing written in it yet.";
+
+  // Bulk mail with no way off the list is the one thing worse than bulk
+  // mail that did not go. The unsubscribe link is built from the API's own
+  // public address, and that setting is optional to the schema, so an
+  // unset one used to reach thousands of inboxes as the word "undefined".
+  // The link builder now returns nothing rather than that, which would
+  // mean a newsletter with no unsubscribe line at all. Refuse here, where
+  // the admin page already shows the reason, rather than partway through a
+  // send to five thousand people.
+  if (!unsubscribeLink(config.API_PUBLIC_URL, "probe"))
+    return "We cannot build an unsubscribe link, so this cannot go out. Set API_PUBLIC_URL.";
   // A send that stopped partway is picked up by the same route, and picking
   // one up when everybody has already been reached is how it gets marked
   // finished. Only a draft can be refused for having nobody to go to.

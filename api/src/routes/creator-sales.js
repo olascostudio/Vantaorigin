@@ -19,8 +19,27 @@ import { requireStudio } from "./studio.js";
 // An order is "settled" once it is delivered and past dispute. Until then a
 // creator's share exists and is not theirs to spend, which is why the
 // dashboard says held rather than available.
-const SETTLED = new Set(["completed", "refunded", "cancelled"]);
-const DONE = new Set(["completed", "refunded", "cancelled", "shipped"]);
+//
+// These used to read ["completed", "refunded", "cancelled"], and the
+// system has never written "completed" or "refunded" to an order in its
+// life. The only route that moves an order after checkout is the printer's,
+// and it accepts in_production and shipped and nothing else. So SETTLED
+// matched only cancelled: a creator's share was counted as held forever,
+// and the "awaiting fulfilment" count never dropped either. The test that
+// covered it wrote the status straight into the database, so it passed
+// against a state no order could reach.
+//
+// Spelled from what the system actually writes, and pinned by a test that
+// reads the vocabulary rather than repeating it.
+export const ORDER_STATUSES = ["pending_payment", "in_production", "shipped", "delivered", "cancelled"];
+
+// No longer held: delivered, where the money is final, and cancelled,
+// where there is no money. Neither is the same as available, and nothing
+// here says available: see the note on /me/studio/summary.
+export const SETTLED = new Set(["delivered", "cancelled"]);
+
+// Nothing more for a printer to do with it.
+export const DONE = new Set(["shipped", "delivered", "cancelled"]);
 
 // Every order that contains one of this creator's books, with their own
 // share of each. One pass, because a per-order query inside a loop is how a
@@ -97,6 +116,13 @@ export default async function creatorSalesRoutes(app) {
       // One currency per order, and a creator may sell in several. Summed
       // per currency rather than added together, because adding naira to
       // pounds produces a number that is true of nothing.
+      //
+      // There is deliberately no "available" figure beside this one. An
+      // order has no way to reach "delivered": the only route that moves
+      // an order after checkout belongs to the printer and stops at
+      // shipped. Until somebody can confirm delivery, every share is held
+      // and none of it is claimable, and a screen offering a number to
+      // withdraw would be offering money we have not agreed is owed.
       heldMinor: held.reduce((byCurrency, row) => {
         byCurrency[row.currency] = (byCurrency[row.currency] ?? 0) + row.yourShareMinor;
         return byCurrency;

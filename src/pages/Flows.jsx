@@ -1,4 +1,4 @@
-// The four prototypes, and the door to each.
+// The walkthroughs, and the door to each.
 //
 // Public, and meant to be sent as a link. Somebody who has never heard of
 // us should be able to open one of these on a phone and understand what
@@ -21,7 +21,7 @@ export function FlowIndex() {
           Creator Studio, walked through
         </h1>
         <p className="mt-4 max-w-[560px] font-ui text-base leading-relaxed text-neutral-300">
-          Four journeys through the same thing: selling a printed book from your own page. These
+          Three journeys through the same thing: selling a printed book from your own page. These
           are prototypes, so nothing is connected and nothing is charged. Click through at your
           own pace.
         </p>

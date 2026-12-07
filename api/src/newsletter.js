@@ -150,14 +150,30 @@ export const addressesIn = (text) => {
   return [...new Set(found.map((address) => address.toLowerCase()))];
 };
 
-export const unsubscribeLink = (site, token) =>
-  `${String(site).replace(/\/$/, "")}/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
+// A link we can only build if we know where we live.
+//
+// API_PUBLIC_URL is optional to the schema, and String(undefined) is the
+// word "undefined", so a deployment that forgot to set it was putting
+// "undefined/newsletter/unsubscribe?token=..." in real footers and the
+// same nowhere in the List-Unsubscribe header. Returning nothing instead
+// is the honest answer: every reader of these two treats an empty string
+// as "no link" and leaves the line out, and the bulk send refuses rather
+// than mailing a list with no way off it.
+//
+// An empty token is the same problem one step along: a link that opens to
+// a refusal is not a way out either.
+const linkTo = (site, path, token) => {
+  const base = String(site || "").trim().replace(/\/+$/, "");
+  if (!base || !String(token || "").trim()) return "";
+  return `${base}${path}?token=${encodeURIComponent(token)}`;
+};
+
+export const unsubscribeLink = (site, token) => linkTo(site, "/newsletter/unsubscribe", token);
 
 // Where somebody chooses what they hear about. On the site rather than the
 // API, because it is a screen and not an action, and it carries the same
 // token so it opens from an inbox with nobody signed in.
-export const preferencesLink = (site, token) =>
-  `${String(site).replace(/\/$/, "")}/newsletter/preferences?token=${encodeURIComponent(token)}`;
+export const preferencesLink = (site, token) => linkTo(site, "/newsletter/preferences", token);
 
 // The link in the confirmation email. Same token the unsubscribe link
 // carries: it is already a secret only that person has, and minting a second

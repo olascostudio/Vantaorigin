@@ -32,6 +32,7 @@ import StudioPricing from "./pages/StudioPricing";
 import StudioPayouts from "./pages/StudioPayouts";
 import PrintPayouts from "./pages/PrintPayouts";
 import PrintApply from "./pages/PrintApply";
+import PayoutConfirm from "./pages/PayoutConfirm";
 import StudioDashboard from "./pages/StudioDashboard";
 import StudioAddBook from "./pages/StudioAddBook";
 import StudioEmbed from "./pages/StudioEmbed";
@@ -129,6 +130,9 @@ export default function App() {
             and has to be looked at first, so it is public and the portal
             behind it is not. */}
         <Route path="/print/apply" element={<PrintApply />} />
+        {/* Where the payout email lands. Public: the proof is the mailbox,
+            and a session is the thing it guards against. */}
+        <Route path="/payouts/confirm" element={<PayoutConfirm />} />
         <Route path="/print/invite/:token" element={<PrintInvite />} />
         <Route path="/print" element={<RequireAuth><PrintPortal /></RequireAuth>} />
         <Route path="/print/payouts" element={<RequireAuth><PrintPayouts /></RequireAuth>} />
@@ -142,6 +146,9 @@ export default function App() {
             people who have no account and will not make one to look at a
             mock-up. Nothing behind them, so nothing to protect. */}
         <Route path="/flows" element={<FlowIndex />} />
+        {/* There was a drawn admin here once. There is a real one now, and
+            two admin pages is one too many, so the old link lands on it. */}
+        <Route path="/flows/admin" element={<Navigate to="/admin" replace />} />
         {/* Before /flows/:slug, or "weekly-report" is read as a flow. */}
         <Route path="/flows/weekly-report" element={<WeeklyReport />} />
         <Route path="/flows/:slug" element={<Flow />} />

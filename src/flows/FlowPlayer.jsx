@@ -1,6 +1,6 @@
 // The frame around a clickable prototype.
 //
-// Four journeys through Creator Studio, one screen at a time, with nothing
+// The journeys through Creator Studio, one screen at a time, with nothing
 // behind them: no account, no data, no server. The point is to hand
 // somebody a link and let them walk the thing before any of it is real,
 // which means the chrome has to say plainly that it is a prototype. A demo
