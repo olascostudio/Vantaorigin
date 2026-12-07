@@ -34,22 +34,17 @@ export const GROUPS = [
   { name: "Watching", items: ["Reports", "Creators", "Characters"] },
   { name: "Writing", items: ["Blog", "Letters", "Announcements"] },
   { name: "The list", items: ["Newsletter", "Blocked"] },
-  // Distribution. The costs everything else is computed from, and the four
-  // walkthroughs: clickable prototypes of each party's journey, which are
-  // links rather than tabs because they are public pages meant to be sent
-  // to somebody who has no account here.
-  { name: "Selling books", items: ["Costs and rates", "Printer applications"] },
-  {
-    name: "Walkthroughs",
-    items: [
-      { name: "All four", to: "/flows" },
-      { name: "Creator flow", to: "/flows/creator" },
-      { name: "Reader flow", to: "/flows/buyer" },
-      { name: "Printer flow", to: "/flows/printer" },
-      { name: "Admin flow", to: "/flows/admin" },
-      { name: "The Monday report", to: "/flows/weekly-report" },
-    ],
-  },
+  // Distribution: the costs everything else is computed from, the shops
+  // that asked to print for us, and the orders those costs were charged
+  // on.
+  //
+  // The walkthroughs used to hang below this. They were drawn prototypes of
+  // each party's journey, made when none of it worked yet. All of it works
+  // now, and the drawn admin was a second admin page, so they are no longer
+  // offered from in here. They are still public pages at /flows, which is
+  // where they were always meant to be used from: a link you send somebody
+  // who has no account.
+  { name: "Selling books", items: ["Costs and rates", "Printer applications", "Orders"] },
 ];
 
 // Only the tab names. A linked item is a page of its own, never a tab.

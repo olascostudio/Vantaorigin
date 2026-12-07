@@ -25,6 +25,7 @@ import SuppressionPanel from"../components/SuppressionPanel";
 import AdminShell from"../components/AdminShell";
 import CostsAndRates from"../components/admin/CostsAndRates";
 import PrinterApplications from"../components/admin/PrinterApplications";
+import Orders from"../components/admin/Orders";
 import AnnouncementsPanel from"../components/AnnouncementsPanel";
 import { usePrivatePage } from"../data/pageMeta";
 
@@ -835,6 +836,7 @@ export default function Admin() {
     Blocked:"Addresses nothing is sent to, and whether the sender is telling us anything.",
     "Costs and rates":"What printing and delivery cost, and what a book can therefore be sold for.",
     "Printer applications":"Print shops that asked to work with us. Approving one makes the shop and an invitation, and they still accept the agreement before they can see a job.",
+    Orders:"What has been bought, and whether the money for it has arrived.",
   };
 
   return (
@@ -857,6 +859,8 @@ export default function Admin() {
       {tab ==="Costs and rates" && <CostsAndRates />}
 
       {tab ==="Printer applications" && <PrinterApplications />}
+
+      {tab ==="Orders" && <Orders onTrouble={setProblem} />}
 
 
       {tab ==="Overview" && (

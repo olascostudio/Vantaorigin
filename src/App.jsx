@@ -146,6 +146,9 @@ export default function App() {
             people who have no account and will not make one to look at a
             mock-up. Nothing behind them, so nothing to protect. */}
         <Route path="/flows" element={<FlowIndex />} />
+        {/* There was a drawn admin here once. There is a real one now, and
+            two admin pages is one too many, so the old link lands on it. */}
+        <Route path="/flows/admin" element={<Navigate to="/admin" replace />} />
         {/* Before /flows/:slug, or "weekly-report" is read as a flow. */}
         <Route path="/flows/weekly-report" element={<WeeklyReport />} />
         <Route path="/flows/:slug" element={<Flow />} />
