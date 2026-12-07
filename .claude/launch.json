@@ -18,18 +18,12 @@
       "name": "api-dev",
       "runtimeExecutable": "node",
       "runtimeArgs": [
+        "--env-file-if-exists=.env",
         "src/server.js"
       ],
       "cwd": "api",
       "port": 8080,
       "env": {
-        "DATABASE_URL": "pglite://.pglite-dev2",
-        "NODE_ENV": "test",
-        "EMAIL_DRIVER": "console",
-        "ADMIN_EMAILS": "boss@vantaorigin.test",
-        "PORT": "8080",
-        "STORAGE_DRIVER": "memory",
-        "APP_ORIGIN": "http://localhost:5173,http://localhost:4173",
         "RESEND_WEBHOOK_SECRET": "whsec_bG9jYWwtZGV2LW5vdC1hLXJlYWwtc2VjcmV0"
       }
     },

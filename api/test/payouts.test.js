@@ -113,7 +113,11 @@ before(async () => {
 
   creator = await signUp("creator@vantaorigin.test", "creatorone");
   creatorId = await idFor("creator@vantaorigin.test");
-  await db.insert(schema.studioMembers).values({ userId: creatorId });
+  // Signing up puts them in Studio by itself now, so this is belt and
+  // braces rather than the thing that does it. Left in rather than deleted
+  // because this file should not quietly depend on signup's side effect to
+  // say what it is about: a creator with a payout account is in Studio.
+  await db.insert(schema.studioMembers).values({ userId: creatorId }).onConflictDoNothing();
 
   printer = await signUp("printer@vantaorigin.test", "printerone");
   printerId = await idFor("printer@vantaorigin.test");
@@ -141,10 +145,21 @@ test("a signed-out visitor is asked to sign in", async () => {
 });
 
 test("somebody with neither studio nor a shop is told nothing exists", async () => {
+  // Every account has Studio now, so there is no such person by default
+  // and one has to be made. Taking the row away is exactly how somebody is
+  // put outside, which is the reason the gate was kept when Studio opened:
+  // there is somewhere to say no on the day there is a reason to.
+  const outsiderId = await idFor("nobody@vantaorigin.test");
+  await db.delete(schema.studioMembers).where(eq(schema.studioMembers.userId, outsiderId));
+
   for (const scope of ["creator", "printer"]) {
     const res = await get(`/me/payout-account?scope=${scope}`, outsider);
     assert.equal(res.statusCode, 404, scope);
   }
+
+  // And putting it back lets them in again, so the door is a door.
+  await db.insert(schema.studioMembers).values({ userId: outsiderId }).onConflictDoNothing();
+  assert.equal((await get("/me/payout-account?scope=creator", outsider)).statusCode, 200);
 });
 
 test("the scope has to be one of the two", async () => {
@@ -377,8 +392,12 @@ test("a creator and a print shop keep separate accounts", async () => {
   const theirs = await get("/me/payout-account?scope=creator", creator);
   assert.equal(theirs.json().account.accountNumber, "5555555555");
 
+  // A print shop has Studio too now, so asking for the creator scope is no
+  // longer a 404. What matters was never the status: it is that the shop
+  // gets its own empty creator account and not a sight of somebody else's.
   const crossed = await get("/me/payout-account?scope=creator", printer);
-  assert.equal(crossed.statusCode, 404, "a printer is not in the studio");
+  assert.equal(crossed.statusCode, 200);
+  assert.deepEqual(crossed.json(), { account: null, pending: null });
 
   const other = await get("/me/payout-account?scope=printer", creator);
   assert.equal(other.statusCode, 404, "a creator does not work for a shop");
