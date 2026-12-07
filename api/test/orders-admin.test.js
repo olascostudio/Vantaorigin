@@ -339,3 +339,132 @@ test("a paid order counts as awaiting fulfilment on the creator's dashboard", as
   // done, so it has to still be counted as waiting.
   assert.equal(after, before + 1);
 });
+
+// ---- what the checker found -----------------------------------------------
+//
+// Every one of these was a real answer the route gave before it was fixed,
+// found by driving it rather than by reading it.
+
+test("a way of paying we do not record is refused, not a 500", async () => {
+  const order = await buyOne();
+
+  // The column allows four. Anything else used to reach Postgres, break the
+  // CHECK, and come back as "Something went wrong", which tells whoever
+  // typed it nothing at all.
+  for (const provider of ["paypal", "manual", "PAYSTACK", "bank transfer", "x".repeat(40)]) {
+    const res = await post(`/admin/orders/${order.publicId}/payment`, admin, {
+      reference: "TRF-PROV",
+      provider,
+    });
+    assert.equal(res.statusCode, 400, `${provider} should be refused with a reason`);
+    assert.match(res.json().error, /how it arrived/i);
+  }
+
+  // And none of them moved it.
+  assert.equal((await get(`/admin/orders/${order.publicId}`, admin)).json().status, "pending_payment");
+
+  // The four it does take, one of which has spaces around it.
+  for (const provider of ["bank_transfer", "cash", "paystack", " stripe "]) {
+    const fresh = await buyOne();
+    const res = await post(`/admin/orders/${fresh.publicId}/payment`, admin, {
+      reference: `TRF-${provider.trim()}`,
+      provider,
+    });
+    assert.equal(res.statusCode, 200, `${provider} should be taken`);
+    assert.equal(res.json().paymentProvider, provider.trim());
+  }
+});
+
+test("a reference with a control character in it is refused, not a 500", async () => {
+  const order = await buyOne();
+
+  // A NUL survives trim and a length check, and Postgres refuses the byte,
+  // so this used to be a 500.
+  for (const reference of ["a\u0000b", "TRF\u0007", "line\u001fbreak"]) {
+    const res = await post(`/admin/orders/${order.publicId}/payment`, admin, { reference });
+    assert.equal(res.statusCode, 400, `${JSON.stringify(reference)} should be refused`);
+  }
+
+  assert.equal((await get(`/admin/orders/${order.publicId}`, admin)).json().status, "pending_payment");
+});
+
+test("the waiting count is the truth even when the list on screen is empty", async () => {
+  const order = await buyOne();
+  const waiting = (await get("/admin/orders?status=pending_payment", admin)).json().waitingForPayment;
+  assert.ok(waiting >= 1, "something should be waiting");
+
+  // Every one of these is a button on the screen. The count used to be
+  // short-circuited to zero whenever the filtered list came back empty, so
+  // pressing "Delivered" on a day when nothing had been delivered told the
+  // admin that nothing was waiting for payment while orders were.
+  for (const status of ["delivered", "shipped", "in_production", "banana"]) {
+    const res = await get(`/admin/orders?status=${status}`, admin);
+    assert.equal(res.statusCode, 200);
+    assert.equal(
+      res.json().waitingForPayment,
+      waiting,
+      `the count changed when the list was filtered to ${status}`
+    );
+  }
+
+  await post(`/admin/orders/${order.publicId}/payment`, admin, { reference: "TRF-COUNT2" });
+  assert.equal(
+    (await get("/admin/orders?status=delivered", admin)).json().waitingForPayment,
+    waiting - 1
+  );
+});
+
+test("a filter that cannot be read narrows, and never widens", async () => {
+  const paid = await buyOne();
+  await post(`/admin/orders/${paid.publicId}/payment`, admin, { reference: "TRF-NARROW" });
+  await buyOne();
+
+  const clean = (await get("/admin/orders?status=paid", admin)).json();
+  assert.ok(clean.orders.length > 0);
+  for (const row of clean.orders) assert.equal(row.status, "paid");
+
+  // A limit that fails validation used to throw the status away with it and
+  // hand back everything, which is the one thing a broken filter must not
+  // do. Reading them apart is the fix.
+  for (const tail of ["&limit=abc", "&limit=0", "&limit=", "&limit=99999", "&limit=-4"]) {
+    const res = await get(`/admin/orders?status=paid${tail}`, admin);
+    assert.equal(res.statusCode, 200);
+    for (const row of res.json().orders) {
+      assert.equal(row.status, "paid", `${tail} widened the filter to ${row.status}`);
+    }
+  }
+
+  // A repeated key arrives as an array, which is not a status, and used
+  // to be read as "no filter" and so as everything. Empty is the answer.
+  const repeated = await get("/admin/orders?status=paid&status=shipped", admin);
+  assert.equal(repeated.statusCode, 200);
+  assert.deepEqual(repeated.json().orders, []);
+
+  // "?status[]=paid" is a different thing and worth saying out loud: it is
+  // a key called "status[]", so no status was named, and the honest answer
+  // is the unfiltered list rather than an empty one. The count still has to
+  // be right.
+  const bracketed = await get("/admin/orders?status[]=paid", admin);
+  const unfiltered = await get("/admin/orders", admin);
+  assert.equal(bracketed.json().orders.length, unfiltered.json().orders.length);
+  assert.equal(bracketed.json().waitingForPayment, unfiltered.json().waitingForPayment);
+});
+
+test("the refusal says what the order is in words, not in column names", async () => {
+  const order = await buyOne();
+  await post(`/admin/orders/${order.publicId}/payment`, admin, { reference: "TRF-WORDS" });
+
+  await db
+    .update(schema.orders)
+    .set({ status: "in_production" })
+    .where(eq(schema.orders.publicId, order.publicId));
+
+  const res = await post(`/admin/orders/${order.publicId}/payment`, admin, { reference: "TRF-AGAIN" });
+  assert.equal(res.statusCode, 409);
+
+  // "in_production" is a column value, not a thing a person says, and the
+  // old message also claimed the payment had been recorded for states where
+  // that was not true.
+  assert.doesNotMatch(res.json().error, /_/);
+  assert.match(res.json().error, /being printed/);
+});

@@ -187,3 +187,76 @@ describe("the orders screen", () => {
     expect(onTrouble).toHaveBeenCalledWith("Can't reach VantaOrigin.");
   });
 });
+
+// ---- what the checker found ------------------------------------------------
+
+describe("a refusal lands where it was caused", () => {
+  it("is drawn inside the form that failed, not at the top of the page", async () => {
+    api.recordPayment.mockRejectedValue(new Error("This order is already paid for"));
+    render(<Orders onTrouble={vi.fn()} />);
+
+    fireEvent.change(await screen.findByLabelText("Reference"), { target: { value: "TRF-X" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record the payment" }));
+
+    const alert = await screen.findByRole("alert");
+    // At the top of the section it is off screen from the second card down,
+    // so the only sign of a failure was the button label flicking back. It
+    // has to be where the press was.
+    expect(alert.closest("form")).not.toBeNull();
+  });
+
+  it("two cards failing do not overwrite each other", async () => {
+    api.loadOrders.mockResolvedValue({
+      orders: [WAITING, { ...WAITING, publicId: "ord-bbb" }],
+      waitingForPayment: 2,
+    });
+    api.recordPayment
+      .mockRejectedValueOnce(new Error("The first one went wrong"))
+      .mockRejectedValueOnce(new Error("The second one went wrong"));
+
+    render(<Orders onTrouble={vi.fn()} />);
+    const fields = await screen.findAllByLabelText("Reference");
+    const presses = screen.getAllByRole("button", { name: "Record the payment" });
+
+    fireEvent.change(fields[0], { target: { value: "TRF-1" } });
+    fireEvent.click(presses[0]);
+    await screen.findByText("The first one went wrong");
+
+    fireEvent.change(fields[1], { target: { value: "TRF-2" } });
+    fireEvent.click(presses[1]);
+    await screen.findByText("The second one went wrong");
+
+    // One shared slot meant the second erased the first, and neither said
+    // which order it belonged to.
+    expect(screen.getByText("The first one went wrong")).toBeInTheDocument();
+  });
+});
+
+describe("a long reference does not scroll the page sideways", () => {
+  it("the value in a row is allowed to wrap and to shrink", async () => {
+    const reference = "A".repeat(120);
+    api.loadOrders.mockResolvedValue({
+      orders: [{ ...WAITING, status: "paid", providerReference: reference }],
+      waitingForPayment: 0,
+    });
+    render(<Orders onTrouble={vi.fn()} />);
+
+    const shown = await screen.findByText(reference);
+    // Without both of these the value cannot shrink below its own width, so
+    // it pushes the card past the viewport instead of wrapping. The API
+    // accepts 120 characters and an unbroken 24 already spilled at 360px.
+    expect(shown.className).toMatch(/break-words/);
+    expect(shown.className).toMatch(/min-w-0/);
+  });
+
+  it("so is a long title", async () => {
+    const title = "B".repeat(80);
+    api.loadOrders.mockResolvedValue({
+      orders: [{ ...WAITING, items: [{ title, quantity: 1, bookId: "bk-1" }] }],
+      waitingForPayment: 1,
+    });
+    render(<Orders onTrouble={vi.fn()} />);
+
+    expect((await screen.findByText(title)).className).toMatch(/break-words/);
+  });
+});

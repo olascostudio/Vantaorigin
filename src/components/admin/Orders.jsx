@@ -82,8 +82,12 @@ const ARRIVED = [
 function Line({ label, value, strong }) {
   return (
     <div className="flex justify-between gap-4 py-1">
-      <span className={`font-ui text-sm ${MUTED}`}>{label}</span>
-      <span className={`font-ui text-sm tabular-nums ${strong ? `font-semibold ${INK}` : BODY}`}>
+      <span className={`shrink-0 font-ui text-sm ${MUTED}`}>{label}</span>
+      <span
+        className={`min-w-0 break-words text-right font-ui text-sm tabular-nums ${
+          strong ? `font-semibold ${INK}` : BODY
+        }`}
+      >
         {value}
       </span>
     </div>
@@ -98,11 +102,13 @@ function RecordPayment({ order, onDone, onTrouble }) {
   const [provider, setProvider] = useState("bank_transfer");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState("");
 
   const send = async (event) => {
     event.preventDefault();
     if (!reference.trim() || busy) return;
     setBusy(true);
+    setRefused("");
     try {
       const paid = await recordPayment(order.publicId, {
         reference: reference.trim(),
@@ -111,7 +117,8 @@ function RecordPayment({ order, onDone, onTrouble }) {
       });
       onDone(paid);
     } catch (trouble) {
-      onTrouble(trouble.message);
+      setRefused(trouble.message);
+      if (onTrouble) onTrouble(trouble.message, order.publicId);
     } finally {
       setBusy(false);
     }
@@ -169,6 +176,15 @@ function RecordPayment({ order, onDone, onTrouble }) {
           maxLength={500}
         />
       </div>
+      {refused && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-[#f3c6d4] bg-[#fdf2f7] px-4 py-3 font-ui text-sm text-[#9b1c44]"
+        >
+          {refused}
+        </p>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="submit" className={BTN} disabled={busy || !reference.trim()}>
           {busy ? "Recording" : "Record the payment"}
@@ -233,7 +249,9 @@ function OrderCard({ order, onPaid, onTrouble }) {
     <li className={`${CARD} p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`font-ui text-base font-semibold ${INK}`}>{titles || "No items on it"}</p>
+          <p className={`break-words font-ui text-base font-semibold ${INK}`}>
+            {titles || "No items on it"}
+          </p>
           <p className={`font-ui text-sm ${MUTED}`}>
             {order.buyerName}, {order.countryCode}, {when(order.createdAt)}
           </p>
@@ -285,8 +303,10 @@ export default function Orders({ onTrouble }) {
   const [problem, setProblem] = useState("");
 
   const complain = useCallback(
-    (message) => {
-      setProblem(message);
+    (message, onCard) => {
+      // A refusal that belongs to one order is drawn on that order. The
+      // page-level slot is for what has nowhere else to go.
+      if (!onCard) setProblem(message);
       if (onTrouble) onTrouble(message);
     },
     [onTrouble]

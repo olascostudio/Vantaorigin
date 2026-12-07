@@ -25,6 +25,31 @@ import { requireAdmin } from "./admin.js";
 
 const LIST_LIMIT = 100;
 
+// Exactly what 0038 allows in the column. A free string here meant anything
+// off this list reached Postgres, broke the CHECK, and came back as a 500
+// saying nothing. The select on the screen only ever offers these four, but
+// the screen is not the contract.
+const PROVIDERS = ["bank_transfer", "cash", "paystack", "stripe"];
+
+// A NUL byte survives trim and a length check, and Postgres refuses the
+// byte itself, so a bad reference became a 500 rather than a refusal.
+const noControlCharacters = (text) => !/[\u0000-\u001f\u007f]/.test(text);
+
+// What an order is, in words. The raw status is a column name, not
+// something to show somebody: "in_production" is not a thing a person says.
+const SAYS = {
+  pending_payment: "still waiting for payment",
+  paid: "already paid for",
+  in_production: "already being printed",
+  shipped: "already on its way",
+  delivered: "already delivered",
+  completed: "already completed",
+  cancelled: "cancelled",
+  refunded: "refunded",
+  returned: "returned",
+  disputed: "disputed",
+};
+
 // The order as the admin screen needs it: the figures already on the row,
 // plus what was bought. No status token, ever: that is the buyer's key to
 // their own order and has no business on an admin screen.
@@ -57,17 +82,40 @@ const forAdmin = (order, items) => ({
 
 export default async function orderAdminRoutes(app) {
   app.get("/admin/orders", { preHandler: requireAdmin() }, async (request) => {
-    const asked = z
-      .object({
-        status: z.string().trim().max(40).optional(),
-        limit: z.coerce.number().int().min(1).max(LIST_LIMIT).optional(),
-      })
-      .safeParse(request.query ?? {});
+    // Read apart, not together. One safeParse over both fields meant a
+    // limit that failed validation threw the status away with it and handed
+    // back every order in the system: "?status=paid&limit=abc" returned the
+    // cancelled and refunded ones too. A filter that cannot be read must
+    // narrow or refuse. It must never widen.
+    const query = request.query ?? {};
+    const askedStatus = z.string().trim().max(40).optional().safeParse(query.status);
+    const askedLimit = z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(LIST_LIMIT)
+      .optional()
+      .safeParse(query.limit);
+
+    // Counted before anything else, and never from the filtered list,
+    // because the number worth seeing is how many are waiting whatever is
+    // on screen. Counting it after an early return meant every filter that
+    // happened to be empty reported nothing waiting, so an admin pressing
+    // "On its way" on day one was told nothing was waiting for payment
+    // while three orders were.
+    const waiting = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.status, "pending_payment"));
 
     // A status nobody uses is an empty list rather than an error: this is a
     // filter on a screen, and the screen should not be able to break it.
-    const status = asked.success ? asked.data.status : undefined;
-    const limit = (asked.success && asked.data.limit) || LIST_LIMIT;
+    // One that cannot be parsed at all is the same answer, for the same
+    // reason, and crucially not "everything".
+    if (!askedStatus.success) return { orders: [], waitingForPayment: waiting.length };
+
+    const status = askedStatus.data;
+    const limit = askedLimit.success ? askedLimit.data ?? LIST_LIMIT : LIST_LIMIT;
 
     const rows = await db
       .select()
@@ -76,7 +124,7 @@ export default async function orderAdminRoutes(app) {
       .orderBy(desc(orders.createdAt))
       .limit(limit);
 
-    if (!rows.length) return { orders: [], waitingForPayment: 0 };
+    if (!rows.length) return { orders: [], waitingForPayment: waiting.length };
 
     const items = await db
       .select()
@@ -93,13 +141,6 @@ export default async function orderAdminRoutes(app) {
       byOrder.set(item.orderId, [...(byOrder.get(item.orderId) ?? []), item]);
     }
 
-    // Counted separately from the filtered list, because the number worth
-    // seeing is how many are waiting, whatever is on screen.
-    const waiting = await db
-      .select({ id: orders.id })
-      .from(orders)
-      .where(eq(orders.status, "pending_payment"));
-
     return {
       orders: rows.map((row) => forAdmin(row, byOrder.get(row.id) ?? [])),
       waitingForPayment: waiting.length,
@@ -111,18 +152,26 @@ export default async function orderAdminRoutes(app) {
       .object({
         // What proves it arrived. A transfer has one, and an order marked
         // paid with nothing to point at is a claim rather than a record.
-        reference: z.string().trim().min(1).max(120),
+        reference: z.string().trim().min(1).max(120).refine(noControlCharacters),
         // How it arrived. Named rather than assumed, because the day a
-        // provider is connected this column tells the two apart.
-        provider: z.string().trim().min(1).max(40).optional(),
-        note: z.string().trim().max(500).optional(),
+        // provider is connected this column tells the two apart. Held to
+        // the four the column allows, so a fifth is refused here with a
+        // reason instead of further down with none.
+        provider: z
+          .preprocess((given) => (typeof given === "string" ? given.trim() : given), z.enum(PROVIDERS))
+          .optional(),
+        note: z.string().trim().max(500).refine(noControlCharacters).optional(),
       })
       .safeParse(request.body ?? {});
 
     if (!body.success) {
-      return reply
-        .code(400)
-        .send({ error: "Recording a payment needs the reference it arrived with." });
+      const bad = body.error.issues[0];
+      return reply.code(400).send({
+        error:
+          bad?.path?.[0] === "provider"
+            ? `We do not record payments as "${String(request.body?.provider ?? "").slice(0, 40)}". Choose how it arrived.`
+            : "Recording a payment needs the reference it arrived with.",
+      });
     }
 
     const [order] = await db
@@ -149,11 +198,20 @@ export default async function orderAdminRoutes(app) {
       .returning();
 
     if (!paid) {
+      // Read again rather than reported from the row above. That one was
+      // fetched before the claim and is stale by the time the claim loses,
+      // so saying what it held would tell a genuine concurrent loser "this
+      // order is already pending_payment", which is both wrong and absurd.
+      const [now] = await db.select().from(orders).where(eq(orders.id, order.id)).limit(1);
+      const state = now?.status ?? order.status;
+
       return reply.code(409).send({
         error:
-          order.status === "cancelled"
+          state === "cancelled"
             ? "This order was cancelled, so a payment against it needs looking at rather than recording."
-            : `This order is already ${order.status}, so its payment has been recorded.`,
+            : state === "pending_payment"
+              ? "Somebody recorded a payment against this order a moment ago. Open it again to see what was recorded."
+              : `This order is ${SAYS[state] ?? state}, so there is no payment left to record against it.`,
       });
     }
 
