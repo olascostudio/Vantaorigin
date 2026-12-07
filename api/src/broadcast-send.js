@@ -61,18 +61,38 @@ export function whyNotSendable(broadcast) {
   if (!String(broadcast.subject || "").trim()) return "Give it a subject first.";
   if (!(broadcast.blocks || []).some(hasContent)) return "There is nothing written in it yet.";
 
-  // The category is not a label. It decides whether this reaches somebody
-  // who has reported us as spam, so sending without one would mean sending
-  // without having decided that.
-  if (broadcast.class === SERVICE_ANNOUNCEMENT) {
-    if (!broadcast.reasonCategory) return "Choose why this is being sent.";
-    if (!isReasonCategory(broadcast.reasonCategory)) return "That is not a reason we recognise.";
-    if (broadcast.reasonCategory === "terms_change" && !broadcast.termsVersion) {
-      // Otherwise the banner has no version to ask anybody to accept, and
-      // the letter announces a change nobody can agree to.
-      return "A terms change needs the version it is announcing.";
-    }
+  const refused = whyTheClassRefuses(broadcast);
+  if (refused) return refused;
+
+  // Not in the helper below, because the mailer does not enforce it and a
+  // test copy has no reason to. A version is what the banner asks people
+  // to accept, so a terms change without one announces a change nobody
+  // can agree to. That is a reason not to send it to everybody, not a
+  // reason to stop somebody looking at their own draft.
+  if (
+    broadcast.class === SERVICE_ANNOUNCEMENT &&
+    broadcast.reasonCategory === "terms_change" &&
+    !broadcast.termsVersion
+  ) {
+    return "A terms change needs the version it is announcing.";
   }
+
+  return null;
+}
+
+// Exactly what the mailer refuses, and nothing else, so that a caller
+// about to hand it a letter can ask first and say something useful
+// instead of catching a throw. Adding a rule here that the mailer does
+// not have would refuse a letter the mailer would have sent.
+//
+// The category is not a label. It decides whether this reaches somebody who
+// has reported us as spam, so sending without one would mean sending without
+// having decided that.
+export function whyTheClassRefuses(broadcast) {
+  if (!broadcast || broadcast.class !== SERVICE_ANNOUNCEMENT) return null;
+
+  if (!broadcast.reasonCategory) return "Choose why this is being sent.";
+  if (!isReasonCategory(broadcast.reasonCategory)) return "That is not a reason we recognise.";
 
   return null;
 }

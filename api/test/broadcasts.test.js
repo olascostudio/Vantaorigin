@@ -360,3 +360,142 @@ test("a test copy says it is a test and touches nothing", async () => {
   assert.equal(row.status, "draft");
   assert.equal(row.sentCount, 0);
 });
+
+// --- asking before throwing ----------------------------------------------
+//
+// Every announcement is created with no reason category, so this is the
+// state a person is in the moment they start writing one. The mailer will
+// refuse such a letter, and should: the category decides whether it reaches
+// somebody who has reported us as spam. But it refuses by throwing, and a
+// caught throw used to become "That test copy could not be sent.", which
+// names no cause and suggests no fix. These hold the sentence instead.
+
+test("a test copy of one with no reason says which decision is missing", async () => {
+  const made = await draft();
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+
+  assert.equal(res.statusCode, 400);
+  // The same words the send button and the preview already use, so the
+  // person is not told two different things about one missing decision.
+  assert.equal(res.json().error, "Choose why this is being sent.");
+  // And nothing was handed to the mailer, so no half-sent test exists.
+  assert.equal(sent.length, 0);
+});
+
+test("a terms change with no version still gets a test copy", async () => {
+  // The mailer does not look at termsVersion, so there is no throw here
+  // to turn into a sentence. Missing it stops the letter going out to
+  // everybody, because the banner would have no version to ask anybody
+  // to accept. It is not a reason to stop somebody seeing their own
+  // draft, which is the one moment they might notice it is missing.
+  const made = await draft({ reasonCategory: "terms_change" });
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.length, 1);
+
+  // And sending it to everybody is still refused, with the sentence
+  // that says what is missing.
+  const sending = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+  assert.equal(sending.statusCode, 400);
+  assert.equal(sending.json().error, "A terms change needs the version it is announcing.");
+});
+
+test("the sentence a test copy gives is the one sending gives", async () => {
+  const made = await draft();
+
+  const tested = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+  const sending = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+
+  // One missing decision, one sentence, whichever button found it. If these
+  // two ever drift apart, the rules have been copied instead of shared.
+  assert.equal(tested.statusCode, 400);
+  assert.equal(sending.statusCode, 400);
+  // Named, so that two undefineds matching cannot pass for agreement the
+  // day draft() gains a reason of its own.
+  assert.equal(tested.json().error, "Choose why this is being sent.");
+  assert.equal(tested.json().error, sending.json().error);
+});
+
+// The guard is deliberately not whyNotSendable(): that one also refuses an
+// announcement already sent and a draft with nothing in it, neither of
+// which the mailer minds and neither of which is a reason to withhold a
+// copy from the person writing it. Swapping the two passed every test in
+// this file, so these two say it out loud.
+test("a test copy of one already sent still goes", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+  await db.update(broadcasts).set({ status: "sent" }).where(eq(broadcasts.id, made.id));
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+  assert.equal(res.statusCode, 200);
+
+  // Sending it a second time is the thing that is refused.
+  const again = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+  assert.equal(again.statusCode, 400);
+  assert.equal(again.json().error, "This has already gone out.");
+});
+
+test("a test copy of an empty draft still goes", async () => {
+  const made = await post("/admin/broadcasts", boss, {
+    subject: "",
+    blocks: [],
+    reasonCategory: "downtime",
+  }).then((r) => r.json());
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+  assert.equal(res.statusCode, 200);
+
+  const sending = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+  assert.equal(sending.statusCode, 400);
+});
+
+test("a reason chosen, and the test copy goes out as before", async () => {
+  // The guard must not have closed the ordinary path: this is the same
+  // thing the happy-path test above does, asserted again right next to the
+  // refusals so a change that over-blocks shows up here.
+  const made = await draft({ reasonCategory: "security_notice" });
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /^\[Test\]/);
+});
+// --- who the test copy goes to -----------------------------------------
+//
+// This took whatever it was handed and reported success. An object came
+// out as the address "[object Object]", an empty array as the empty
+// string, a number as its digits, and every one of them answered 200 as
+// though a letter had gone somewhere. Nothing bounced, because nothing
+// was ever addressed.
+
+test("a test copy will not go to something that is not an address", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+
+  for (const nonsense of [{}, [], 12345, true, "not an address", "a@b", " "]) {
+    const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: nonsense });
+    assert.equal(res.statusCode, 400, `${JSON.stringify(nonsense)} should be refused`);
+    assert.equal(res.json().error, "That is not an address a test copy can go to.");
+  }
+
+  // And none of them reached the mailer, so none was reported as sent.
+  assert.equal(sent.length, 0);
+});
+
+test("a test copy still goes to the person asking when they name nobody", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, {});
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().to, "boss@vantaorigin.test");
+  assert.equal(sent[0].to, "boss@vantaorigin.test");
+});
+
+test("an address with space around it is trimmed, not refused", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, {
+    to: "  boss@vantaorigin.test  ",
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().to, "boss@vantaorigin.test");
+});
