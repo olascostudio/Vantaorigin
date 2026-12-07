@@ -560,10 +560,9 @@ test("one creator cannot publish another's book", async () => {
 
 // ---- who is let in at all ----
 
-test("somebody who was never invited cannot make a book", async () => {
-  // Distribution is invitation only. An ordinary account, signed in and
-  // verified, is simply not in the studio, and gets the same 404 the admin
-  // gives rather than a refusal that says the feature is there.
+test("an ordinary account can make a book, invitation or not", async () => {
+  // Studio used to be invitation only and is not any more: an account
+  // is the whole qualification. Nobody sent this one anything.
   const stranger = await signUp("stranger@vantaorigin.test", "astranger");
   await db.update(schema.users).set({ emailVerifiedAt: new Date() });
 
@@ -572,8 +571,34 @@ test("somebody who was never invited cannot make a book", async () => {
     formatSlug: "pb-6x9-bw",
     pageCount: 60,
   });
-  assert.equal(made.statusCode, 404);
+  assert.equal(made.statusCode, 201);
 
   const list = await app.inject({ method: "GET", url: "/me/books", headers: { cookie: stranger } });
+  assert.equal(list.statusCode, 200);
+});
+
+test("an account held out of the studio still cannot make one", async () => {
+  // Open by default is a decision, so the gate has to still be a gate.
+  // With the row gone it is 404 again, the same answer the admin pages
+  // give: not found rather than refused, so it says nothing about
+  // whether the feature is there.
+  const held = await signUp("held-out@vantaorigin.test", "heldout");
+  await db.update(schema.users).set({ emailVerifiedAt: new Date() });
+
+  const [user] = await db
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.email, "held-out@vantaorigin.test"))
+    .limit(1);
+  await db.delete(schema.studioMembers).where(eq(schema.studioMembers.userId, user.id));
+
+  const made = await post("/me/books", held, {
+    title: "Held out",
+    formatSlug: "pb-6x9-bw",
+    pageCount: 60,
+  });
+  assert.equal(made.statusCode, 404);
+
+  const list = await app.inject({ method: "GET", url: "/me/books", headers: { cookie: held } });
   assert.equal(list.statusCode, 404);
 });

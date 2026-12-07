@@ -8,6 +8,7 @@ import { userByHandle } from "../db/handles.js";
 import { resetEmail, verificationEmail, welcomeEmail } from "../emails/templates.js";
 import { MARKETING, TRANSACTIONAL } from "../email-classes.js";
 import { confirmLink, subscribeQuietly, unsubscribeLink } from "../newsletter.js";
+import { joinStudio } from "./studio.js";
 // While emails only print to the terminal (local development), the code is
 // also returned so you can finish the flow without an inbox. Never in
 // production, where EMAIL_DRIVER is "resend".
@@ -111,6 +112,8 @@ export default async function authRoutes(app) {
       }
       throw error;
     }
+
+    await joinStudio(user.id);
 
     const code = await issueCode(user.id, "verify_email");
     const sent = await trySend(app, {
