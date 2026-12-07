@@ -382,13 +382,23 @@ test("a test copy of one with no reason says which decision is missing", async (
   assert.equal(sent.length, 0);
 });
 
-test("a test copy of a terms change with no version says so too", async () => {
+test("a terms change with no version still gets a test copy", async () => {
+  // The mailer does not look at termsVersion, so there is no throw here
+  // to turn into a sentence. Missing it stops the letter going out to
+  // everybody, because the banner would have no version to ask anybody
+  // to accept. It is not a reason to stop somebody seeing their own
+  // draft, which is the one moment they might notice it is missing.
   const made = await draft({ reasonCategory: "terms_change" });
   const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
 
-  assert.equal(res.statusCode, 400);
-  assert.equal(res.json().error, "A terms change needs the version it is announcing.");
-  assert.equal(sent.length, 0);
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.length, 1);
+
+  // And sending it to everybody is still refused, with the sentence
+  // that says what is missing.
+  const sending = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+  assert.equal(sending.statusCode, 400);
+  assert.equal(sending.json().error, "A terms change needs the version it is announcing.");
 });
 
 test("the sentence a test copy gives is the one sending gives", async () => {
@@ -399,7 +409,44 @@ test("the sentence a test copy gives is the one sending gives", async () => {
 
   // One missing decision, one sentence, whichever button found it. If these
   // two ever drift apart, the rules have been copied instead of shared.
+  assert.equal(tested.statusCode, 400);
+  assert.equal(sending.statusCode, 400);
+  // Named, so that two undefineds matching cannot pass for agreement the
+  // day draft() gains a reason of its own.
+  assert.equal(tested.json().error, "Choose why this is being sent.");
   assert.equal(tested.json().error, sending.json().error);
+});
+
+// The guard is deliberately not whyNotSendable(): that one also refuses an
+// announcement already sent and a draft with nothing in it, neither of
+// which the mailer minds and neither of which is a reason to withhold a
+// copy from the person writing it. Swapping the two passed every test in
+// this file, so these two say it out loud.
+test("a test copy of one already sent still goes", async () => {
+  const made = await draft({ reasonCategory: "downtime" });
+  await db.update(broadcasts).set({ status: "sent" }).where(eq(broadcasts.id, made.id));
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+  assert.equal(res.statusCode, 200);
+
+  // Sending it a second time is the thing that is refused.
+  const again = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+  assert.equal(again.statusCode, 400);
+  assert.equal(again.json().error, "This has already gone out.");
+});
+
+test("a test copy of an empty draft still goes", async () => {
+  const made = await post("/admin/broadcasts", boss, {
+    subject: "",
+    blocks: [],
+    reasonCategory: "downtime",
+  }).then((r) => r.json());
+
+  const res = await post(`/admin/broadcasts/${made.id}/test`, boss, { to: "boss@vantaorigin.test" });
+  assert.equal(res.statusCode, 200);
+
+  const sending = await post(`/admin/broadcasts/${made.id}/send`, boss, { audienceCount: 4 });
+  assert.equal(sending.statusCode, 400);
 });
 
 test("a reason chosen, and the test copy goes out as before", async () => {
