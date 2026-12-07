@@ -215,10 +215,14 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
 
           {/* Creator Studio, under everything.
 
-              Distribution works but is not open: nothing a creator can
-              reach points at it, and this is the only way in. Below the
-              page rather than in the sidebar, because it is not one of the
-              admin's sections, it is the door to the next thing. */}
+              This used to be the only way in, back when distribution
+              worked but nothing a creator could reach pointed at it. It is
+              not any more: every account has Studio, the signed in bar
+              links to it and so does the hub. What is behind this door is
+              the distribution side of it, the printers and the invitations,
+              which is an admin's view of Studio rather than a creator's.
+              Below the page rather than in the sidebar, because it is not
+              one of the admin's sections. */}
           <div className="px-5 pb-20 pt-10 sm:px-8">
             <Link
               to="/studio"
@@ -230,8 +234,8 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
                   Creator Studio
                 </span>
                 <span className={`mt-0.5 block font-ui text-sm ${MUTED}`}>
-                  Selling printed books. Working, not open yet: the pricing engine, a creator's
-                  books, the checkout and the printer's portal.
+                  The distribution side of selling printed books: the printers, who prints where,
+                  and the invitations out to them.
                 </span>
               </span>
               <svg
@@ -248,42 +252,6 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
               </svg>
             </Link>
 
-            {/* And the prototypes beside it. A different thing to the
-                door above: that one opens the half-built product, this
-                one opens the drawings of all of it, and the drawings are
-                what you send to somebody who has no account. */}
-            <Link
-              to="/flows"
-              className="mt-4 flex items-center gap-4 rounded-2xl border border-[#e6e8ec] bg-white px-5 py-5 transition-colors hover:border-[#908a7e]"
-            >
-              <span
-                aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1b2233] font-ui text-sm font-bold text-white"
-              >
-                22
-              </span>
-              <span className="min-w-0">
-                <span className={`block font-ui text-base font-bold ${INK}`}>
-                  The walkthroughs
-                </span>
-                <span className={`mt-0.5 block font-ui text-sm ${MUTED}`}>
-                  Clickable prototypes of all four journeys, plus the Monday report. Public, no
-                  sign in, made to be sent as a link.
-                </span>
-              </span>
-              <svg
-                viewBox="0 0 24 24"
-                className="ml-auto hidden size-5 shrink-0 text-[#39435a] sm:block"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </Link>
           </div>
         </div>
       </div>

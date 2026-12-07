@@ -108,8 +108,8 @@ export default function StudioInvite() {
           Sell printed copies of your comic
         </h1>
         <p className="mt-4 font-ui text-base leading-relaxed text-neutral-300">
-          Creator Studio is not open yet. We are letting a few creators in first, and we would
-          like you to be one of them.
+          Creator Studio is open to every VantaOrigin account. This invitation is us naming you
+          before you arrive, so your page is waiting when you get there.
         </p>
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#222b3c] p-6 sm:p-8">
