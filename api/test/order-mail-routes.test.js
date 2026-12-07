@@ -187,6 +187,28 @@ test("recording a payment tells the shop there is work", async () => {
   assert.ok(!letters[0].html.includes("reader@example.test"), "the buyer's address reached the shop");
 });
 
+test("a paid order with no shop assigned is still paid, and writes to nobody", async () => {
+  const order = await buyOne();
+  // An order made by hand in the admin screen, or one whose shop was
+  // deactivated between the order and the payment.
+  await db
+    .update(schema.orders)
+    .set({ printerId: null })
+    .where(eq(schema.orders.publicId, order.publicId));
+
+  const after = since();
+  const res = await payFor(order);
+
+  // The payment is the fact. There being nobody to tell is not a reason to
+  // refuse it, and not a reason to write to whoever was last on the row.
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().status, "paid");
+  assert.equal(
+    after().filter((m) => m.template === "print_job").length,
+    0,
+    "a job letter went out with no shop to send it to"
+  );
+});
 test("a payment that loses the claim sends nothing", async () => {
   // Two people on one order, or one person pressing twice. The second gets a
   // 409, and a second letter would have the shop printing the book twice.
