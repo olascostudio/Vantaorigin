@@ -60,42 +60,42 @@ function Job({ job, onMoved }) {
   };
 
   return (
-    <article className="rounded-2xl border border-white/10 bg-[#222b3c] p-5 sm:p-6">
+    <article className="rounded-2xl border border-studio-line bg-studio-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {job.items.map((item) => (
             <div key={item.title}>
-              <h2 className="font-ui text-lg font-bold text-white">
+              <h2 className="font-ui text-lg font-bold text-studio-ink">
                 {item.title}
                 {item.quantity > 1 && (
-                  <span className="text-[#f5af32]"> x {item.quantity}</span>
+                  <span className="text-studio-warn"> x {item.quantity}</span>
                 )}
               </h2>
-              <p className="mt-0.5 font-ui text-sm text-neutral-400">
+              <p className="mt-0.5 font-ui text-sm text-studio-muted">
                 {item.formatSlug} · {item.pageCount} pages
               </p>
             </div>
           ))}
         </div>
-        <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 font-ui text-xs font-bold text-white">
+        <span className="shrink-0 rounded-full bg-studio-line px-3 py-1 font-ui text-xs font-bold text-studio-ink">
           {WHERE[job.status] ?? job.status}
         </span>
       </div>
 
       {/* The address, one line each, because a courier reads it off a
           screen and commas are not line breaks. */}
-      <div className="mt-5 rounded-xl bg-[#1b2233] p-4">
-        <p className="font-ui text-xs font-bold uppercase tracking-wider text-neutral-500">
+      <div className="mt-5 rounded-xl bg-studio-card p-4">
+        <p className="font-ui text-xs font-bold uppercase tracking-wider text-studio-muted">
           Send to
         </p>
-        <p className="mt-2 font-ui text-base font-bold text-white">{job.buyerName}</p>
+        <p className="mt-2 font-ui text-base font-bold text-studio-ink">{job.buyerName}</p>
         {addressLines(job).map((line) => (
-          <p key={line} className="font-ui text-base text-neutral-300">
+          <p key={line} className="font-ui text-base text-studio-body">
             {line}
           </p>
         ))}
         {job.buyerPhone && (
-          <p className="mt-2 font-ui text-sm text-neutral-400">{job.buyerPhone}</p>
+          <p className="mt-2 font-ui text-sm text-studio-muted">{job.buyerPhone}</p>
         )}
       </div>
 
@@ -104,14 +104,14 @@ function Job({ job, onMoved }) {
           {next.needsTracking && (
             <div className="mb-4 flex flex-wrap gap-3">
               <input
-                className="min-h-[44px] min-w-0 flex-[1_1_160px] rounded-xl border border-white/20 bg-[#1b2233] px-4 font-ui text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
+                className="min-h-[44px] min-w-0 flex-[1_1_160px] rounded-xl border border-studio-edge bg-studio-card px-4 font-ui text-sm text-studio-ink outline-none placeholder:text-studio-muted focus:border-studio-brand"
                 placeholder="Courier"
                 aria-label="Courier"
                 value={courier}
                 onChange={(event) => setCourier(event.target.value)}
               />
               <input
-                className="min-h-[44px] min-w-0 flex-[1_1_180px] rounded-xl border border-white/20 bg-[#1b2233] px-4 font-ui text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
+                className="min-h-[44px] min-w-0 flex-[1_1_180px] rounded-xl border border-studio-edge bg-studio-card px-4 font-ui text-sm text-studio-ink outline-none placeholder:text-studio-muted focus:border-studio-brand"
                 placeholder="Tracking number"
                 aria-label="Tracking number"
                 value={tracking}
@@ -124,28 +124,28 @@ function Job({ job, onMoved }) {
             type="button"
             onClick={move}
             disabled={busy || (next.needsTracking && !tracking.trim())}
-            className="min-h-[48px] rounded-full bg-[#a855f7] px-7 font-ui text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="min-h-[48px] rounded-full bg-studio-brand px-7 font-ui text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {busy ? "Saving..." : next.label}
           </button>
 
           {next.needsTracking && !tracking.trim() && (
-            <p className="mt-2 font-ui text-xs text-neutral-500">
+            <p className="mt-2 font-ui text-xs text-studio-muted">
               A tracking number first, or the buyer has nothing to follow.
             </p>
           )}
         </div>
       ) : (
         job.trackingNumber && (
-          <p className="mt-5 font-ui text-sm text-neutral-400">
+          <p className="mt-5 font-ui text-sm text-studio-muted">
             {job.courier ? `${job.courier}: ` : "Tracking: "}
-            <span className="font-bold text-white">{job.trackingNumber}</span>
+            <span className="font-bold text-studio-ink">{job.trackingNumber}</span>
           </p>
         )
       )}
 
       {problem && (
-        <p role="alert" className="mt-4 font-ui text-sm text-night-bad">
+        <p role="alert" className="mt-4 font-ui text-sm text-studio-bad">
           {problem}
         </p>
       )}
@@ -188,17 +188,17 @@ export default function PrintPortal() {
   const done = data?.jobs.filter((job) => !NEXT[job.status]) ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-8">
+    <div className="min-h-screen bg-studio-paper">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-studio-line px-5 py-4 sm:px-8">
         <Link to="/print" className="flex items-center gap-2.5">
           <img src={logoMark} alt="" className="h-7 w-auto" aria-hidden="true" />
-          <span className="font-ui text-base font-bold text-white">
-            VantaOrigin <span className="text-neutral-400">for printers</span>
+          <span className="font-ui text-base font-bold text-studio-ink">
+            VantaOrigin <span className="text-studio-muted">for printers</span>
           </span>
         </Link>
         <Link
           to="/print/payouts"
-          className="inline-flex min-h-[44px] items-center font-ui text-sm font-medium text-neutral-300 underline-offset-4 hover:text-white hover:underline"
+          className="inline-flex min-h-[44px] items-center font-ui text-sm font-medium text-studio-body underline-offset-4 hover:text-studio-ink hover:underline"
         >
           Getting paid
         </Link>
@@ -207,8 +207,8 @@ export default function PrintPortal() {
       <main className="mx-auto max-w-[820px] px-5 pb-24 pt-10 sm:px-8">
         {problem ? (
           <>
-            <h1 className="font-ui text-2xl font-bold text-white">Nothing to print here</h1>
-            <p className="mt-3 font-ui text-base leading-relaxed text-neutral-300">{problem}</p>
+            <h1 className="font-ui text-2xl font-bold text-studio-ink">Nothing to print here</h1>
+            <p className="mt-3 font-ui text-base leading-relaxed text-studio-body">{problem}</p>
           </>
         ) : !data ? (
           <div className="flex flex-col gap-4">
@@ -217,10 +217,10 @@ export default function PrintPortal() {
           </div>
         ) : (
           <>
-            <h1 className="font-ui text-3xl font-bold text-white sm:text-[40px]">
+            <h1 className="font-ui text-3xl font-bold text-studio-ink sm:text-[40px]">
               {data.printer.name}
             </h1>
-            <p className="mt-2 font-ui text-base text-neutral-400">
+            <p className="mt-2 font-ui text-base text-studio-muted">
               {waiting.length === 0
                 ? "Nothing waiting. We will email you when a job comes in."
                 : `${waiting.length} ${waiting.length === 1 ? "job" : "jobs"} waiting.`}
@@ -236,7 +236,7 @@ export default function PrintPortal() {
 
             {done.length > 0 && (
               <>
-                <h2 className="mt-12 font-ui text-sm font-bold uppercase tracking-wider text-neutral-500">
+                <h2 className="mt-12 font-ui text-sm font-bold uppercase tracking-wider text-studio-muted">
                   Gone out
                 </h2>
                 <div className="mt-4 flex flex-col gap-5">

@@ -15,8 +15,8 @@ import { acceptInvite, loadInvite } from "../data/printer";
 import logoMark from "../assets/landing/hero/logo-mark.svg";
 
 const FIELD =
-  "w-full box-border min-h-[48px] rounded-xl border border-white/20 bg-[#222b3c] px-4 py-3 font-ui text-base text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7] focus:ring-2 focus:ring-[#a855f7]/40";
-const LABEL = "block font-ui text-sm font-bold text-white mb-1.5";
+  "w-full box-border min-h-[48px] rounded-xl border border-studio-edge bg-studio-card px-4 py-3 font-ui text-base text-studio-ink outline-none placeholder:text-studio-muted focus:border-studio-brand focus:ring-2 focus:ring-[#a855f7]/40";
+const LABEL = "block font-ui text-sm font-bold text-studio-ink mb-1.5";
 
 export default function PrintInvite() {
   const { token } = useParams();
@@ -71,14 +71,14 @@ export default function PrintInvite() {
 
   if (problem && !invite) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-studio-paper">
         <main className="mx-auto max-w-[560px] px-5 py-24 text-center">
           <img src={logoMark} alt="" className="mx-auto h-10 w-auto" aria-hidden="true" />
-          <h1 className="mt-6 font-ui text-2xl font-bold text-white">
+          <h1 className="mt-6 font-ui text-2xl font-bold text-studio-ink">
             This invitation is not open
           </h1>
-          <p className="mt-3 font-ui text-base leading-relaxed text-neutral-300">{problem}</p>
-          <p className="mt-6 font-ui text-sm text-neutral-500">
+          <p className="mt-3 font-ui text-base leading-relaxed text-studio-body">{problem}</p>
+          <p className="mt-6 font-ui text-sm text-studio-muted">
             If you think it should be, reply to the email it came in and we will send another.
           </p>
         </main>
@@ -88,7 +88,7 @@ export default function PrintInvite() {
 
   if (!invite) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-studio-paper">
         <main className="mx-auto max-w-[720px] px-5 py-16">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="mt-6 h-64 w-full rounded-2xl" />
@@ -100,17 +100,17 @@ export default function PrintInvite() {
   const { agreement } = invite;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-studio-paper">
       <main className="mx-auto max-w-[720px] px-5 pb-24 pt-12 sm:px-8">
         <header>
           <img src={logoMark} alt="" className="h-9 w-auto" aria-hidden="true" />
-          <p className="mt-6 font-ui text-sm font-bold uppercase tracking-wider text-[#a855f7]">
+          <p className="mt-6 font-ui text-sm font-bold uppercase tracking-wider text-studio-brand">
             An invitation
           </p>
-          <h1 className="mt-2 font-ui text-3xl font-bold text-white sm:text-[40px]">
+          <h1 className="mt-2 font-ui text-3xl font-bold text-studio-ink sm:text-[40px]">
             Print for VantaOrigin
           </h1>
-          <p className="mt-4 font-ui text-base leading-relaxed text-neutral-300">
+          <p className="mt-4 font-ui text-base leading-relaxed text-studio-body">
             We would like {invite.printer.name} to print books for creators here. This is what
             that means. Read it before you make an account.
           </p>
@@ -120,12 +120,12 @@ export default function PrintInvite() {
             somebody has to go and find is a document nobody reads, and
             "they get to see a read document button" is only worth having if
             the document is what the button leads to. */}
-        <section className="mt-10 rounded-2xl border border-white/10 bg-[#222b3c] p-6 sm:p-8">
-          <h2 className="font-ui text-xl font-bold text-white">{agreement.title}</h2>
-          <p className="mt-2 font-ui text-sm text-neutral-400">
+        <section className="mt-10 rounded-2xl border border-studio-line bg-studio-card p-6 sm:p-8">
+          <h2 className="font-ui text-xl font-bold text-studio-ink">{agreement.title}</h2>
+          <p className="mt-2 font-ui text-sm text-studio-muted">
             Version {agreement.version}
           </p>
-          <p className="mt-4 font-ui text-base leading-relaxed text-neutral-300">
+          <p className="mt-4 font-ui text-base leading-relaxed text-studio-body">
             {agreement.intro}
           </p>
 
@@ -141,12 +141,12 @@ export default function PrintInvite() {
             <div className="mt-8 flex flex-col gap-8">
               {agreement.sections.map((section) => (
                 <div key={section.heading}>
-                  <h3 className="font-ui text-base font-bold text-white">{section.heading}</h3>
+                  <h3 className="font-ui text-base font-bold text-studio-ink">{section.heading}</h3>
                   <ul className="mt-3 flex list-disc flex-col gap-2 pl-5">
                     {section.points.map((point) => (
                       <li
                         key={point}
-                        className="font-ui text-base leading-relaxed text-neutral-300"
+                        className="font-ui text-base leading-relaxed text-studio-body"
                       >
                         {point}
                       </li>
@@ -164,8 +164,8 @@ export default function PrintInvite() {
             you get a signature on an unread page. */}
         {read && (
           <form onSubmit={send} className="mt-10">
-            <h2 className="font-ui text-xl font-bold text-white">Make your account</h2>
-            <p className="mt-1 font-ui text-sm text-neutral-400">
+            <h2 className="font-ui text-xl font-bold text-studio-ink">Make your account</h2>
+            <p className="mt-1 font-ui text-sm text-studio-muted">
               It will be attached to {invite.printer.name}, on {invite.email}.
             </p>
 
@@ -197,7 +197,7 @@ export default function PrintInvite() {
                   value={form.password}
                   onChange={(event) => setForm({ ...form, password: event.target.value })}
                 />
-                <p className="mt-1.5 font-ui text-xs text-neutral-500">At least 8 characters.</p>
+                <p className="mt-1.5 font-ui text-xs text-studio-muted">At least 8 characters.</p>
               </div>
 
               <label className="flex items-start gap-3 py-2">
@@ -207,7 +207,7 @@ export default function PrintInvite() {
                   checked={agreed}
                   onChange={(event) => setAgreed(event.target.checked)}
                 />
-                <span className="font-ui text-base leading-relaxed text-neutral-300">
+                <span className="font-ui text-base leading-relaxed text-studio-body">
                   I have read the agreement above and I accept it on behalf of{" "}
                   {invite.printer.name}.
                 </span>
@@ -217,7 +217,7 @@ export default function PrintInvite() {
             {problem && (
               <p
                 role="alert"
-                className="mt-5 rounded-xl border border-[#f3a0b8]/40 bg-[#3a2030] px-4 py-3 font-ui text-sm text-[#ffb4c4]"
+                className="mt-5 rounded-xl border border-studio-bad/40 bg-studio-card px-4 py-3 font-ui text-sm text-studio-bad"
               >
                 {problem}
               </p>
@@ -226,7 +226,7 @@ export default function PrintInvite() {
             <button
               type="submit"
               disabled={!agreed || sending}
-              className="mt-6 min-h-[52px] w-full rounded-full bg-[#a855f7] px-8 font-ui text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40 sm:w-auto"
+              className="mt-6 min-h-[52px] w-full rounded-full bg-studio-brand px-8 font-ui text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40 sm:w-auto"
             >
               {sending ? "Setting it up..." : "Accept and make my account"}
             </button>

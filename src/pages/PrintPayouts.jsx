@@ -1,13 +1,18 @@
 // A print shop's payout account.
 //
-// The same component as the creator's, in the print portal's dark chrome.
-// The vocabulary below is what PrintPortal already draws with, so this
-// page looks like the one it is reached from rather than like the studio.
+// The same component as the creator's, on the same warm paper. The
+// vocabulary below is what every printer page draws with, so the portal,
+// the invitation and the application all look like one place.
+//
+// It was the marketing site's dark background until now, which put a
+// working surface on the colour the config itself says is not one: a
+// print shop filling in a form is working, not reading an advertisement.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePrivatePage } from "../data/pageMeta";
 import { Skeleton } from "../components/Loading.jsx";
 import logoMark from "../assets/landing/hero/logo-mark.svg";
+import { CARD, BTN, BTN_QUIET, FIELD, LABEL } from "../components/StudioShell.jsx";
 import PayoutAccountForm from "../components/PayoutAccountForm.jsx";
 import {
   loadPayoutAccount,
@@ -19,29 +24,26 @@ import {
 } from "../data/payouts.js";
 
 export const PRINT_UI = {
-  CARD: "rounded-2xl border border-white/10 bg-night-card",
-  BTN: "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] bg-studio-brand px-[18px] font-ui text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50",
-  BTN_QUIET:
-    "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-white/20 px-4 font-ui text-sm font-medium text-neutral-200 transition-colors hover:bg-white/5 disabled:opacity-50",
-  // studio-brand as a focus ring measures 1.44:1 against this field's
-  // fill, where 3:1 is the floor. night-focus is the same violet, light
-  // enough to be seen on a dark surface: 5.6:1.
-  FIELD:
-    "w-full box-border min-h-[44px] rounded-[10px] border border-white/15 bg-white/5 px-3.5 font-ui text-base text-white outline-none placeholder:text-neutral-500 focus:border-night-focus focus:outline focus:outline-2 focus:outline-night-focus focus:outline-offset-[-1px]",
-  LABEL: "mb-1.5 block font-ui text-sm font-semibold text-white",
-  heading: "font-ui text-base font-semibold text-white",
-  note: "text-neutral-400",
-  hint: "text-neutral-400",
-  // The studio's own bad and warn are 2.19:1 and 2.00:1 on this card: a
-  // warning whose whole job is to stop a payout bouncing, in a colour
-  // nobody can read. These are 8.8:1 and 7.3:1. The light page keeps the
-  // studio pair, where they measure 6.47:1 and 7.09:1 on white.
-  bad: "text-night-bad",
-  warn: "text-night-warn",
-  strong: "text-white",
-  divider: "border-white/10",
-  chosen: "border-night-focus bg-studio-brand/25 outline outline-1 outline-night-focus",
-  unchosen: "border-white/15 bg-white/5 hover:bg-white/10",
+  // The same five the studio draws with, rather than a second copy of
+  // them. Two palettes for one shared form is how a control ends up
+  // readable on one page and not on the other.
+  CARD,
+  BTN,
+  BTN_QUIET,
+  FIELD,
+  LABEL,
+  heading: "font-ui text-base font-semibold text-studio-ink",
+  note: "text-studio-muted",
+  hint: "text-studio-muted",
+  // On paper the studio's own pair measures 6.47:1 and 7.09:1, past the
+  // 4.5:1 floor, so a warning whose whole job is to stop a payout
+  // bouncing is in a colour somebody can actually read.
+  bad: "text-studio-bad",
+  warn: "text-studio-warn",
+  strong: "text-studio-ink",
+  divider: "border-studio-line",
+  chosen: "border-studio-brand bg-studio-brand-soft outline outline-1 outline-studio-brand",
+  unchosen: "border-studio-edge bg-studio-card hover:bg-studio-paper",
 };
 
 export default function PrintPayouts() {
@@ -76,26 +78,26 @@ export default function PrintPayouts() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-white/10 px-5 py-4 sm:px-8">
+    <div className="min-h-screen bg-studio-paper">
+      <header className="border-b border-studio-line px-5 py-4 sm:px-8">
         <Link to="/print" className="flex items-center gap-2.5">
           <img src={logoMark} alt="" className="h-7 w-auto" aria-hidden="true" />
-          <span className="font-ui text-base font-bold text-white">
-            VantaOrigin <span className="text-neutral-400">for printers</span>
+          <span className="font-ui text-base font-bold text-studio-ink">
+            VantaOrigin <span className="text-studio-muted">for printers</span>
           </span>
         </Link>
       </header>
 
       <main className="mx-auto max-w-[820px] px-5 pb-24 pt-10 sm:px-8">
-        <h1 className="font-ui text-3xl font-bold text-white sm:text-[40px]">Getting paid</h1>
-        <p className="mt-2 font-ui text-base text-neutral-400">
+        <h1 className="font-ui text-3xl font-bold text-studio-ink sm:text-[40px]">Getting paid</h1>
+        <p className="mt-2 font-ui text-base text-studio-muted">
           Where your money goes, and who we are paying when we send it.
         </p>
 
         {problem && (
           <p
             role="alert"
-            className="mt-6 rounded-[10px] border border-night-bad/40 bg-night-bad/10 px-4 py-3 font-ui text-sm text-night-bad"
+            className="mt-6 rounded-[10px] border border-studio-bad/40 bg-studio-card px-4 py-3 font-ui text-sm text-studio-bad"
           >
             {problem}
           </p>
