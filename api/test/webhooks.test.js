@@ -157,11 +157,19 @@ test("a correctly signed but stale webhook is refused", async () => {
 test("the header may carry several signatures, and one matching is enough", async () => {
   const id = randomUUID();
   const at = String(Math.floor(Date.now() / 1000));
-  const body = JSON.stringify(event("email.delivered"));
+
+  // One event, signed and sent. It used to call event() twice, once for the
+  // body it signed and once for the body it delivered, and event() stamps
+  // created_at with the current millisecond. Both calls usually land inside
+  // the same one, so this passed almost always and failed when the clock
+  // ticked between them: a signature over bytes that were never sent, and a
+  // 401 that looked like the feature was broken.
+  const payload = event("email.delivered");
+  const body = JSON.stringify(payload);
 
   // What a secret mid-rotation looks like: the old one first, then the real
   // one.
-  const res = await deliver(event("email.delivered"), {
+  const res = await deliver(payload, {
     id,
     at: Number(at),
     signature: `v1,b2xkLXNpZ25hdHVyZQ== ${sign(id, at, body)}`,
