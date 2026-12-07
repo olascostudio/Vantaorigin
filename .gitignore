@@ -29,3 +29,6 @@ public/portfolio.json
 # Claude Code: the model choice is this machine's, not the project's.
 # The agents and CLAUDE.md are shared on purpose; this one is not.
 .claude/settings.local.json
+
+# Copies taken before editing a file. Never meant for the repo.
+.backups/
