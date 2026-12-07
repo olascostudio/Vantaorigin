@@ -35,6 +35,14 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   // A Google sign-in that could not be finished sends the reason back here.
   const googleProblem = new URLSearchParams(location.search).get("error");
+
+  // Where to go afterwards. RequireAuth puts it in router state; the two
+  // invitation pages navigate after a POST and can only put it in the
+  // query. A path on this site or nothing: an absolute URL here would be
+  // an open redirect, and //evil.test is absolute with the scheme missing.
+  const asked = new URLSearchParams(location.search).get("next");
+  const next =
+    asked && asked.startsWith("/") && !asked.startsWith("//") ? asked : null;
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(googleProblem || "");
   const [busy, setBusy] = useState(false);
@@ -47,10 +55,11 @@ export default function SignIn() {
     try {
       await signIn({ email: account.trim(), password });
       // back to wherever they were headed before being asked to sign in
-      navigate(location.state?.from || "/creators-hub", { replace: true });
+      navigate(location.state?.from || next || "/creators-hub", { replace: true });
     } catch (problem) {
-      // The API answers the same way for an unknown email and a wrong
-      // password, so accounts cannot be discovered from this form.
+      // The API answers the same way for an address nobody holds, a
+      // username nobody holds and a wrong password, so accounts cannot be
+      // discovered from this form.
       setError("password");
       setMessage(problem.message);
     } finally {
@@ -64,8 +73,8 @@ export default function SignIn() {
         Welcome Back to VantaOrigin
       </h1>
       <p className="mt-[38px] text-center font-ui text-lg leading-[27px] text-[#f5f5f5] sm:text-[22px]">
-        Log in to manage your page, update your characters, and keep your creative hub up to
-        date.
+        Log in with your email address or your username. Writers, readers and print
+        partners all come through here.
       </p>
 
       <form className="mt-[67px] flex flex-col items-center" onSubmit={submit} noValidate>
@@ -77,12 +86,15 @@ export default function SignIn() {
             <div className="relative">
               <input
                 className={FIELD}
-                type="email"
+                type="text"
                 name="account"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={account}
                 onChange={(event) => setAccount(event.target.value)}
-                placeholder="Email address"
-                aria-label="Email address"
+                placeholder="Email address or username"
+                aria-label="Email address or username"
                 aria-invalid={error === "account"}
                 required
               />
@@ -126,7 +138,9 @@ export default function SignIn() {
         </div>
 
         <div className="mt-[24px] flex w-full flex-col items-center gap-[25px]">
-          <SocialButtons label="Login" />
+          {/* Google comes back through the API, so where to land afterwards
+              has to travel with the link rather than in router state. */}
+          <SocialButtons label="Login" next={next || "/creators-hub"} />
         </div>
 
         <p className="mt-[30px] max-w-[330px] text-center font-ui text-base text-[#f5f5f5]">

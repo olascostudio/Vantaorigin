@@ -29,14 +29,15 @@ test("rejects a password that is too short", async () => {
   assert.match(res.json().error, /at least 8/);
 });
 
-test("rejects an invalid email", async () => {
+test("rejects an invalid email where an email is what is wanted", async () => {
   const res = await app.inject({
     method: "POST",
-    url: "/auth/signin",
-    payload: { email: "not-an-email", password: "longenough" },
+    url: "/auth/signup",
+    payload: { email: "not-an-email", password: "longenough", username: "someone" },
   });
   assert.equal(res.statusCode, 400);
 });
+
 
 test("signed-out visitors cannot list characters", async () => {
   const res = await app.inject({ method: "GET", url: "/characters" });

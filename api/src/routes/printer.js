@@ -24,6 +24,7 @@ import {
   printers,
   users,
 } from "../db/schema.js";
+import { userByHandle } from "../db/handles.js";
 import { authenticate, hashPassword } from "../auth/auth.js";
 import { requireAdmin } from "./admin.js";
 import { AGREEMENT, AGREEMENT_VERSION } from "../distribution/print-agreement.js";
@@ -249,11 +250,25 @@ export default async function printerRoutes(app) {
         return reply.code(400).send({ error: "Choose a username and a password to continue" });
       }
 
+      // The username becomes a page address, and now an identifier somebody
+      // types into the sign-in form. Signup has always refused a name outside
+      // this set, and refused one that differs from another only by its
+      // capitals. This door let both through.
+      const wanted = `@${String(body.data.username).replace(/^@+/, "")}`;
+      if (!/^@[a-z0-9_.]+$/i.test(wanted)) {
+        return reply
+          .code(400)
+          .send({ error: "A username can hold letters, numbers, dots and underscores." });
+      }
+      if (await userByHandle(wanted, { id: users.id })) {
+        return reply.code(409).send({ error: "That username is taken. Try another." });
+      }
+
       const [made] = await db
         .insert(users)
         .values({
           email: found.email,
-          username: `@${String(body.data.username).replace(/^@+/, "")}`,
+          username: wanted,
           passwordHash: await hashPassword(body.data.password),
           // The invitation went to this address and they opened it, which is
           // the same proof a verification code gives.

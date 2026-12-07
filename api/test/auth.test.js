@@ -168,3 +168,76 @@ test("an unknown email still answers ok, so accounts stay private", async () => 
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().devCode, undefined);
 });
+
+// Signing in with the name you chose, not the address somebody else chose
+// for you. A print shop never types an email: the invitation goes to the
+// address on their application, and the end of it asks for a username and a
+// password. Those are the two things they have.
+const invited = {
+  email: "shop@vantaorigin.test",
+  password: "supersecret1",
+  username: "PrintShop",
+};
+
+test("an account can be signed in to by username as well as by email", async () => {
+  const made = await app.inject({ method: "POST", url: "/auth/signup", payload: invited });
+  assert.equal(made.statusCode, 201);
+  assert.equal(made.json().user.username, "@PrintShop");
+
+  const byEmail = await app.inject({
+    method: "POST",
+    url: "/auth/signin",
+    payload: { email: invited.email, password: invited.password },
+  });
+  assert.equal(byEmail.statusCode, 200);
+
+  const byUsername = await app.inject({
+    method: "POST",
+    url: "/auth/signin",
+    payload: { email: "@PrintShop", password: invited.password },
+  });
+  assert.equal(byUsername.statusCode, 200);
+  assert.equal(byUsername.json().user.email, invited.email);
+});
+
+test("the @ and the capitals are optional in a username", async () => {
+  for (const typed of ["PrintShop", "@printshop", "printshop", " @PRINTSHOP "]) {
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/signin",
+      payload: { email: typed, password: invited.password },
+    });
+    assert.equal(res.statusCode, 200, `${typed} did not sign in`);
+    assert.equal(res.json().user.email, invited.email);
+  }
+});
+
+test("a username nobody holds answers exactly like a wrong password", async () => {
+  const unknown = await app.inject({
+    method: "POST",
+    url: "/auth/signin",
+    payload: { email: "@nobody_at_all", password: invited.password },
+  });
+  const wrong = await app.inject({
+    method: "POST",
+    url: "/auth/signin",
+    payload: { email: invited.username, password: "not-the-password" },
+  });
+
+  assert.equal(unknown.statusCode, 401);
+  assert.equal(wrong.statusCode, 401);
+  // The same words both ways. A different message either way would say
+  // whether the name exists, which is the thing this form must not say.
+  assert.equal(unknown.json().error, wrong.json().error);
+});
+
+test("an address is never read as a username, or the other way round", async () => {
+  // normaliseHandle would turn this into "@shop@vantaorigin.test", which no
+  // username can be, so it must not find the account by the handle route.
+  const asHandle = await app.inject({
+    method: "POST",
+    url: "/auth/signin",
+    payload: { email: "@shop@vantaorigin.test", password: invited.password },
+  });
+  assert.equal(asHandle.statusCode, 401);
+});

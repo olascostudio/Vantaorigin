@@ -35,6 +35,10 @@ const LINK_COLUMNS = [
       // The only way into the print side used to be an invitation, so a
       // shop that found us on its own had nowhere to knock.
       { label: "Print for us", to: "/print/apply" },
+      // And an approved shop had nowhere to come back to: the portal is at
+      // /print, and the invitation email was the only place that address
+      // was ever written down.
+      { label: "Print partner sign in", to: "/signin?next=/print" },
       { label: "Blog", to: "/blog" },
     ],
   },

@@ -214,6 +214,35 @@ test("accepting makes an account that has the studio, and burns the link", async
   );
 });
 
+// A username has to be one a page address can hold, and one no other
+// account holds, or the handle it becomes means two people and the person
+// who chose it can never sign in by name.
+test("an invited creator cannot take a username that is already spoken for", async () => {
+  const invite = await inviteTo("clash@example.test");
+
+  // @newcreator was taken further up. Only the capitals differ, which is
+  // the collision signup has always refused.
+  const clash = await post(`/studio/invite/${invite.token}/accept`, "", {
+    username: "NewCreator",
+    password: "supersecret1",
+  });
+  assert.equal(clash.statusCode, 409);
+  assert.match(clash.json().error, /taken/);
+
+  const spaced = await post(`/studio/invite/${invite.token}/accept`, "", {
+    username: "new creator",
+    password: "supersecret1",
+  });
+  assert.equal(spaced.statusCode, 400);
+  assert.match(spaced.json().error, /letters, numbers/);
+
+  // Neither refusal spent the link.
+  const ok = await post(`/studio/invite/${invite.token}/accept`, "", {
+    username: "clashfree",
+    password: "supersecret1",
+  });
+  assert.equal(ok.statusCode, 201);
+});
 test("an invited creator sees only their own books", async () => {
   const first = await inviteTo("one@example.test");
   await post(`/studio/invite/${first.token}/accept`, "", {

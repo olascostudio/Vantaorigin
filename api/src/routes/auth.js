@@ -75,6 +75,16 @@ const credentials = z.object({
   password: z.string().min(8, "Use at least 8 characters"),
 });
 
+// Signing in takes an email address or a username, so it cannot reuse
+// `credentials`: that one means a real address, which is right for signing
+// up and wrong here. The field is still called `email` because that is what
+// it is called on the wire, and the two halves of the deploy do not land at
+// the same moment.
+const signInBody = z.object({
+  email: z.string().trim().min(1, "Enter your email address or username"),
+  password: z.string().min(8, "Use at least 8 characters"),
+});
+
 const signUpBody = credentials.extend({
   username: z
     .string()
@@ -182,16 +192,25 @@ export default async function authRoutes(app) {
   });
 
   app.post("/auth/signin", GUESSING, async (request, reply) => {
-    const body = credentials.parse(request.body);
-    const [user] = await db
+    const body = signInBody.parse(request.body);
+    const typed = body.email.trim();
+
+    // The address first, then the handle. userByHandle compares in lower
+    // case and signup refuses two names that differ only by their capitals,
+    // so there is exactly one account a handle can mean. An address sent
+    // through it normalises to "@me@example.com", which no username can be,
+    // so there is no crossing over between the two.
+    const [byEmail] = await db
       .select()
       .from(users)
-      .where(eq(users.email, body.email.toLowerCase()))
+      .where(eq(users.email, typed.toLowerCase()))
       .limit(1);
+    const user = byEmail ?? (await userByHandle(typed));
 
-    // Same answer either way, so this cannot be used to discover emails.
+    // Same answer whichever half is wrong, so neither an address nor a
+    // username can be discovered from this form.
     if (!user || !(await verifyPassword(user.passwordHash, body.password))) {
-      return reply.code(401).send({ error: "Email or password is incorrect" });
+      return reply.code(401).send({ error: "Email, username or password is incorrect" });
     }
 
     const session = await createSession(user.id);

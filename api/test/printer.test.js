@@ -197,6 +197,72 @@ test("accepting makes an account, attaches it to the shop, and burns the invite"
   assert.equal(link.agreementVersion, AGREEMENT_VERSION);
 });
 
+// The whole of what a print shop was handed: a username and a password.
+// They never typed the address, which is the one on their application, so
+// the username is the thing they will come back with.
+test("the shop signs in with the username it chose, and lands in its portal", async () => {
+  const signIn = await app.inject({
+    method: "POST",
+    url: "/auth/signin",
+    payload: { email: "@printfactory", password: "supersecret1" },
+  });
+  assert.equal(signIn.statusCode, 200);
+  assert.equal(signIn.json().user.email, "newprinter@example.test");
+
+  const mine = await app.inject({
+    method: "GET",
+    url: "/me/printer",
+    headers: { cookie: cookieFrom(signIn) },
+  });
+  assert.equal(mine.statusCode, 200);
+  assert.equal(mine.json().printer.name, "Printfactory");
+});
+
+test("a username another account holds is refused, and the invite survives", async () => {
+  const invite = await inviteTo(shop.id, "second@example.test");
+
+  // @printfactory is taken by the test above. Differing only by capitals is
+  // the case signup has always refused, because the two would share a page
+  // address, and because a handle that means two accounts means neither can
+  // be signed in to by name.
+  const clash = await post(`/print/invite/${invite.token}/accept`, "", {
+    accepted: true,
+    agreementVersion: AGREEMENT_VERSION,
+    username: "PrintFactory",
+    password: "supersecret1",
+  });
+  assert.equal(clash.statusCode, 409);
+  assert.match(clash.json().error, /taken/);
+
+  // Refused before anything was written, so they can try again on the same
+  // link rather than asking an admin for a new one.
+  const still = await app.inject({ method: "GET", url: `/print/invite/${invite.token}` });
+  assert.equal(still.statusCode, 200);
+
+  const ok = await post(`/print/invite/${invite.token}/accept`, "", {
+    accepted: true,
+    agreementVersion: AGREEMENT_VERSION,
+    username: "secondpress",
+    password: "supersecret1",
+  });
+  assert.equal(ok.statusCode, 201);
+});
+
+test("a username a page address cannot hold is refused", async () => {
+  const invite = await inviteTo(shop.id, "spacey@example.test");
+
+  for (const username of ["print factory", "print@factory", "print/factory"]) {
+    const res = await post(`/print/invite/${invite.token}/accept`, "", {
+      accepted: true,
+      agreementVersion: AGREEMENT_VERSION,
+      username,
+      password: "supersecret1",
+    });
+    assert.equal(res.statusCode, 400, `${username} was allowed through`);
+    assert.match(res.json().error, /letters, numbers/);
+  }
+});
+
 test("agreeing to a version we no longer show is refused", async () => {
   const invite = await inviteTo(shop.id, "old@example.test");
   const res = await post(`/print/invite/${invite.token}/accept`, "", {
