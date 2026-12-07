@@ -103,6 +103,40 @@ export const button = (text, href) => `
     </tr>
   </table>`;
 
+// A short list of label and value: what was ordered, what it cost, where it
+// is going. Every order email needs the same one, so it is built here once
+// rather than laid out again in each letter with its own idea of the
+// spacing.
+//
+// Rows with no value are dropped, so a template can pass a fact it does not
+// always have (a tracking number, a note) without branching around it.
+//
+// Right-aligned values and a hairline under each row, because the reader is
+// scanning for one number rather than reading prose.
+export const facts = (rows) => `
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:22px 0 0;border-collapse:collapse;">
+    ${rows
+      .filter(([, value]) => value !== null && value !== undefined && value !== "")
+      .map(
+        ([label, value]) => `<tr>
+      <td style="padding:8px 0;border-bottom:1px solid ${RULE};color:${BODY};font-size:14px;word-break:break-word;line-height:1.5;">${escape(
+          label
+        )}</td>
+      <td align="right" style="padding:8px 0;border-bottom:1px solid ${RULE};color:${INK};font-size:14px;word-break:break-word;font-weight:bold;line-height:1.5;">${escape(
+          value
+        )}</td>
+    </tr>`
+      )
+      .join("")}
+  </table>`;
+
+// The same list for the plain part, which is the one some people read.
+export const factLines = (rows) =>
+  rows
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([label, value]) => `${label}: ${value}`)
+    .join("\n");
+
 // The newsletter flag picks the header, and changes the footer's reason line:
 // an issue goes to people who joined a list, which is not the same as having
 // an account.
@@ -176,7 +210,7 @@ export function shell({ preview = "", body, unsubscribeUrl = "", preferencesUrl 
                   // get it, and an unsubscribe that was really "too many" is a
                   // reader lost to a missing setting.
                   preferencesUrl
-                    ? `<p style="margin:8px 0 0;color:${MUTED};font-size:13px;line-height:1.5;"><a href="${preferencesUrl}" style="color:${MUTED};text-decoration:underline;">Choose what you hear about</a> &mdash; pause for a month, or hear less.</p>`
+                    ? `<p style="margin:8px 0 0;color:${MUTED};font-size:13px;line-height:1.5;"><a href="${preferencesUrl}" style="color:${MUTED};text-decoration:underline;">Choose what you hear about</a>: pause for a month, or hear less.</p>`
                     : ""
                 }
                 <p style="margin:8px 0 0;color:${MUTED};font-size:13px;">© ${year} VantaOrigin.com, All Rights Reserved.</p>
