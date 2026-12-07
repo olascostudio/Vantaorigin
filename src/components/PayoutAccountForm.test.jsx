@@ -24,7 +24,7 @@ const hands = () => ({
   onSave: vi.fn(),
   onRequestChange: vi.fn(),
   onCancelChange: vi.fn(),
-  onConfirmChange: vi.fn(),
+  onResend: vi.fn(),
 });
 
 let on;
@@ -321,23 +321,28 @@ describe("changing an account that already exists", () => {
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
-  it("can be called off, and can be confirmed", () => {
+  it("can be called off, and the letter can be sent again", () => {
     show({ account: ACCOUNT, pending: { ...ACCOUNT, accountNumber: "9988776655", id: "chg_1" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel this change" }));
     expect(on.onCancelChange).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirm it now" }));
-    expect(on.onConfirmChange).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
+    expect(on.onResend).toHaveBeenCalledTimes(1);
   });
 
-  // The confirm has to name the change it is confirming, or it confirms
-  // whatever is in storage when the click lands: the checker reproduced
-  // the screen showing one account and the money going to another.
-  it("confirms the change it is showing, by name", () => {
-    show({ account: ACCOUNT, pending: { ...ACCOUNT, accountNumber: "9988776655", id: "chg_7" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm it now" }));
-    expect(on.onConfirmChange).toHaveBeenCalledWith("chg_7");
+  // The one that would be easiest to put back by accident. This screen is
+  // reached by being signed in; if being signed in could also confirm,
+  // the email would be guarding nothing, and somebody who got into the
+  // login could move the money on their own.
+  it("offers no way at all to confirm from here", () => {
+    const { container } = show({
+      account: ACCOUNT,
+      pending: { ...ACCOUNT, accountNumber: "9988776655", id: "chg_7" },
+    });
+    const labels = [...container.querySelectorAll("button")].map((b) => b.textContent.trim());
+    expect(labels).toEqual(["Send it again", "Cancel this change"]);
+    for (const label of labels) expect(label).not.toMatch(/confirm/i);
   });
 
   it("holds every button still while one is in flight", () => {
@@ -346,7 +351,7 @@ describe("changing an account that already exists", () => {
       pending: { ...ACCOUNT, accountNumber: "9988776655", id: "chg_1" },
       busy: true,
     });
-    expect(screen.getByRole("button", { name: "Confirm it now" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send it again" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel this change" })).toBeDisabled();
   });
 

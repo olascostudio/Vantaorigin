@@ -9,7 +9,7 @@
 // Admin only, by the same gate as the rest of the admin. Nothing here is
 // reachable by a creator: these are the numbers their prices are judged
 // against, and a creator who could edit them could price below cost.
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "../db/client.js";
@@ -274,6 +274,36 @@ export default async function distributionAdminRoutes(app) {
     }
     if (body.data.estDaysMax < body.data.estDaysMin) {
       return reply.code(400).send({ error: "The longest delivery cannot be shorter than the shortest" });
+    }
+
+    // One rate per country per region, corrected rather than duplicated.
+    //
+    // delivery_rates_country_region_key is a unique index, and this was a
+    // bare insert, so saving a rate for somewhere that already had one threw
+    // and came back as "Something went wrong". Nothing told whoever typed it
+    // that a rate was already there, or which of the two numbers the site
+    // was going to use. The sibling route for printer costs has done it this
+    // way from the start, for the same reason.
+    const [existing] = await db
+      .select()
+      .from(deliveryRates)
+      .where(
+        and(
+          eq(deliveryRates.countryCode, body.data.countryCode),
+          body.data.region
+            ? eq(deliveryRates.region, body.data.region)
+            : isNull(deliveryRates.region)
+        )
+      )
+      .limit(1);
+
+    if (existing) {
+      const [updated] = await db
+        .update(deliveryRates)
+        .set({ ...body.data, updatedAt: new Date() })
+        .where(eq(deliveryRates.id, existing.id))
+        .returning();
+      return updated;
     }
 
     const [made] = await db.insert(deliveryRates).values(body.data).returning();

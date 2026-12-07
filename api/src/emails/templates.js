@@ -301,3 +301,56 @@ export function termsChangeEmail({ user, version, effectiveDate, summary, url = 
     ].join("\n"),
   };
 }
+
+// Somebody has asked to change where their money is sent.
+//
+// This is the whole security of the payout account: until this link is
+// opened, the money keeps going to the old account, so getting into the
+// login is not enough to redirect a payout. The letter therefore has to
+// do two jobs at once. It has to let the person who asked finish the job
+// in one click, and it has to tell the person who did not ask, loudly
+// enough that they act on it, that somebody is moving their money.
+export function payoutChangeEmail({ user, confirmUrl, bankName, last4, hours }) {
+  const name = firstName(user);
+  const body = `
+    ${p(`Hi ${escape(name)},`, { top: 0 })}
+    ${p(
+      `Somebody asked to send your VantaOrigin payments to a new account: ${strong(
+        `${bankName}, ending ${last4}`
+      )}.`
+    )}
+    ${p(
+      `We have not changed anything. Your money is still going to the account you already had, and it will keep going there until you press the button below.`
+    )}
+    ${button("Yes, use the new account", confirmUrl)}
+    ${p(`This link works once and expires in ${strong(`${hours} hours`)}.`)}
+    ${p(
+      `${strong(
+        "If this was not you"
+      )}, do not press it. Change your password straight away and tell us at hello@vantaorigin.com. Your money has not moved.`
+    )}
+    ${p("Stay secured,", { top: 34 })}
+    ${p(strong("VantaOrigin Security Team."), { top: 2 })}
+  `;
+
+  return {
+    subject: "Confirm where your VantaOrigin payments go",
+    html: shell({ preview: `Confirm the new account ending ${last4}`, body }),
+    text: [
+      `Hi ${name},`,
+      "",
+      `Somebody asked to send your VantaOrigin payments to a new account: ${bankName}, ending ${last4}.`,
+      "",
+      "We have not changed anything. Your money is still going to the account you already had, and it will keep going there until you open the link below.",
+      "",
+      confirmUrl,
+      "",
+      `This link works once and expires in ${hours} hours.`,
+      "",
+      "If this was not you, do not open it. Change your password straight away and tell us at hello@vantaorigin.com. Your money has not moved.",
+      "",
+      "Stay secured,",
+      "VantaOrigin Security Team.",
+    ].join("\n"),
+  };
+}

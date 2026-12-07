@@ -7,7 +7,7 @@
 // never added together into a number that is true of nothing.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 
 const dataDir = ".pglite-creator-sales-test";
 process.env.DATABASE_URL = `pglite://${dataDir}`;
@@ -179,19 +179,22 @@ test("naira and pounds are held apart rather than added together", async () => {
   assert.equal(summary.awaitingFulfilment, 2, "paid is not yet fulfilled");
 });
 
-test("a completed order stops being held and stops awaiting fulfilment", async () => {
+test("a delivered order stops being held and stops awaiting fulfilment", async () => {
   const [book] = await db.select().from(schema.books).where(eq(schema.books.publicId, "bk-mine"));
   const done = await placeOrder({
     bookId: book.id,
     creatorId: oneId,
     currency: "NGN",
     shareMinor: 111111,
-    status: "completed",
+    // "delivered", not "completed". This test used to write a status the
+    // system has never produced, so it passed while the real dashboard
+    // held every share forever.
+    status: "delivered",
   });
   assert.ok(done.publicId);
 
   const summary = await get("/me/studio/summary", one).then((r) => r.json());
-  assert.equal(summary.heldMinor.NGN, 400000, "the completed order's share is no longer held");
+  assert.equal(summary.heldMinor.NGN, 400000, "the delivered order's share is no longer held");
   assert.equal(summary.awaitingFulfilment, 2, "and it is not awaiting fulfilment either");
 
   // It is still one of their orders, though. Settled is not deleted.
@@ -223,4 +226,57 @@ test("two ledger lines against one order are summed, not overwritten", async () 
   const list = await get("/me/studio/orders", one).then((r) => r.json());
   const row = list.orders.find((entry) => entry.publicId === order.publicId);
   assert.equal(row.yourShareMinor, 250000);
+});
+
+// The bug that made the test above pass while the dashboard was wrong.
+//
+// SETTLED and DONE named statuses the system has never written. Nothing
+// caught it, because every test that exercised them wrote the status
+// straight into the database. So this reads the route that actually moves
+// an order and checks the dashboard speaks the same words.
+test("the dashboard's idea of a finished order is the one the system can produce", async () => {
+  const { ORDER_STATUSES } = await import("../src/routes/creator-sales.js");
+  const source = await readFile(new URL("../src/routes/printer.js", import.meta.url), "utf8");
+
+  // What the printer's route will accept, read from the route rather than
+  // repeated here.
+  //
+  // Anchored on "status:" rather than on any z.enum in the file. The loose
+  // version passed today because printer.js happens to hold exactly one
+  // enum, and would have started failing on a trim size or a courier the
+  // moment somebody added a second, which is a test that cries about
+  // something it was never watching.
+  const found = [...source.matchAll(/\bstatus:\s*z\.enum\(\[([^\]]*)\]\)/g)];
+  assert.equal(found.length, 1, "one route moves an order; if that changed, read it again");
+
+  const accepted = [...found[0][1].matchAll(/"([a-z_]+)"/g)].map((word) => word[1]);
+
+  assert.ok(accepted.includes("in_production"), "the printer can start a job");
+  assert.ok(accepted.includes("shipped"), "and ship it");
+
+  for (const status of accepted) {
+    assert.ok(
+      ORDER_STATUSES.includes(status),
+      `the printer can set "${status}" and the dashboard does not know the word`
+    );
+  }
+
+  // And the two the dashboard treats as final are real ones.
+  assert.ok(ORDER_STATUSES.includes("delivered"));
+  assert.ok(ORDER_STATUSES.includes("cancelled"));
+  assert.ok(!ORDER_STATUSES.includes("completed"), "nothing writes this");
+  assert.ok(!ORDER_STATUSES.includes("refunded"), "nor this");
+
+  // The sets themselves, not just the list beside them. Asserting only on
+  // ORDER_STATUSES left the actual decision uncovered: somebody could put
+  // "completed" back into SETTLED and this test would have shrugged.
+  const { SETTLED, DONE } = await import("../src/routes/creator-sales.js");
+  for (const [name, set] of [["SETTLED", SETTLED], ["DONE", DONE]]) {
+    for (const status of set) {
+      assert.ok(ORDER_STATUSES.includes(status), `${name} names "${status}", which nothing writes`);
+    }
+  }
+  assert.ok(SETTLED.has("delivered"), "delivered money stops being held");
+  assert.ok(!SETTLED.has("shipped"), "shipped is not delivered, and the money is not final");
+  assert.ok(DONE.has("delivered"), "a delivered order is not awaiting fulfilment");
 });

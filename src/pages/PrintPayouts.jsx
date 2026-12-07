@@ -14,7 +14,7 @@ import {
   savePayoutAccount,
   requestPayoutChange,
   cancelPayoutChange,
-  confirmPayoutChange,
+  resendPayoutEmail,
   said,
 } from "../data/payouts.js";
 
@@ -116,7 +116,7 @@ export default function PrintPayouts() {
             onSave={run(savePayoutAccount)}
             onRequestChange={run(requestPayoutChange)}
             onCancelChange={() => run(cancelPayoutChange)()}
-            onConfirmChange={(asked) => run(confirmPayoutChange)(asked)}
+            onResend={() => run(resendPayoutEmail)()}
           />
         )}
 

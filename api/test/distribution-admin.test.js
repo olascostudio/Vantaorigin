@@ -17,6 +17,7 @@ process.env.ADMIN_EMAILS = "boss@vantaorigin.test";
 const { buildApp } = await import("../src/app.js");
 const { migrate } = await import("../src/db/migrate.js");
 const { endConnection, db, schema } = await import("../src/db/client.js");
+const { eq } = await import("drizzle-orm");
 
 let app;
 let admin;
@@ -528,4 +529,74 @@ test("only an admin can open a country", async () => {
     payload: { enabled: true },
   });
   assert.notEqual(res.statusCode, 200);
+});
+
+// Saving a rate for somewhere that already has one.
+//
+// delivery_rates_country_region_key is a unique index and this route did a
+// bare insert, so typing the Lagos rate a second time threw and came back
+// as a flat 500 "Something went wrong". Nobody was told a rate was already
+// there, or which of the two numbers the site was about to use. It turned up
+// by driving the whole flow twice against a running server, which is exactly
+// how an admin would meet it: correct a number, save, get an error that says
+// nothing.
+test("a rate for a country that already has one corrects it, rather than throwing", async () => {
+  const send = (parcel) =>
+    app.inject({
+      method: "POST",
+      url: "/admin/distribution/delivery-rates",
+      headers: { cookie: admin },
+      payload: {
+        countryCode: "GB",
+        region: null,
+        parcelCostMinor: parcel,
+        extraCopyMinor: "10000",
+        estDaysMin: 1,
+        estDaysMax: 3,
+        courier: "Royal Mail",
+        isPlaceholder: false,
+      },
+    });
+
+  const first = await send("500000");
+  assert.equal(first.statusCode, 201);
+
+  const again = await send("640000");
+  assert.ok(again.statusCode < 400, `got ${again.statusCode}: ${again.body}`);
+  assert.equal(again.json().parcelCostMinor, 640000, "the new number is the one that stuck");
+
+  // And there is still one rate, not two, because the lookup that prices an
+  // order takes the first row it finds and would otherwise depend on which
+  // of the two came back first.
+  const rows = await db
+    .select()
+    .from(schema.deliveryRates)
+    .where(eq(schema.deliveryRates.countryCode, "GB"));
+  assert.equal(rows.length, 1, "one country, one rate");
+  assert.equal(rows[0].parcelCostMinor, 640000);
+});
+
+// A region is part of what makes a rate unique, so Lagos and the rest of
+// Nigeria are two rates and must not overwrite one another.
+test("a region of its own is a different rate, not the same one corrected", async () => {
+  const lagos = await app.inject({
+    method: "POST",
+    url: "/admin/distribution/delivery-rates",
+    headers: { cookie: admin },
+    payload: {
+      countryCode: "GB",
+      region: "Scotland",
+      parcelCostMinor: "720000",
+      estDaysMin: 2,
+      estDaysMax: 5,
+      isPlaceholder: false,
+    },
+  });
+  assert.equal(lagos.statusCode, 201);
+
+  const rows = await db
+    .select()
+    .from(schema.deliveryRates)
+    .where(eq(schema.deliveryRates.countryCode, "GB"));
+  assert.equal(rows.length, 2, "the countrywide rate and the Scottish one");
 });
