@@ -1,13 +1,15 @@
-// The four journeys, and the order of screens in each.
+// The journeys, and the order of screens in each.
 //
-// One entry per party, because the question each of them is asking is
-// different. A creator wants to know what they get paid. A reader wants to
-// know when it arrives. A printer wants to know what to print and where to
-// send it. You want to know that the money adds up.
+// One entry per party outside the building, because the question each of
+// them is asking is different. The fourth, yours, was a drawn copy of a
+// screen that now exists for real, so it was taken out: /flows/admin lands
+// on the real admin.
+//
+// A creator wants to know what they get paid. A reader wants to know when
+// it arrives. A printer wants to know what to print and where to send it.
 import * as Buyer from "./buyer/BuyerScreens.jsx";
 import * as Creator from "./creator/CreatorScreens.jsx";
 import * as Printer from "./printer/PrinterScreens.jsx";
-import * as Admin from "./admin/AdminScreens.jsx";
 
 export const FLOWS = [
   {
@@ -211,82 +213,6 @@ export const FLOWS = [
       {
         title: "Payment requested",
         render: Printer.Requested,
-      },
-    ],
-  },
-  {
-    slug: "admin",
-    name: "Admin flow",
-    who: "You. Where we sell, who prints, what goes wrong, and where every naira went.",
-    tint: "#4ea1ff", // design-drift: allow
-    screens: [
-      {
-        title: "Distribution",
-        render: Admin.Overview,
-      },
-      {
-        title: "Where we sell",
-        render: Admin.Countries,
-      },
-      {
-        title: "Can we actually print?",
-        render: Admin.Coverage,
-      },
-      {
-        title: "Readers waiting",
-        render: Admin.Waiting,
-      },
-      {
-        title: "Presses",
-        render: Admin.Presses,
-      },
-      {
-        title: "Shops waiting on you",
-        render: Admin.Review,
-      },
-      {
-        title: "Stopping a press",
-        render: Admin.Stop,
-      },
-      {
-        title: "Orders that went wrong",
-        render: Admin.Queue,
-      },
-      {
-        title: "One order",
-        render: Admin.Order,
-      },
-      {
-        title: "A damage claim",
-        render: Admin.Claim,
-      },
-      {
-        title: "Money back",
-        render: Admin.Refund,
-      },
-      {
-        title: "A rights complaint",
-        render: Admin.Rights,
-      },
-      {
-        title: "A review that needs you",
-        render: Admin.Reviews,
-      },
-      {
-        title: "Creators selling",
-        render: Admin.Creators,
-      },
-      {
-        title: "Payment requests",
-        render: Admin.Requests,
-      },
-      {
-        title: "One payment request",
-        render: Admin.OneRequest,
-      },
-      {
-        title: "Payouts",
-        render: Admin.Payouts,
       },
     ],
   },

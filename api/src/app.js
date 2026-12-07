@@ -9,6 +9,7 @@ import { ZodError } from "zod";
 import { config, isProduction, placeholders } from "./config.js";
 import adminRoutes from "./routes/admin.js";
 import distributionAdminRoutes from "./routes/distribution-admin.js";
+import orderAdminRoutes from "./routes/orders-admin.js";
 import bookRoutes from "./routes/books.js";
 import creatorSalesRoutes from "./routes/creator-sales.js";
 import authRoutes from "./routes/auth.js";
@@ -269,6 +270,7 @@ export async function buildApp() {
   await app.register(newsletterRoutes);
   await app.register(newsletterAdminRoutes);
   await app.register(distributionAdminRoutes);
+  await app.register(orderAdminRoutes);
   await app.register(bookRoutes);
   await app.register(creatorSalesRoutes);
   await app.register(checkoutRoutes);
