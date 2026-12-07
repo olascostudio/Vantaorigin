@@ -8,9 +8,11 @@
 // not leave us holding somebody's account number. Those are asked once a
 // shop is approved and signed in, on /print/payouts.
 //
-// Nothing is sent anywhere. The API has no route for this yet, so it keeps
-// a draft in the browser between steps, and the last screen says plainly
-// that a person reads it.
+// It keeps a draft in the browser between steps, so a shop that closes
+// the tab halfway through does not start again, and posts the finished
+// thing to /printer-applications. The last screen says plainly that a
+// person reads it, because one does: approving it is a decision, not a
+// check somebody automated.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../data/pageMeta";
@@ -246,11 +248,11 @@ export default function PrintApply() {
   const who = form?.kind === "person" ? form.fullName : form?.companyName;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-studio-paper">
       <header className={`border-b px-5 py-4 sm:px-8 ${UI.divider}`}>
         <Link to="/" className="flex items-center gap-2.5">
           <img src={logoMark} alt="" className="h-7 w-auto" aria-hidden="true" />
-          <span className="font-ui text-base font-bold text-white">
+          <span className="font-ui text-base font-bold text-studio-ink">
             VantaOrigin <span className={UI.note}>for printers</span>
           </span>
         </Link>
@@ -264,7 +266,7 @@ export default function PrintApply() {
           </div>
         ) : sent ? (
           <div className="mx-auto max-w-[620px]">
-            <h1 className="font-ui text-3xl font-bold text-white sm:text-[40px]">
+            <h1 className="font-ui text-3xl font-bold text-studio-ink sm:text-[40px]">
               With us for review
             </h1>
             <p className={`mt-3 font-ui text-base leading-relaxed ${UI.note}`}>
@@ -323,7 +325,7 @@ export default function PrintApply() {
                         }}
                         disabled={n > at}
                         aria-current={here ? "step" : undefined}
-                        className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors enabled:hover:bg-white/5 disabled:cursor-default"
+                        className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors enabled:hover:bg-studio-paper disabled:cursor-default"
                       >
                         <span
                           className={`flex size-6 shrink-0 items-center justify-center rounded-full font-ui text-[11px] font-semibold tabular-nums ${
@@ -331,14 +333,14 @@ export default function PrintApply() {
                               ? "bg-studio-good text-white"
                               : here
                                 ? "bg-studio-brand text-white"
-                                : "bg-white/10 text-neutral-400"
+                                : "bg-studio-line text-studio-muted"
                           }`}
                         >
                           {done ? "✓" : n + 1}
                         </span>
                         <span
                           className={`font-ui text-[13px] ${
-                            here ? "font-semibold text-white" : UI.note
+                            here ? "font-semibold text-studio-ink" : UI.note
                           }`}
                         >
                           {name}
@@ -354,7 +356,7 @@ export default function PrintApply() {
               <p className="font-ui text-[13px] font-semibold uppercase tracking-[0.08em] text-studio-brand">
                 Step {at + 1} of {STEPS.length}
               </p>
-              <h1 className="mt-1.5 font-ui text-3xl font-bold text-white sm:text-[34px]">
+              <h1 className="mt-1.5 font-ui text-3xl font-bold text-studio-ink sm:text-[34px]">
                 {STEPS[at]}
               </h1>
 
@@ -483,7 +485,7 @@ export default function PrintApply() {
                               on ? UI.chosen : UI.unchosen
                             }`}
                           >
-                            <span className="block font-ui text-sm font-semibold text-white">
+                            <span className="block font-ui text-sm font-semibold text-studio-ink">
                               {name}
                             </span>
                             <span className={`mt-0.5 block font-ui text-xs ${UI.note}`}>
@@ -638,13 +640,13 @@ export default function PrintApply() {
                               className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border font-ui text-[11px] ${
                                 on
                                   ? "border-studio-brand bg-studio-brand text-white"
-                                  : "border-white/20"
+                                  : "border-studio-edge"
                               }`}
                             >
                               {on ? "✓" : ""}
                             </span>
                             <span className="min-w-0">
-                              <span className="block font-ui text-sm font-medium text-white">
+                              <span className="block font-ui text-sm font-medium text-studio-ink">
                                 {format.name}
                               </span>
                               <span className={`block font-ui text-xs ${UI.note}`}>
@@ -817,7 +819,7 @@ export default function PrintApply() {
                     <p className={`font-ui text-[13px] ${UI.note}`}>
                       So a 32 page full colour comic, saddle stitched, one copy, packed:
                     </p>
-                    <p className="mt-1 font-ui text-[22px] font-semibold tabular-nums text-white">
+                    <p className="mt-1 font-ui text-[22px] font-semibold tabular-nums text-studio-ink">
                       {naira(worked)}
                     </p>
                     <p className={`mt-1 font-ui text-xs ${UI.hint}`}>
