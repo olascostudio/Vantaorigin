@@ -37,8 +37,10 @@ const LINK_COLUMNS = [
       { label: "Print for us", to: "/print/apply" },
       // And an approved shop had nowhere to come back to: the portal is at
       // /print, and the invitation email was the only place that address
-      // was ever written down.
-      { label: "Print partner sign in", to: "/signin?next=/print" },
+      // was ever written down. /printers rather than the creator sign-in,
+      // which ends in the creators hub and reads as if the shop had joined
+      // something it did not join.
+      { label: "Print partner sign in", to: "/printers" },
       { label: "Blog", to: "/blog" },
     ],
   },

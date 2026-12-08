@@ -24,6 +24,7 @@ import Docs from "./pages/Docs";
 import Checkout from "./pages/Checkout";
 import OrderStatus from "./pages/OrderStatus";
 import PrintInvite from "./pages/PrintInvite";
+import PrintSignIn from "./pages/PrintSignIn";
 import PrintPortal from "./pages/PrintPortal";
 import Studio from "./pages/Studio";
 import StudioBooks from "./pages/StudioBooks";
@@ -134,8 +135,19 @@ export default function App() {
             and a session is the thing it guards against. */}
         <Route path="/payouts/confirm" element={<PayoutConfirm />} />
         <Route path="/print/invite/:token" element={<PrintInvite />} />
-        <Route path="/print" element={<RequireAuth><PrintPortal /></RequireAuth>} />
-        <Route path="/print/payouts" element={<RequireAuth><PrintPayouts /></RequireAuth>} />
+        {/* The shop's own door. /signin is written for creators and ends in
+            the creators hub, which is not where a print shop was going and
+            not what it signed up to. */}
+        <Route path="/printers" element={<PrintSignIn />} />
+        <Route path="/print/signin" element={<Navigate to="/printers" replace />} />
+        <Route
+          path="/print"
+          element={<RequireAuth to="/printers"><PrintPortal /></RequireAuth>}
+        />
+        <Route
+          path="/print/payouts"
+          element={<RequireAuth to="/printers"><PrintPayouts /></RequireAuth>}
+        />
         {/* Live, and not open. Linked only from the bottom of the admin,
             and admin behind that link too, because a door whose only
             protection is that nobody was told about it is not protected. */}

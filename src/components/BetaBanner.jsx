@@ -25,7 +25,19 @@ const REMEMBERED = "vantaorigin.beta-banner.dismissed";
 
 // Nobody signed in and working needs a beta notice across their workspace,
 // and these pages are nobody else's business anyway.
-const PRIVATE = ["/creators-hub", "/settings", "/admin", "/signin", "/signup", "/auth", "/forgot-password"];
+const PRIVATE = [
+  "/creators-hub",
+  "/settings",
+  "/admin",
+  "/signin",
+  "/signup",
+  "/auth",
+  "/forgot-password",
+  // The print partner's door and the portal behind it. A shop signing in to
+  // find its job queue is working, not browsing.
+  "/printers",
+  "/print",
+];
 
 // Browser storage is not always there: a private window, blocked site data,
 // or an embedded view can throw on the way in or out.

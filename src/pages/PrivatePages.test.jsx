@@ -44,6 +44,9 @@ describe("private pages ask not to be indexed", () => {
     "/signup/verify",
     "/forgot-password",
     "/auth",
+    // The print partner's door. Not a page to be found from a search: the
+    // shop is sent here by its invitation or by the footer.
+    "/printers",
     "/settings",
     "/creators-hub",
     "/creators-hub/subscribers",

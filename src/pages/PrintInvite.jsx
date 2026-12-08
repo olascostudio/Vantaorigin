@@ -62,7 +62,10 @@ export default function PrintInvite() {
         username: form.username,
         password: form.password,
       });
-      navigate(done.nextStep === "portal" ? "/print" : "/signin?next=/print");
+      // /printers, not the creator sign-in: a shop that has just chosen a
+      // username and password should be asked for them on a page that
+      // expects a shop and lets out into the portal.
+      navigate(done.nextStep === "portal" ? "/print" : "/printers");
     } catch (error) {
       setProblem(error.message || "That did not go through.");
       setSending(false);
