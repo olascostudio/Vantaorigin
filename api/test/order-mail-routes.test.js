@@ -170,6 +170,57 @@ after(async () => {
   await rm(dataDir, { recursive: true, force: true });
 });
 
+// Until this was wired the buyer heard nothing between paying and the
+// parcel shipping. The confirmation that would normally come first is
+// still unwired, because it carries instructions for paying into an
+// account we do not have, so this is their first letter and the only
+// place their order link has ever appeared.
+test("recording a payment sends the buyer a receipt with their way back in", async () => {
+  const order = await buyOne();
+  const after = since();
+
+  const res = await payFor(order);
+  assert.equal(res.statusCode, 200);
+
+  const letters = after().filter((m) => m.template === "payment_received");
+  assert.equal(letters.length, 1, "the buyer was not told, or was told twice");
+  assert.equal(letters[0].to, "reader@example.test");
+  assert.ok(letters[0].html.includes("Killionaire"), "it did not say what was paid for");
+
+  // The whole total, not the book's share of it. A receipt quoting the
+  // retail price alone is the wrong number to somebody who also paid for
+  // delivery.
+  const paid = res.json();
+  const whole = `${Math.round(Number(paid.totalMinor) / 100)}`;
+  assert.ok(
+    letters[0].html.replace(/,/g, "").includes(whole),
+    `the receipt did not carry the total ${whole}`
+  );
+
+  // The token is the whole of their authorisation and exists nowhere
+  // else. A receipt without it is a receipt they cannot act on.
+  assert.ok(
+    letters[0].html.includes(`/order/${order.publicId}?token=`),
+    "the receipt carried no order link"
+  );
+});
+
+test("a payment that is refused sends the buyer nothing", async () => {
+  // The second press gets a 409. A receipt for a payment that was not
+  // recorded is worse than no receipt.
+  const order = await buyOne();
+  await payFor(order);
+
+  const after = since();
+  const second = await payFor(order);
+
+  assert.equal(second.statusCode, 409);
+  assert.equal(
+    after().filter((m) => m.template === "payment_received").length,
+    0,
+    "a refused payment still sent a receipt"
+  );
+});
 test("recording a payment tells the shop there is work", async () => {
   const order = await buyOne();
   const after = since();

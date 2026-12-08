@@ -22,7 +22,7 @@ import { z } from "zod";
 import { db } from "../db/client.js";
 import { orderEvents, orderItems, orders, printers } from "../db/schema.js";
 import { requireAdmin } from "./admin.js";
-import { tellPrinterAboutJob } from "../emails/order-mail.js";
+import { tellBuyerWeArePaid, tellPrinterAboutJob } from "../emails/order-mail.js";
 
 const LIST_LIMIT = 100;
 
@@ -228,6 +228,12 @@ export default async function orderAdminRoutes(app) {
     });
 
     const items = await db.select().from(orderItems).where(eq(orderItems.orderId, paid.id));
+
+    // The buyer first: they paid, and until this letter they have had
+    // nothing from us at all. It also carries the only copy of their order
+    // link, so it is the one thing standing between them and an order they
+    // cannot look at.
+    await tellBuyerWeArePaid(app, { order: paid, title: items[0]?.title });
 
     // The shop was chosen at checkout, from the cost band the buyer's price
     // was built from, so there is nothing to decide here: either this order

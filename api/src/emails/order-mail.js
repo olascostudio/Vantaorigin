@@ -15,6 +15,7 @@ import { mailer } from "../adapters/email.js";
 import { TRANSACTIONAL } from "../email-classes.js";
 import {
   orderShippedEmail,
+  paymentReceivedEmail,
   printJobEmail,
   printerApplicationAcceptedEmail,
   printerApplicationDeclinedEmail,
@@ -79,6 +80,36 @@ async function tell(app, template, build, about = {}) {
     return false;
   }
 }
+
+// A payment was recorded. The buyer hears first, because they are the one
+// who parted with the money and the only one waiting on confirmation that
+// it arrived.
+//
+// This is the first letter they get at all. The order confirmation that
+// would normally come before it carries instructions for how to pay, and
+// those need an account to pay into that we do not have yet, so it stays
+// unwired. That makes this letter the only place the buyer is given their
+// order link, and the token in that link is the whole of their
+// authorisation: it exists here and nowhere else.
+export const tellBuyerWeArePaid = (app, { order, title }) =>
+  tell(
+    app,
+    "payment_received",
+    () => ({
+      to: order?.buyerEmail,
+      ...paymentReceivedEmail({
+        name: order?.buyerName,
+        title,
+        // The whole of what they paid, not the book's share of it. Delivery
+        // and fees were on the page they paid from, so a receipt that
+        // quoted only the retail price would read as the wrong number.
+        amountMinor: order?.totalMinor,
+        currency: order?.currency,
+        orderUrl: orderLink(order),
+      }),
+    }),
+    { orderPublicId: order?.publicId }
+  );
 
 // The printer marked it shipped. The tracking number is the point.
 export const tellBuyerItShipped = (app, { order, title }) =>
