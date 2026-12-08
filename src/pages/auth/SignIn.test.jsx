@@ -81,7 +81,21 @@ describe("Signing in", () => {
   it("will not be sent to another site by its own address bar", async () => {
     // "//evil.test" is an absolute URL with the scheme left off, which is the
     // form that gets past a check for "does it start with a slash".
-    for (const nowhere of ["//evil.test", "https://evil.test", "evil.test"]) {
+    //
+    // "/\\evil.test" is the one the first version of this guard missed. A
+    // browser reads a backslash as a slash, so it parses to https://evil.test/
+    // exactly as the double slash does, while sailing through a test for
+    // "starts with / and not //". pushState refuses to change origin, so it
+    // threw rather than leaving the site, but a crafted link still signed
+    // somebody in and then landed them nowhere.
+    for (const nowhere of [
+      "//evil.test",
+      "/\\evil.test",
+      "/\\\\evil.test",
+      "https://evil.test",
+      "evil.test",
+      "/",
+    ]) {
       navigate.mockClear();
       const view = at(`/signin?next=${encodeURIComponent(nowhere)}`);
       fillIn("@printfactory");

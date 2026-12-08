@@ -38,11 +38,23 @@ export default function SignIn() {
 
   // Where to go afterwards. RequireAuth puts it in router state; the two
   // invitation pages navigate after a POST and can only put it in the
-  // query. A path on this site or nothing: an absolute URL here would be
-  // an open redirect, and //evil.test is absolute with the scheme missing.
+  // query.
+  //
+  // One slash, then something that is neither a slash nor a backslash. Both
+  // of those begin an authority rather than a path, because a browser reads
+  // a backslash as a slash: "//evil.test" and "/\evil.test" each parse to
+  // https://evil.test/. Refusing only the first was the earlier mistake.
+  //
+  // Nobody could have been sent off the site either way, because pushState
+  // will not change origin and throws instead, and the Google button hands
+  // this to the API, which has always had the rule below. What a crafted
+  // link did manage was to sign somebody in and then throw on the way to
+  // nowhere, which is reason enough to spell it properly.
+  //
+  // The same rule as safeNext in api/src/routes/google.js, deliberately: it
+  // is the same value, and it travels there when they use Google.
   const asked = new URLSearchParams(location.search).get("next");
-  const next =
-    asked && asked.startsWith("/") && !asked.startsWith("//") ? asked : null;
+  const next = typeof asked === "string" && /^\/[^/\\]/.test(asked) ? asked : null;
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(googleProblem || "");
   const [busy, setBusy] = useState(false);
