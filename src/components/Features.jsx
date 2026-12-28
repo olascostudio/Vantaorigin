@@ -24,16 +24,23 @@ import creator18 from "../assets/landing/features/creator-18.webp";
 const BUILDERS = [
   {
     title: "Character Profiles",
-    text: "Create dedicated profiles for every one of your characters.",
+    text: "A home for every hero and villain.",
+    to: "/character",
   },
-  { title: "Your page", text: "Bring your characters together in one customizable public space." },
+  {
+    title: "Your page",
+    text: "Your whole cast, under one roof.",
+    to: "/creators",
+  },
   {
     title: "One Shareable Link",
-    text: "Give your audience one link to discover all your characters and creative work.",
+    text: "One link, and they’re in your world.",
+    to: "/docs",
   },
   {
     title: "Easy Character Management",
-    text: "Create, edit, organize, and update your characters whenever you want.",
+    text: "They grow, and their page grows with them.",
+    to: "/help",
   },
 ];
 
@@ -51,7 +58,7 @@ const BUILDERS = [
 const GLOW =
   "radial-gradient(130% 110% at 90% -12%, rgba(147, 51, 234, 0.46) 0%, rgba(147, 51, 234, 0.17) 34%, rgba(147, 51, 234, 0) 66%)";
 
-function BuilderCard({ title, text }) {
+function BuilderCard({ title, text, to }) {
   return (
     // A flex column that grows with its copy, not a fixed 150px box with
     // everything pinned inside it. The old version put "Learn More" at a
@@ -66,20 +73,21 @@ function BuilderCard({ title, text }) {
         style={{ backgroundImage: GLOW }}
       />
 
-      <div className="relative flex flex-col gap-[15px] capitalize">
-        <h3 className="font-ui text-[22px] font-bold text-white">{title}</h3>
+      <div className="relative flex flex-col gap-[15px]">
+        <h3 className="font-ui text-[22px] font-bold capitalize text-white">{title}</h3>
         <p className="font-ui text-[15px] text-subtext">{text}</p>
       </div>
 
       {/* mt-auto holds it to the bottom edge however tall the card ends up,
           which is what keeps a row of them lined up. */}
-      <a
-        href="#features"
+      <Link
+        to={to}
+        aria-label={`Learn more: ${title}`}
         className="relative mt-auto flex items-center gap-1 self-end pt-5 font-ui text-xs font-medium text-white underline"
       >
         Learn More
         <img src={arrowUpRight} alt="" className="size-4"  loading="lazy" />
-      </a>
+      </Link>
     </article>
   );
 }
@@ -181,7 +189,7 @@ function FeaturedCreators() {
           Discover Creators
         </h3>
         <p className="max-w-[1000px] font-ui text-lg leading-[1.6] text-neutral-300 sm:text-2xl lg:w-[1000px]">
-          Explore pages built by creators and discover the characters behind them.
+          See what other creators are building.
         </p>
         <Link
           to="/creators"

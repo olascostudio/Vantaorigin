@@ -79,7 +79,7 @@ export default function StudioEmbed() {
   return (
     <StudioShell
       title="Embed code"
-      lead="One line on your own site. The reader never leaves it."
+      lead="Share your checkout link anywhere."
     >
       {problem && (
         <p
@@ -94,7 +94,7 @@ export default function StudioEmbed() {
         <div className={`${CARD} mt-[26px] border-dashed px-6 py-14 text-center`}>
           <p className="font-ui text-base text-studio-body">Nothing to embed yet.</p>
           <p className="mx-auto mt-1.5 max-w-[400px] font-ui text-sm text-studio-muted">
-            Add a book and put it on sale, and the code to paste on your own site appears here.
+            Put a book on sale to get your code.
           </p>
           <Link to="/studio/books" className={`${BTN} mt-5`}>
             Add a book
@@ -131,8 +131,7 @@ export default function StudioEmbed() {
                   Where the button may appear
                 </h2>
                 <p className="mb-[18px] mt-1 font-ui text-[13px] text-studio-muted">
-                  The checkout is meant to open only on sites you have named. Anywhere else it is
-                  blocked, which is what stops somebody else embedding your book.
+                  The checkout only opens on sites you approve.
                 </p>
 
                 <div className="flex items-center gap-3 border-t border-studio-line py-3.5">
@@ -171,8 +170,7 @@ export default function StudioEmbed() {
                   </button>
                 </div>
                 <p className="mt-2.5 font-ui text-xs text-studio-muted">
-                  Naming your own site is not built yet, so for now the button works on
-                  VantaOrigin&rsquo;s own pages only. A subdomain counts as a separate site.
+                  The button isn’t ready yet. Use your checkout link below for now.
                 </p>
               </section>
 
@@ -187,8 +185,7 @@ export default function StudioEmbed() {
                   <code>{book ? snippetFor(book.publicId) : ""}</code>
                 </pre>
                 <p className="mt-3.5 font-ui text-[13px] text-studio-muted">
-                  The code carries the book&rsquo;s id and nothing else. It never carries a price:
-                  that is worked out on our side when the order is made.
+                  Change your price any time. You won’t need to update the code.
                 </p>
               </section>
 
@@ -197,7 +194,7 @@ export default function StudioEmbed() {
                   If your site will not take scripts
                 </h2>
                 <p className="mb-3.5 mt-1 font-ui text-[13px] text-studio-muted">
-                  Link straight to the checkout page we host. Same price, same delivery.
+                  Link straight to your checkout page.
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <code className="min-w-0 flex-[999_1_280px] overflow-x-auto whitespace-nowrap rounded-[10px] border border-studio-line bg-studio-paper px-3.5 py-3 font-code text-[13px] text-studio-body">
@@ -268,13 +265,12 @@ export default function StudioEmbed() {
                     </>
                   ) : (
                     <p className="mt-3 font-ui text-[13px] text-studio-muted">
-                      Set a price and this fills in with the real figures a reader would see.
+                      Set a price to see a preview.
                     </p>
                   )}
 
                   <p className="mt-2.5 font-ui text-[11px] leading-snug text-studio-muted">
-                    Nothing can be charged yet: payment is not connected, so an order stops before
-                    anybody&rsquo;s card is involved.
+                    Payments aren’t live yet, so readers can’t be charged.
                   </p>
                 </div>
               </div>

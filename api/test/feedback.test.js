@@ -150,3 +150,18 @@ test("a message that will not send says so instead of pretending", async () => {
   assert.equal(res.statusCode, 502);
   assert.match(res.json().error, /email/i);
 });
+
+test("a message on several lines still has a subject on one", async () => {
+  catching();
+  const res = await say({ message: "General Inquiry\nFrom Ada\n\nHello there", email: "ada@example.test" });
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent[0].subject, "Feedback: General Inquiry From Ada Hello there");
+});
+
+test("a bad address is called a bad address, not a missing message", async () => {
+  catching();
+  const res = await say({ message: "A perfectly good message", email: "ada@localhost" });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.json().error, /email address/);
+  assert.equal(sent.length, 0);
+});

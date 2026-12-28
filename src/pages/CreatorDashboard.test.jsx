@@ -175,7 +175,7 @@ describe("the subscriber list", () => {
     await openTab("Subscribers");
 
     expect(
-      await screen.findByText("No subscribers yet. Share your profile link to get your first one.")
+      await screen.findByText("No subscribers yet. Share your page and find your first fan.")
     ).toBeInTheDocument();
     // With the link itself on screen, so it works even where the clipboard
     // is refused.

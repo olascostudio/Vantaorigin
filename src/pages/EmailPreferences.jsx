@@ -225,7 +225,7 @@ export default function EmailPreferences() {
           <p className="font-ui text-base font-bold text-white">Paused</p>
           <p className="mt-1 font-ui text-sm leading-relaxed text-neutral-200">
             Nothing until {new Date(state.pausedUntil).toLocaleDateString()}, then it starts again
-            on its own. You do not have to remember to come back.
+            on its own.
           </p>
           <button
             type="button"
@@ -259,7 +259,7 @@ export default function EmailPreferences() {
             title={paused ? "On, but paused" : state.marketing ? "Sending" : "Not sending"}
             note={
               state.marketingStatus === "pending"
-                ? "We have not sent any yet. Switch this on to say yes."
+                ? "We haven’t sent any yet. Turn this on to get the first one."
                 : "One letter at a time, never a daily."
             }
           />
@@ -270,7 +270,7 @@ export default function EmailPreferences() {
         <div className={`mt-6 ${CARD}`}>
           <h2 className="font-ui text-lg font-bold text-white">About your account</h2>
           <p className="mt-1 font-ui text-sm leading-relaxed text-subtext">
-            Switch off anything you would rather not hear about.
+            Turn off anything you don’t want.
           </p>
           <div className="mt-3 divide-y divide-white/5">
             {CATEGORIES.map((category) => (
@@ -292,7 +292,7 @@ export default function EmailPreferences() {
       <div className={`mt-6 ${CARD}`}>
         <h2 className="font-ui text-lg font-bold text-white">Too much?</h2>
         <p className="mt-1 font-ui text-sm leading-relaxed text-subtext">
-          Any of these is one press. No forms, and we will not ask you why.
+          Choose what works for you.
         </p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -330,8 +330,7 @@ export default function EmailPreferences() {
       </div>
 
       <p className="mt-8 font-ui text-sm leading-relaxed text-subtext">
-        Password resets, verification codes, security notices and changes to our terms are not
-        optional. They are how we reach you about your own account. Everything else is above.
+        Password resets, verification codes, security notices and changes to our terms are always sent, because they’re about your account.
       </p>
     </Shell>
   );

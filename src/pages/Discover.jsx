@@ -420,8 +420,7 @@ export default function Discover() {
             Every World <span className="text-secondary">Begins With</span> A Character.
           </h1>
           <p className="mx-auto mt-8 max-w-[1080px] text-center font-ui text-lg text-neutral-300 sm:text-xl">
-            Characters published by creators on VantaOrigin: their art, their stories, and the
-            people who made them. Every one has a page of its own.
+            Find your next favorite hero, villain or something in between.
           </p>
           {/* A line here used to point at /creators for anybody looking for
               the people rather than the characters. The search below already
@@ -516,7 +515,7 @@ export default function Discover() {
             </div>
           ) : characters.length === 0 ? (
             <p className="px-6 text-center font-ui text-lg text-neutral-300">
-              No characters have been published yet. Yours could be the first.
+              No characters yet. Yours could be the first.
             </p>
           ) : (
             <CharacterMarquee characters={characters} />

@@ -99,7 +99,7 @@ export default function StudioDashboard() {
   return (
     <StudioShell
       title="Dashboard"
-      lead="Your books, your orders, and what you are owed."
+      lead="Your worlds, in print."
       action={
         <Link to="/studio/books" className={BTN}>
           <svg
@@ -174,7 +174,7 @@ export default function StudioDashboard() {
 
               {summary.recent.length === 0 ? (
                 <p className="px-5 py-10 text-center font-ui text-sm text-studio-muted">
-                  No orders yet. They appear here the moment somebody buys a printed copy.
+                  No orders yet. Your first reader is out there.
                 </p>
               ) : (
                 <div className="overflow-x-auto">
@@ -220,7 +220,7 @@ export default function StudioDashboard() {
               <h2 className="font-ui text-base font-semibold text-studio-ink">Finish setting up</h2>
               <p className="mb-4 mt-1.5 font-ui text-[13px] text-studio-muted">
                 {onSale
-                  ? "You are selling. Anything below is still worth doing."
+                  ? "You’re on sale. Finish these to get the most out of it."
                   : "What is left before a reader can buy."}
               </p>
 

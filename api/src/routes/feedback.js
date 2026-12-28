@@ -44,15 +44,23 @@ export default async function feedbackRoutes(app) {
     async (request, reply) => {
       const parsed = body.safeParse(request.body ?? {});
       if (!parsed.success) {
-        return reply.code(400).send({ error: "Write a line or two and try again." });
+        const badEmail = parsed.error.issues.every((issue) => issue.path[0] === "email");
+        return reply.code(400).send({
+          error: badEmail
+            ? "Check your email address and try again."
+            : "Write a line or two and try again.",
+        });
       }
       const { message, email, page } = parsed.data;
+
+      // A subject is one line, and a message is not.
+      const line = message.replace(/\s+/g, " ");
 
       const written = escape(message).replace(/\n/g, "<br />");
       const letter = shell({
         preview: message.slice(0, 120),
         body: `
-          ${p(strong("Someone sent feedback from the beta banner."))}
+          ${p(strong("Someone wrote in from the site."))}
           ${p(written, { top: 22 })}
           ${p(`${strong("From:")} ${email ? escape(email) : "no address left"}`, { top: 26 })}
           ${p(`${strong("Page:")} ${escape(page || "not recorded")}`, { top: 4 })}
@@ -65,10 +73,10 @@ export default async function feedbackRoutes(app) {
           // To us, not to a user, and caused by one person writing in.
           kind: TRANSACTIONAL,
           template: "feedback",
-          subject: `Feedback: ${message.slice(0, 60)}${message.length > 60 ? "…" : ""}`,
+          subject: `Feedback: ${line.slice(0, 60)}${line.length > 60 ? "…" : ""}`,
           html: letter,
           text: [
-            "Someone sent feedback from the beta banner.",
+            "Someone wrote in from the site.",
             "",
             message,
             "",

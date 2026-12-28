@@ -43,6 +43,11 @@ export const AREAS = [
           "A character holds a cover image and further artwork alongside it, so process shots or alternate designs sit with the character they belong to.",
       },
       {
+        name: "A link to more",
+        detail:
+          "A character can carry one link to wherever the rest of it lives: a comic, a game, a series or a shop. It shows as a button on the public page, with the site's address under it. It is optional and free.",
+      },
+      {
         name: "Categories",
         detail:
           "Characters are grouped into categories the creator names, usually one per comic, book or project, so the cast of one story stays together.",

@@ -77,7 +77,7 @@ function PriceRow({ book, place, onPriced }) {
       setSaid(
         result.sellable
           ? "Saved."
-          : `Saved, but not sellable: the ${(result.waitingOn ?? []).join(" and the ")} is still a guess.`
+          : `Saved. You can’t sell here yet because the ${(result.waitingOn ?? []).join(" and the ")} isn’t confirmed.`
       );
       onPriced();
     } catch (error) {
@@ -245,7 +245,7 @@ export default function StudioPricing() {
       lead={
         book
           ? `${book.title} · ${book.pageCount} pages`
-          : "What a book costs in each country, and what you would keep."
+          : "Set your price and see what you’ll earn in each country."
       }
     >
       {problem && (
@@ -310,9 +310,7 @@ export default function StudioPricing() {
             <circle cx="12" cy="12" r="9" />
           </svg>
           <p className="font-ui text-[13px] leading-relaxed text-studio-note-ink">
-            <strong className="text-studio-warn">Some costs below are still a guess.</strong> No
-            real printer quote exists for them, so the floor cannot be trusted and the book cannot
-            go on sale in those countries however it is priced.
+            <strong className="text-studio-warn">Some costs aren’t confirmed yet.</strong> You can set a price now, but you can’t sell in those countries until we confirm them.
           </p>
         </div>
       )}
@@ -373,9 +371,7 @@ export default function StudioPricing() {
 
       {quote && (
         <p className="mt-5 max-w-[640px] font-ui text-[13px] leading-relaxed text-studio-muted">
-          A price saves when you leave the field. The floor is printing, delivery, the card fee and
-          the platform fee added together. Every figure is worked out on our side and asked again
-          at checkout, so what you see here and what a reader is charged cannot drift apart.
+          Prices save automatically. The minimum covers printing, delivery, the card fee and our fee.
         </p>
       )}
     </StudioShell>

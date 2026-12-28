@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../data/AuthContext.jsx";
 import background from "../assets/landing/cta/final-cta-bg.webp";
 
 export default function FinalCta() {
+  const user = useAuth()?.user;
   return (
     <section
       id="start"
@@ -19,14 +21,13 @@ export default function FinalCta() {
           Your characters. One link.
         </h2>
         <p className="font-ui text-lg text-white sm:text-2xl">
-          Create character cards, organize your characters, and give your audience one place to discover
-          your work.
+          They’ve lived in your head long enough.
         </p>
         <Link
-          to="/auth"
+          to={user ? "/creators-hub" : "/auth"}
           className="mt-2 rounded-[44px] border-[3px] border-[#c687ff] bg-secondary px-12 py-4 font-pill text-xl font-bold text-white transition-opacity hover:opacity-90"
         >
-          Create your page
+          {user ? "Go to your hub" : "Create your page"}
         </Link>
       </div>
     </section>

@@ -62,7 +62,7 @@ export default function StudioPayouts() {
   return (
     <StudioShell
       title="Payout account"
-      lead="Where your money goes, and who we are paying when we send it."
+      lead="Choose where we send your earnings."
     >
       {problem && (
         <p
@@ -79,8 +79,7 @@ export default function StudioPayouts() {
           somebody has just finished typing their bank details and is
           looking for the button. Saying nothing would let them hunt. */}
       <p className="mt-6 rounded-[10px] border border-studio-note-line bg-studio-note-soft px-4 py-3 font-ui text-sm text-studio-note-ink">
-        Keep this up to date: it is where your earnings will be sent. Asking for a payment is
-        not something you can do yet, so nothing is waiting on you here once it is saved.
+        Withdrawals aren’t available yet. Save your details now and you’ll be ready when they are.
       </p>
 
       {!held ? (

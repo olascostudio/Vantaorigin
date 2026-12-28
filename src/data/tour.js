@@ -60,7 +60,7 @@ export const STEPS = [
     target: "hub-edit",
     path: "/creators-hub",
     name: "Edit",
-    blurb: "Your name and the line about you underneath it, which is the first thing anybody reads.",
+    blurb: "Your name and bio. Visitors see these first.",
   },
   {
     target: "hub-add-category",
@@ -83,13 +83,13 @@ export const STEPS = [
     path: "/creators-hub/character/new",
     name: "Who are they?",
     blurb:
-      "A name is enough to begin. Not the whole backstory, not yet: just what you would call them if somebody asked.",
+      "Start with a name. You can add the backstory later.",
   },
   {
     target: "create-go",
     path: "/creators-hub/character/new",
     name: "Let's Go",
-    blurb: "Takes you to the second half, where the rest of them gets filled in.",
+    blurb: "Continue to add the details.",
   },
   {
     anchorless: true,
@@ -109,7 +109,7 @@ export const STEPS = [
     target: "hub-subscribers",
     path: "/creators-hub",
     name: "Subscribers",
-    blurb: "Everyone who followed you. Let us go and look.",
+    blurb: "See everyone who follows you.",
   },
   {
     // Not the "Write to your subscribers" heading, which lives in the

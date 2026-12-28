@@ -112,7 +112,7 @@ describe("what it refuses", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Save account" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent("5 things need a look");
+    expect(screen.getByRole("status")).toHaveTextContent("5 fields need fixing");
     expect(screen.getByLabelText("Full name")).toHaveFocus();
   });
 
@@ -277,7 +277,7 @@ describe("changing an account that already exists", () => {
 
     expect(within(today).getByText("0123456789")).toBeInTheDocument();
     expect(within(next).getByText("9988776655")).toBeInTheDocument();
-    expect(screen.getByText(/we pay the account below it/)).toBeInTheDocument();
+    expect(screen.getByText(/^Open it and confirm.*keep paying your current account/)).toBeInTheDocument();
   });
 
   // The two headings above are the only thing a sighted reader has to go
@@ -310,8 +310,8 @@ describe("changing an account that already exists", () => {
   it("does not claim to be paying an account that does not exist", () => {
     show({ pending: { ...ACCOUNT, accountNumber: "5555555555", id: "chg_1" } });
 
-    expect(screen.queryByText(/we pay the account below it/)).toBeNull();
-    expect(screen.getByText(/no account for us to pay into/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Open it and confirm.*keep paying your current account/)).toBeNull();
+    expect(screen.getByText(/can’t pay you until you confirm/)).toBeInTheDocument();
     expect(screen.queryByLabelText("The account in use")).toBeNull();
   });
 

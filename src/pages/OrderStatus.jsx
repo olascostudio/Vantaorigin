@@ -24,10 +24,10 @@ const PLAIN = {
   shipped: ["On its way", "It has left the printer."],
   delivered: ["Delivered", "Tell us within 48 hours if anything is wrong with it."],
   inspection_window: ["Delivered", "Tell us within 48 hours if anything is wrong with it."],
-  completed: ["Complete", "Thank you. We hope it was worth the wait."],
+  completed: ["Complete", "Thanks for your order. Enjoy your book."],
   disputed: ["We are looking into it", "Somebody will be in touch about this order."],
   returned: ["Returned", "We have it back."],
-  refunded: ["Refunded", "The money is on its way back to you."],
+  refunded: ["Refunded", "Your refund is on its way."],
   cancelled: ["Cancelled", "If you were charged, the refund is on its way."],
 };
 
@@ -46,7 +46,7 @@ export default function OrderStatus() {
   useEffect(() => {
     let cancelled = false;
     if (!token) {
-      setProblem("That link is missing its key. Use the link from your email.");
+      setProblem("This link is incomplete. Open the one in your email.");
       return undefined;
     }
     loadOrder(publicId, token)
@@ -124,8 +124,7 @@ export default function OrderStatus() {
             )}
 
             <p className="mt-8 font-ui text-sm leading-relaxed text-neutral-500">
-              Keep this link. It is the only way back to this page, and we have emailed it to you
-              as well.
+              Save this link to check your order later. We’ve emailed it to you too.
             </p>
           </>
         )}

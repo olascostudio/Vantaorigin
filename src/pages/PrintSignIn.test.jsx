@@ -71,7 +71,7 @@ describe("The print partner sign-in", () => {
     // browser will not submit "@printfactory" through an email field.
     expect(field).toHaveAttribute("type", "text");
     expect(field).toHaveAttribute("autocomplete", "username");
-    expect(screen.getByRole("heading", { name: "Sign in to your print dashboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Printer sign in" })).toBeTruthy();
   });
 
   it("ends in the portal, which is the whole point of it", async () => {
@@ -93,7 +93,7 @@ describe("The print partner sign-in", () => {
     show();
     fillIn("@somebodyelse");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("does not print for us");
+    expect(await screen.findByRole("alert")).toHaveTextContent("isn’t linked to a print shop");
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -122,13 +122,13 @@ describe("The print partner sign-in", () => {
   it("points at the reset, and says which address the code goes to", () => {
     show();
 
-    expect(screen.getByRole("link", { name: "Forgotten your password?" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
       "href",
       "/forgot-password"
     );
     // Somebody who remembers only their username needs telling, because the
     // reset asks for an address and has to.
-    expect(screen.getByText(/code goes to the email address/i)).toBeTruthy();
+    expect(screen.getByText(/code to the email you applied with/i)).toBeTruthy();
   });
 });
 

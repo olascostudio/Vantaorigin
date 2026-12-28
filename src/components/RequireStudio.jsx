@@ -53,7 +53,7 @@ export default function RequireStudio({ children }) {
         <main className="mx-auto max-w-[560px] px-5 py-24 text-center">
           <h1 className="font-ui text-2xl font-bold text-white">We could not check your access</h1>
           <p className="mt-3 font-ui text-base leading-relaxed text-neutral-300">
-            Something went wrong reaching VantaOrigin, so this is not a no. Try again in a moment.
+            We couldn’t load Creator Studio. Try again in a moment.
           </p>
           <button
             type="button"
@@ -78,8 +78,7 @@ export default function RequireStudio({ children }) {
         <main className="mx-auto max-w-[560px] px-5 py-24 text-center">
           <h1 className="font-ui text-2xl font-bold text-white">Page not found</h1>
           <p className="mt-3 font-ui text-base leading-relaxed text-neutral-300">
-            This account does not have Creator Studio. If you are signed in on another account,
-            this may be the wrong one.
+            This account doesn’t have Creator Studio. Try signing in with a different account.
           </p>
           <Link to="/creators-hub" className="mt-6 inline-block font-ui text-base text-[#4ea1ff]">
             Back to your hub

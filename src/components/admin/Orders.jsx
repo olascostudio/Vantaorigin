@@ -127,8 +127,7 @@ function RecordPayment({ order, onDone, onTrouble }) {
   return (
     <form onSubmit={send} className="mt-4 border-t border-[#e6e8ec] pt-4">
       <p className={`mb-3 font-ui text-sm ${BODY}`}>
-        Say the money arrived. The amount was settled when the order was placed, so this does not
-        ask for one.
+        Confirm the full payment has arrived.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -366,8 +365,7 @@ export default function Orders({ onTrouble }) {
             : `${waiting} ${waiting === 1 ? "order is" : "orders are"} waiting for payment.`}
         </p>
         <p className={`mt-1 font-ui text-sm ${BODY}`}>
-          No card is charged here yet. When the money arrives some other way, record it against the
-          order and the print shop can start.
+          Card payments aren’t live yet. Record a payment here so the printer can start.
         </p>
       </div>
 

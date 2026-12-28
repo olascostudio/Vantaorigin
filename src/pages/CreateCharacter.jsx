@@ -68,8 +68,7 @@ function IdentityStep({ identity, setIdentity, onNext }) {
         </div>
 
         <p className="mx-auto mt-5 max-w-[470px] text-center font-ui text-base leading-relaxed text-neutral-200">
-          Define who they are, where they come from, and what drives them. Your character’s identity
-          is the foundation everything else is built on.
+          Who are they? Where did they come from? What are they fighting for?
         </p>
 
         <hr className="my-8 border-white/10" />

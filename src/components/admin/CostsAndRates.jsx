@@ -193,9 +193,7 @@ export default function CostsAndRates() {
               : `${guesses} ${guesses === 1 ? "figure is" : "figures are"} still a placeholder`}
           </p>
           <p className="mt-1.5 font-ui text-sm leading-relaxed text-[#6b4418]">
-            A book cannot go on sale while the cost under it is a guess. Type a real quote below
-            and tick the box beside it, and the floor becomes something a creator can price
-            against.
+            Books can’t go on sale until their costs are confirmed. Enter a real quote and tick the box beside it.
           </p>
         </div>
       )}
@@ -204,7 +202,7 @@ export default function CostsAndRates() {
       <section className={`${CARD} p-6`} aria-label="What a price would mean">
         <h2 className={`font-ui text-base font-semibold ${INK}`}>What a price would mean</h2>
         <p className={`mt-1 font-ui text-sm ${MUTED}`}>
-          Worked out by the same engine the checkout uses, so these two cannot disagree.
+          Uses the same prices as checkout.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-4">
@@ -515,8 +513,7 @@ function DeliveryRates({ data, run, currencyOf }) {
     <section className={`${CARD} p-6`} aria-label="Delivery">
       <h2 className={`font-ui text-base font-semibold ${INK}`}>Delivery</h2>
       <p className={`mt-1 font-ui text-sm ${MUTED}`}>
-        Priced per parcel, plus each extra copy in it. Five copies share one box, which is most of
-        why buying five is cheaper.
+        A price per parcel, plus a price for each extra copy.
       </p>
 
       {data.deliveryRates.length > 0 && (
@@ -642,9 +639,7 @@ function Countries({ data, run }) {
     <section className={`${CARD} mt-6 p-6`} aria-label="Where we sell">
       <h2 className={`font-ui text-base font-semibold ${INK}`}>Where we sell</h2>
       <p className={`mt-1 font-ui text-sm ${MUTED}`}>
-        A country has to have a confirmed delivery rate before it can be opened, not merely a
-        guessed one: a work priced against a guess cannot be bought even once it is on sale.
-        Closing one is always allowed, and stops the next sale rather than the last one.
+        Confirm a delivery rate before opening a country. Closing one stops new sales and doesn’t affect existing orders.
       </p>
 
       <ul className="mt-5 flex flex-col gap-2">
@@ -711,7 +706,7 @@ function OurCut({ data, run }) {
     <section className={`${CARD} p-6`} aria-label="Our cut">
       <h2 className={`font-ui text-base font-semibold ${INK}`}>Our cut</h2>
       <p className={`mt-1 font-ui text-sm ${MUTED}`}>
-        The one number here that is ours rather than somebody else's. For comparison: Gumroad takes
+        Our fee on each sale. For comparison: Gumroad takes
         10% plus a fixed fee on a direct sale, Payhip&rsquo;s free tier takes 5%.
       </p>
 
@@ -721,7 +716,7 @@ function OurCut({ data, run }) {
           e.preventDefault();
           run(
             () => saveDistributionSettings({ platformFeeBps: Number(bps) }),
-            "Our cut saved. Every floor has moved with it."
+            "Fee saved. Minimum prices are updated."
           );
         }}
       >

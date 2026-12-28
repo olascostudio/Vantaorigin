@@ -8,6 +8,7 @@ import { categories, characterAssets, characterLikes, characters, users } from "
 import { authenticate, verified } from "../auth/auth.js";
 import { tellSearchEngines } from "../indexnow.js";
 import { characterByIdOrSlug, freeSlugFor } from "../db/slugs.js";
+import { exploreLink } from "../explore-link.js";
 
 const detailsSchema = z
   .object({
@@ -21,6 +22,18 @@ const detailsSchema = z
   })
   .partial();
 
+// Empty clears it, a good address is kept, and anything else is refused.
+const linkSchema = z.string().transform((value, context) => {
+  if (!value.trim()) return null;
+  const link = exploreLink(value);
+  if (link) return link;
+  context.addIssue({
+    code: "custom",
+    message: "Use a full web address that starts with https://",
+  });
+  return z.NEVER;
+});
+
 const characterBody = z.object({
   name: z.string().min(1).max(80),
   categoryId: z.string().uuid().nullable().optional(),
@@ -31,6 +44,7 @@ const characterBody = z.object({
   coverUrl: z.string().nullable().optional(),
   bannerUrl: z.string().nullable().optional(),
   accent: z.string().max(9).nullable().optional(),
+  linkUrl: linkSchema.nullable().optional(),
   isPublic: z.boolean().optional(),
   details: detailsSchema.optional(),
 });

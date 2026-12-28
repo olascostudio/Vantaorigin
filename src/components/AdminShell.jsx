@@ -234,8 +234,7 @@ export default function AdminShell({ tab, onPick, counts, title, intro, children
                   Creator Studio
                 </span>
                 <span className={`mt-0.5 block font-ui text-sm ${MUTED}`}>
-                  The distribution side of selling printed books: the printers, who prints where,
-                  and the invitations out to them.
+                  Manage printers, coverage and invitations.
                 </span>
               </span>
               <svg

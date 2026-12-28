@@ -114,7 +114,7 @@ export default function Creators() {
       .catch(() => {
         if (!cancelled) {
           setCreators([]);
-          setProblem("We could not load the creators just now. Try again in a moment.");
+          setProblem("We couldn’t load creators. Try again in a moment.");
         }
       });
     return () => {
@@ -139,8 +139,7 @@ export default function Creators() {
           The people <span className="text-secondary">behind</span> the characters.
         </h1>
         <p className="mt-5 max-w-[680px] font-ui text-lg text-neutral-300">
-          Every creator with a published character has a page here. Open one to see their
-          characters, their posts, and a way to follow what they make next.
+          Meet the minds behind the worlds.
         </p>
 
         <label className="mt-9 block max-w-[420px]">

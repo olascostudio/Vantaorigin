@@ -93,6 +93,7 @@ function toClient(row, creatorName = "") {
     cover: row.coverUrl || null,
     accent: row.accent || null,
     banner: row.bannerUrl || null,
+    link: row.linkUrl || null,
     visibility: row.isPublic ? "public" : "private",
     creator: row.creator?.username || creatorName,
     core: { ...BLANK_ENTRY, extras: [], ...(details.core || {}) },
@@ -116,6 +117,7 @@ function toApi(character) {
     coverUrl: character.cover,
     accent: character.accent ?? null,
     bannerUrl: character.banner,
+    linkUrl: character.link ?? null,
     isPublic: character.visibility === "public",
     details: {
       core: character.core,

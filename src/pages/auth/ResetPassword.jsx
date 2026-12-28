@@ -43,7 +43,7 @@ export default function ResetPassword() {
         Enter New Password
       </h1>
       <p className="mt-[38px] text-center font-ui text-lg leading-[27px] text-[#f5f5f5] sm:text-[22px]">
-        Enter a new password to continue to log in
+        Then it’s back to your world.
       </p>
 
       <form className="mt-[70px] flex flex-col items-center" onSubmit={submit}>

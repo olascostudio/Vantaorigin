@@ -125,7 +125,7 @@ export default function Checkout() {
       // the page can be bookmarked.
       navigate(`/order/${order.publicId}?token=${encodeURIComponent(order.statusToken)}`);
     } catch (error) {
-      setProblem(error.message || "That did not go through. Nothing has been charged.");
+      setProblem(error.message || "Your order didn’t go through. You haven’t been charged.");
       setSending(false);
     }
   };
@@ -171,7 +171,7 @@ export default function Checkout() {
             <p className="font-ui text-lg font-bold text-white">Not on sale yet</p>
             <p className="mx-auto mt-2 max-w-[460px] font-ui text-base leading-relaxed text-neutral-300">
               {book.countries[0]?.why ||
-                "We are still working out what this costs to print and deliver."}
+                "This book isn’t available to order yet."}
             </p>
           </div>
         ) : (
@@ -261,7 +261,7 @@ export default function Checkout() {
             <form onSubmit={send} className="min-w-0 flex-1 lg:order-1">
               <h2 className="font-ui text-xl font-bold text-white">Where should it go?</h2>
               <p className="mt-1 font-ui text-sm text-neutral-400">
-                No account needed. We will email you a link to follow your order.
+                No account needed. We’ll email you a link to track your order.
               </p>
 
               <div className="mt-5 flex flex-col gap-4">
@@ -372,7 +372,7 @@ export default function Checkout() {
                     onChange={(event) => setForm({ ...form, buyerPhone: event.target.value })}
                   />
                   <p className="mt-1.5 font-ui text-xs text-neutral-500">
-                    For the courier, if they cannot find the address.
+                    So the courier can reach you.
                   </p>
                 </div>
               </div>
@@ -400,8 +400,7 @@ export default function Checkout() {
 
               {/* Said before they commit, not after. */}
               <p className="mt-3 font-ui text-xs leading-relaxed text-neutral-500">
-                Nothing is charged yet. Your copy is printed to order, so give it a few days
-                before it ships.
+                You won’t be charged yet. Your copy is printed to order and takes a few days to ship.
               </p>
             </form>
           </div>

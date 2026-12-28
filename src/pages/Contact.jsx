@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import { sendFeedback } from "../data/feedback";
 import { usePageMeta } from "../data/pageMeta";
 
 const REASONS = [
@@ -34,17 +35,32 @@ export default function Contact() {
 
   const [form, setForm] = useState({ name: "", email: "", reason: REASONS[0], message: "" });
   const [notice, setNotice] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
 
-  // TODO(backend): submit this to the API: store the message and email it to
-  // hello@vantaorigin.com. Until that exists, the form does not pretend to
-  // send: it points the sender at the email address instead.
-  const submit = (event) => {
+  // Goes the same way as the beta banner's feedback: emailed to us, with the
+  // sender's address to reply to. The name and reason travel in the message.
+  const submit = async (event) => {
     event.preventDefault();
-    setNotice(
-      "Sending from this form isn’t connected yet. Please email hello@vantaorigin.com and we’ll pick it up there."
-    );
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    setSent(false);
+    try {
+      await sendFeedback({
+        message: `${form.reason}\nFrom ${form.name.trim()}\n\n${form.message.trim()}`,
+        email: form.email.trim(),
+        page: "/contact",
+      });
+      setSent(true);
+      setForm({ name: "", email: "", reason: REASONS[0], message: "" });
+    } catch (error) {
+      setNotice(error.message || "Your message didn’t send. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -65,6 +81,7 @@ export default function Contact() {
             <Label htmlFor="name">Name</Label>
             <input
               id="name"
+              maxLength={120}
               className={FIELD}
               value={form.name}
               onChange={set("name")}
@@ -77,6 +94,7 @@ export default function Contact() {
             <Label htmlFor="email">Email</Label>
             <input
               id="email"
+              maxLength={200}
               type="email"
               className={FIELD}
               value={form.email}
@@ -107,6 +125,7 @@ export default function Contact() {
             <textarea
               id="message"
               rows={7}
+              maxLength={3500}
               className={`${FIELD} resize-y leading-relaxed`}
               value={form.message}
               onChange={set("message")}
@@ -117,11 +136,17 @@ export default function Contact() {
 
           <button
             type="submit"
-            className="self-start rounded-full bg-gradient-to-r from-[#c2185b] to-[#a855f7] px-10 py-3.5 font-ui text-lg font-bold text-white transition-opacity hover:opacity-90"
+            disabled={busy}
+            className="self-start rounded-full bg-gradient-to-r from-[#c2185b] to-[#a855f7] px-10 py-3.5 font-ui text-lg font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Send Message
+            {busy ? "Sending…" : "Send Message"}
           </button>
 
+          {sent && (
+            <p role="status" className="font-ui text-base leading-relaxed text-white">
+              Message sent. We’ll reply by email.
+            </p>
+          )}
           {notice && (
             <p role="alert" className="font-ui text-base leading-relaxed text-[#ffb4c4]">
               {notice}

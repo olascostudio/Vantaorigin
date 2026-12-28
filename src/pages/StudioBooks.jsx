@@ -163,7 +163,7 @@ function NewBook({ formats, onMade, onClose }) {
     <form onSubmit={send} className={`${CARD} p-5`}>
       <h2 className="font-ui text-base font-semibold text-studio-ink">A new book</h2>
       <p className="mt-1 font-ui text-[13px] text-studio-muted">
-        A title, a format and a page count. Everything else can wait.
+        Start with a title, a format and a page count.
       </p>
 
       <div className="mt-5 flex flex-wrap gap-4">
@@ -266,7 +266,7 @@ export default function StudioBooks() {
   return (
     <StudioShell
       title="Your books"
-      lead="Everything you have listed, and where each one stands."
+      lead="Everything you’re bringing to print."
       action={
         !adding && (
           <button type="button" onClick={() => setAdding(true)} className={BTN}>
@@ -317,8 +317,7 @@ export default function StudioBooks() {
         >
           <p className="font-ui text-base text-studio-body">Nothing here yet.</p>
           <p className="mx-auto mt-1.5 max-w-[380px] font-ui text-sm text-studio-muted">
-            Add a book and we will work out what it costs to print and deliver, and what you would
-            keep at any price.
+            Which story are you printing first?
           </p>
           <button type="button" onClick={() => setAdding(true)} className={`${BTN} mt-5`}>
             Add your first book

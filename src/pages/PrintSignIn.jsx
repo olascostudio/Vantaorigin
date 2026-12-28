@@ -27,7 +27,7 @@ const LABEL = "block font-ui text-sm font-bold text-studio-ink mb-1.5";
 // the password was right, so "incorrect" would send somebody hunting for a
 // mistake they did not make.
 const NOT_A_PRINTER =
-  "You are signed in, but this account does not print for us. If you were sent an invitation, open that link first. If your shop has applied and not heard back, we are still reading it.";
+  "This account isn’t linked to a print shop. If we invited you, open the link in your invitation email. If you’ve applied, we’ll email you our decision.";
 
 export default function PrintSignIn() {
   const navigate = useNavigate();
@@ -94,11 +94,10 @@ export default function PrintSignIn() {
         </Link>
 
         <h1 className="mt-10 font-ui text-2xl font-bold text-studio-ink sm:text-[28px]">
-          Sign in to your print dashboard
+          Printer sign in
         </h1>
         <p className="mt-2 font-ui text-base leading-relaxed text-studio-body">
-          Use the username and password you chose when you accepted your invitation. Your
-          email address works too.
+          See your jobs, update orders and manage payouts.
         </p>
 
         <form onSubmit={send} className="mt-8">
@@ -162,17 +161,17 @@ export default function PrintSignIn() {
             to="/forgot-password"
             className="font-ui text-sm font-bold text-studio-brand hover:underline"
           >
-            Forgotten your password?
+            Forgot password?
           </Link>
           {/* It sends a code to the address, so somebody who remembers only
               their username needs telling which one. */}
           <p className="font-ui text-xs leading-relaxed text-studio-muted">
-            The code goes to the email address your application was sent from.
+            We’ll send a code to the email you applied with.
           </p>
           <p className="mt-2 font-ui text-sm text-studio-body">
             Not a print partner yet?{" "}
             <Link to="/print/apply" className="font-bold text-studio-brand hover:underline">
-              Apply to print for us
+              Apply now
             </Link>
           </p>
         </div>

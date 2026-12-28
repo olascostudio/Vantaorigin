@@ -46,7 +46,7 @@ const arrive = async () => {
       </Routes>
     </MemoryRouter>
   );
-  await screen.findByText("Make your first character");
+  await screen.findByText("Your world is waiting for its first character");
 };
 
 describe("A creator who has just arrived", () => {
@@ -69,8 +69,8 @@ describe("A creator who has just arrived", () => {
 
   it("is told what it actually takes, which is two things", async () => {
     await arrive();
-    expect(screen.getByText(/A name and a picture is all it takes/)).toBeInTheDocument();
-    expect(screen.getByText(/link to share/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /a name and a picture/ })).toBeInTheDocument();
+    expect(screen.getByText(/Who’s it going to be/)).toBeInTheDocument();
   });
 
   it("can still organise by project if that is how they think", async () => {

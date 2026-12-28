@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../data/AuthContext.jsx";
 import {
   AuthShell,
@@ -29,7 +29,7 @@ export default function SignIn() {
   usePrivatePage();
   const navigate = useNavigate();
   const location = useLocation();
-  const { signIn } = useAuth();
+  const { signIn, user, loading } = useAuth();
   const [remember, setRemember] = useState(true);
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
@@ -79,14 +79,19 @@ export default function SignIn() {
     }
   };
 
+  // Already signed in: the form would only ask for what the browser has
+  // proved. Not while submitting, which does its own navigating.
+  if (!loading && user && !busy) {
+    return <Navigate to={location.state?.from || next || "/creators-hub"} replace />;
+  }
+
   return (
     <AuthShell>
       <h1 className="mt-[34px] text-center font-ui text-[32px] font-bold leading-[1.2] text-white sm:text-[40px]">
-        Welcome Back to VantaOrigin
+        Welcome back to your world, creator
       </h1>
       <p className="mt-[38px] text-center font-ui text-lg leading-[27px] text-[#f5f5f5] sm:text-[22px]">
-        Log in with your email address or your username. Writers, readers and print
-        partners all come through here.
+        Continue building where you paused.
       </p>
 
       <form className="mt-[67px] flex flex-col items-center" onSubmit={submit} noValidate>
@@ -157,9 +162,9 @@ export default function SignIn() {
 
         <p className="mt-[30px] max-w-[330px] text-center font-ui text-base text-[#f5f5f5]">
           By joining you agree to the{" "}
-          <a href="#codes" className="font-bold text-primary hover:underline">
+          <Link to="/terms" className="font-bold text-primary hover:underline">
             codes
-          </a>{" "}
+          </Link>{" "}
           of the universes.
         </p>
       </form>

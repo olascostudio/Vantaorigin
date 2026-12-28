@@ -37,8 +37,8 @@ export default function ForgotPassword() {
         Forgot Password
       </h1>
       <p className="mt-[38px] text-center font-ui text-lg leading-[27px] text-[#f5f5f5] sm:text-[22px]">
-        Please enter the email address associated with this account to obtain a{" "}
-        <strong className="font-bold">4-digits</strong> code for password reset.
+        It happens. We’ll email you a{" "}
+        <strong className="font-bold">4-digits</strong> code to get you back in.
       </p>
 
       <form className="mt-[70px] flex w-full flex-col items-center" onSubmit={submit}>

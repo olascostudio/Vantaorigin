@@ -151,7 +151,7 @@ export default function CommunityWorlds() {
       <div className="px-4">
         <SectionHeading
           title="Explore creator pages"
-          subtitle="Discover characters, creative work, and pages built by creators across VantaOrigin."
+          subtitle="Step into worlds other creators are building right now."
         />
       </div>
 

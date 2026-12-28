@@ -41,7 +41,7 @@ export default function StudioOrders() {
   return (
     <StudioShell
       title="Orders"
-      lead="Everything somebody has bought, and what you earned on it."
+      lead="See what’s sold and what you’ve earned."
     >
       {problem && (
         <p
@@ -58,8 +58,7 @@ export default function StudioOrders() {
         <div className={`${CARD} mt-[26px] border-dashed px-6 py-14 text-center`}>
           <p className="font-ui text-base text-studio-body">No orders yet.</p>
           <p className="mx-auto mt-1.5 max-w-[420px] font-ui text-sm text-studio-muted">
-            An order appears here the moment somebody buys a printed copy through your link. Your
-            share is recorded at that moment, and held until the order completes.
+            New orders will show up here. You’ll earn your share once an order is complete.
           </p>
           <Link to="/studio/books" className={`${BTN} mt-5`}>
             Open your books
@@ -122,9 +121,7 @@ export default function StudioOrders() {
 
       {orders && orders.length > 0 && (
         <p className="mt-5 max-w-[640px] font-ui text-[13px] leading-relaxed text-studio-muted">
-          Your share is written the moment an order is placed, and held until the order completes.
-          Payouts are not connected yet, so nothing has been paid out: the figures above are what
-          is owed, not what has moved.
+          You’ll earn your share once an order is complete. Payouts aren’t live yet, so these amounts haven’t been paid.
         </p>
       )}
     </StudioShell>

@@ -10,6 +10,7 @@ import {
   uploadImage,
 } from "../data/character";
 import EditableText from "../components/creator/EditableText";
+import { ExploreLinkEditor, useExploreLink } from "../components/creator/ExploreLink";
 import { CharacterSkeleton } from "../components/Loading.jsx";
 import heroBanner from "../assets/creator/hero-banner.webp";
 import mobileBanner from "../assets/creator/profile-mobile-bg.webp";
@@ -190,6 +191,22 @@ export default function CharacterProfile() {
 
   const setField = (key) => (value) => setData((prev) => ({ ...prev, [key]: value }));
 
+  // The link has a Save button of its own, so it is sent when that is pressed
+  // rather than a moment later: somebody who saves and leaves has saved. If
+  // it does not get through, the auto-save above tries it again.
+  const linkEditor = useExploreLink(data?.link, async (link) => {
+    const next = { ...data, link };
+    setData(next);
+    try {
+      await saveCharacter(next);
+      lastSaved.current = JSON.stringify(next);
+      setProblem("");
+      setSavedAt(new Date());
+    } catch (error) {
+      setProblem(error.message);
+    }
+  });
+
   // Uploaded to storage one at a time, each appearing as soon as it lands,
   // so a batch of ten doesn't look frozen until the last one finishes.
   const addAssets = async (files) => {
@@ -340,6 +357,8 @@ export default function CharacterProfile() {
             <Stacked className="mx-auto">
               <CharacterCard alias={data.alias} likes={data.likes} cover={data.cover} showViewMore />
             </Stacked>
+
+            <ExploreLinkEditor editor={linkEditor} className="sm:mx-auto sm:justify-center" />
 
             <section
               aria-label="Origin story"
@@ -520,6 +539,8 @@ export default function CharacterProfile() {
                     />
                   </div>
                 </div>
+
+                <ExploreLinkEditor editor={linkEditor} className="mb-6 ml-4 mt-4 !w-auto" />
 
                 <p className="mt-3 flex items-center gap-2 px-4 font-ui text-lg font-bold text-[#4ea1ff]">
                   Origin Story <span aria-hidden="true">🥇🎖️</span>

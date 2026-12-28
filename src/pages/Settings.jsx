@@ -290,10 +290,7 @@ function EmbedSwitch({ allowed, onChange, onSaved }) {
             Let people put your characters on their own sites
           </span>
           <span className="mt-1.5 block font-ui text-sm text-neutral-400">
-            Anyone can copy a small snippet that shows one of your published characters
-            inside their page, linking back to yours. Turning this off does not hide
-            anything: your characters stay public and readable. It only stops the card
-            appearing somewhere else.
+            Anyone can add your published characters to their site, with a link back to you. If you turn this off, your characters stay public on VantaOrigin.
           </span>
         </span>
         <input
@@ -314,6 +311,7 @@ function EmbedSwitch({ allowed, onChange, onSaved }) {
 }
 
 function AccountTab({ settings, signOut, onSaved, onAllowEmbeds }) {
+  const { refresh } = useAuth();
   const navigate = useNavigate();
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const [error, setError] = useState("");
@@ -365,7 +363,7 @@ function AccountTab({ settings, signOut, onSaved, onAllowEmbeds }) {
           aria-describedby="email-note"
         />
         <p id="email-note" className="mt-2 font-ui text-sm text-neutral-400">
-          Your email is the address you signed up with. Contact support if it needs to change.
+          To change your email, contact support.
         </p>
       </div>
 
@@ -426,6 +424,8 @@ function AccountTab({ settings, signOut, onSaved, onAllowEmbeds }) {
               await deleteAccount(password);
               onSaved("Your account has been deleted");
               navigate("/");
+              // The account is gone, so nobody is signed in any more.
+              await refresh();
             } catch (problem) {
               setError(problem.message);
             }

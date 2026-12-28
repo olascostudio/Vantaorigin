@@ -62,8 +62,10 @@ export function AuthProvider({ children }) {
       resendCode: () => api.post("/auth/resend-code"),
       forgotPassword: (email) => api.post("/auth/forgot-password", { email }),
       checkResetCode: (email, code) => api.post("/auth/check-reset-code", { email, code }),
+      // A reset ends every session on the account, this one included, so ask
+      // again who is signed in rather than go on believing the old answer.
       resetPassword: (email, code, password) =>
-        api.post("/auth/reset-password", { email, code, password }),
+        api.post("/auth/reset-password", { email, code, password }).then(refresh),
 
       async updateProfile(patch) {
         const data = await api.patch("/me", patch);

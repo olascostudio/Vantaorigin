@@ -264,6 +264,24 @@ test("a price that covers its costs is kept, and says what the creator earns", a
   assert.equal(res.statusCode, 201);
   assert.equal(res.json().currency, "NGN");
   assert.ok(res.json().creatorKeepsMinor > 0, "a price above the floor should leave something");
+
+  // Changed afterwards, which used to fail: the row was already there.
+  const again = await app.inject({
+    method: "PUT",
+    url: `/me/books/${book.publicId}/price`,
+    headers: { cookie: creator },
+    payload: { countryCode: "NG", retailMinor: String(ng.floorMinor + 300000) },
+  });
+  assert.equal(again.statusCode, 201);
+
+  const kept = await app
+    .inject({ method: "GET", url: `/me/books/${book.publicId}`, headers: { cookie: creator } })
+    .then((r) => r.json());
+  assert.deepEqual(
+    kept.prices.map((p) => Number(p.retailMinor)),
+    [ng.floorMinor + 300000],
+    "one price for the country, and it is the new one"
+  );
 });
 
 test("a price has to be whole minor units", async () => {

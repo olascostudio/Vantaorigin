@@ -29,7 +29,7 @@ export default function CharacterShowcase() {
       <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-[50px]">
         <SectionHeading
           title="Give Every Character A Home"
-          subtitle="Create dedicated profiles for your characters and give your audience a place to learn about them, explore their artwork, and discover the world around them."
+          subtitle="Their story, their powers, their world. All on one page."
         />
 
         <div className="flex w-full flex-col items-center gap-10 rounded-[32px] bg-[#222b3c] p-6 lg:flex-row lg:items-stretch lg:p-10">
@@ -59,8 +59,7 @@ export default function CharacterShowcase() {
             <div>
               <p className="font-ui text-lg font-bold text-[#4ea1ff]">Character Profile</p>
               <p className="mt-2 font-ui text-base leading-relaxed text-neutral-200">
-                Artwork, abilities, stats and links live on one page, yours to edit any time, and
-                ready for your audience to read.
+                Every scar, every power, every secret you’re ready to share.
               </p>
             </div>
 

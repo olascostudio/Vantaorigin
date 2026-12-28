@@ -19,7 +19,7 @@ import { sendFeedback } from "../data/feedback";
 // pushing the page down and back on the way.
 
 const LINE =
-  "VantaOrigin is in beta. Share a quick piece of feedback and help us build your perfect creative tool.";
+  "VantaOrigin is in beta. Tell us what would make it better.";
 
 const REMEMBERED = "vantaorigin.beta-banner.dismissed";
 

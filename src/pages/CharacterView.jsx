@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import DashboardNav from "../components/DashboardNav";
 import CharacterCard from "../components/creator/CharacterCard";
+import { ExploreButton } from "../components/creator/ExploreLink";
 import { DEFAULT_CHARACTER, likeCharacter, loadCharacter, loadPublicCharacter } from "../data/character";
 import { API_BASE } from "../data/api";
 import { useAuth } from "../data/AuthContext.jsx";
@@ -170,8 +171,7 @@ function EmbedPanel({ character, onClose }) {
       </div>
 
       <p className="mt-1.5 font-ui text-sm text-neutral-400">
-        Paste this wherever you can add HTML. It links back here, and it stays in step:
-        change the character and the card changes with it.
+        Paste this into your site’s HTML. The card updates when the character does.
       </p>
 
       <div className="mt-4 flex gap-2">
@@ -369,7 +369,7 @@ export default function CharacterView({ owner = false }) {
         <div className="mx-auto max-w-[560px] px-6 py-24 text-center">
           <h1 className="font-ui text-3xl font-bold text-white">Character not found</h1>
           <p className="mt-4 font-ui text-lg leading-relaxed text-neutral-300">
-            This character is private, has been removed, or the link is wrong.
+            This character may be private or deleted. Check the link and try again.
           </p>
           <Link
             to="/discover"
@@ -484,6 +484,8 @@ export default function CharacterView({ owner = false }) {
               />
             </Stacked>
 
+            <ExploreButton link={character.link} className="sm:mx-auto" />
+
             <section
               aria-label="Origin story"
               className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#222b3c]"
@@ -576,6 +578,8 @@ export default function CharacterView({ owner = false }) {
                     </p>
                   )}
                 </div>
+
+                <ExploreButton link={character.link} className="mb-6 mt-5" />
 
                 <p className="mt-3 flex items-center gap-2 font-ui text-lg font-bold text-[#4ea1ff]">
                   Origin Story {owner && <span aria-hidden="true">🥇🎖️🛡️</span>}

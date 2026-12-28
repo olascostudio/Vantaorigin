@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../data/AuthContext.jsx";
 import Navbar from "./Navbar";
 import Rotated from "./Rotated";
 import bellRing from "../assets/landing/hero/bell-ring.svg";
@@ -305,16 +306,16 @@ function Showcase() {
 
 // --- Hero --------------------------------------------------------------------
 
-function AnnouncementBadge() {
+function AnnouncementBadge({ user }) {
   return (
     <div className="flex items-center gap-2.5 rounded-[10px] bg-surface/20 px-2 py-[5px] backdrop-blur-[30px]">
       <img src={bellRing} alt="" className="h-[16.048px] w-4" />
-      <p className="whitespace-nowrap text-center font-ui text-[11px] font-semibold text-white sm:text-xs">
+      <p className="text-left font-ui text-[11px] font-semibold text-white sm:whitespace-nowrap sm:text-center sm:text-xs">
         Create your character hub. Share it anywhere.
       </p>
       <Link
-        to="/discover"
-        className="flex items-center justify-center gap-[5px] rounded-full bg-secondary px-2.5 py-[5px] font-ui text-[11px] font-semibold text-white sm:text-xs"
+        to={user ? "/creators-hub" : "/signup"}
+        className="flex shrink-0 items-center justify-center gap-[5px] whitespace-nowrap rounded-full bg-secondary px-2.5 py-[5px] font-ui text-[11px] font-semibold text-white sm:text-xs"
       >
         Get started
         <img src={chevronRight} alt="" className="h-[3.333px] w-1" />
@@ -324,6 +325,7 @@ function AnnouncementBadge() {
 }
 
 export default function Hero() {
+  const user = useAuth()?.user;
   return (
     // The hero is exactly one screen tall and the showcase is pinned to the
     // foot of it, so the cards are the last thing on screen rather than the
@@ -336,7 +338,7 @@ export default function Hero() {
 
         <div className="mx-auto mt-[clamp(8px,2.6vh,101px)] flex max-w-[688px] flex-col items-center gap-[clamp(10px,2.6vh,30px)] text-center">
           <div className="flex flex-col items-center gap-[clamp(8px,2vh,20px)]">
-            <AnnouncementBadge />
+            <AnnouncementBadge user={user} />
 
             <div>
               <h1 className="font-display text-primary">
@@ -358,17 +360,19 @@ export default function Hero() {
             {/* The same two doors as the bar above, said once more where
                 somebody has just finished reading what the site is for. */}
             <Link
-              to="/signup"
+              to={user ? "/creators-hub" : "/signup"}
               className="mb-[5px] ml-[5px] bg-secondary px-6 py-4 [@media(max-height:760px)]:lg:py-2.5 font-ui text-sm font-bold text-white shadow-block transition-transform hover:-translate-y-0.5"
             >
-              Sign up
+              {user ? "Your hub" : "Sign up"}
             </Link>
-            <Link
-              to="/signin"
-              className="border-2 border-white/40 px-6 py-4 [@media(max-height:760px)]:lg:py-2.5 font-ui text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10"
-            >
-              Sign in
-            </Link>
+            {!user && (
+              <Link
+                to="/signin"
+                className="border-2 border-white/40 px-6 py-4 [@media(max-height:760px)]:lg:py-2.5 font-ui text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10"
+              >
+                Sign in
+              </Link>
+            )}
             <Link
               to="/discover"
               className="border-2 border-white px-6 py-4 [@media(max-height:760px)]:lg:py-2.5 font-ui text-sm font-bold text-white transition-colors hover:bg-white/10"

@@ -336,6 +336,15 @@ export default async function bookRoutes(app) {
         currency: place.currency,
         updatedAt: new Date(),
       })
+      // One price per book per country, so setting it again changes it.
+      .onConflictDoUpdate({
+        target: [bookPrices.bookId, bookPrices.countryCode],
+        set: {
+          retailMinor: body.data.retailMinor,
+          currency: place.currency,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
 
     return reply.code(201).send({

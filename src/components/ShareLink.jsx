@@ -16,7 +16,7 @@ export default function ShareLink() {
       <div className="mx-auto flex max-w-[1000px] flex-col items-center gap-[50px]">
         <SectionHeading
           title="One Link For Your Characters"
-          subtitle="Your characters don’t have to live across scattered posts and platforms. Bring them together in your page and share one link wherever your audience finds you."
+          subtitle="No more scattered posts. One link opens your whole world."
         />
 
         {/* Social bio -> page link -> characters */}

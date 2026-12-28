@@ -35,11 +35,11 @@ import StudioShell, {
 const RIGHTS_VERSION = "2026-11-24";
 
 const NEXT = [
-  "You set a price per country, at or above the floor we work out.",
-  "You sign that the work is yours to sell.",
-  "You put it on sale and copy the link.",
-  "A reader buys a printed copy from that link.",
-  "A printer makes it and sends it to them.",
+  "Set a price for each country.",
+  "Confirm you own the rights.",
+  "Put it on sale and copy your link.",
+  "Readers order from your link.",
+  "We get it printed and delivered.",
   "Your share is released once the order completes.",
 ];
 
@@ -222,7 +222,7 @@ export default function StudioBook() {
                   {format?.name ?? book.formatSlug}
                 </p>
                 <p className="mt-1.5 font-ui text-xs text-studio-muted">
-                  Printers quote per format, so this cannot change once an order exists.
+                  This can’t be changed.
                 </p>
               </div>
               <div className="min-w-0 flex-[1_1_140px]">
@@ -253,8 +253,7 @@ export default function StudioBook() {
           <section className={`${CARD} p-[22px]`} aria-label="Print files">
             <h2 className="font-ui text-base font-semibold text-studio-ink">Print files</h2>
             <p className="mt-1 font-ui text-[13px] text-studio-muted">
-              Held privately. Only the printer handling an order would see them, through a link
-              that expires.
+              Your files are private. Only the printer making an order can open them.
             </p>
             <div className="mt-4 flex items-center gap-3.5 rounded-[10px] border border-dashed border-studio-edge bg-studio-paper p-3.5">
               <svg
@@ -274,8 +273,7 @@ export default function StudioBook() {
                 <path d="M4 19h16" />
               </svg>
               <p className="min-w-0 font-ui text-sm text-studio-body">
-                Uploading is not built yet. Until it is, we collect your print file outside the
-                system when an order needs printing.
+                Uploads are coming soon. For now, we’ll contact you for the file when you get an order.
               </p>
             </div>
           </section>
@@ -344,7 +342,7 @@ export default function StudioBook() {
             <section className={`${CARD} p-5`} aria-label="Its link">
               <h2 className="font-ui text-[15px] font-semibold text-studio-ink">On sale</h2>
               <p className="mt-1.5 font-ui text-[13px] text-studio-muted">
-                This is the link to send people. It is the page where they buy a printed copy.
+                Share this link so readers can order a copy.
               </p>
               <code className="mt-3 block break-all rounded-lg border border-studio-line bg-studio-paper px-3 py-2 font-mono text-xs text-studio-body">
                 {buyLink(book.publicId)}
@@ -358,7 +356,7 @@ export default function StudioBook() {
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   } catch {
-                    setProblem("Your browser would not let us copy it. Select it and copy by hand.");
+                    setProblem("Couldn’t copy the link. Select it and copy it yourself.");
                   }
                 }}
               >
@@ -372,12 +370,12 @@ export default function StudioBook() {
               </h2>
               <p className="mt-2 font-ui text-[13px] leading-relaxed text-studio-body">
                 {!priced
-                  ? "It has no price yet, so there is nothing for a reader to buy."
+                  ? "Add a price to start selling."
                   : !book.rightsAccepted
-                    ? "Priced. It needs the rights warranty signed before it can go on sale."
+                    ? "Confirm you own the rights to put it on sale."
                     : sellable
-                      ? "Priced and signed. Put it on sale and you will get a link to share."
-                      : "Priced and signed, but no country can sell it yet: a cost underneath it is still a guess."}
+                      ? "Ready to go. Put it on sale to get your link."
+                      : "You’ve done your part. We’re still confirming print and delivery costs."}
               </p>
               {priced > 0 && quote && (
                 <p className="mt-3 font-ui text-[13px] text-studio-muted">
@@ -401,7 +399,7 @@ export default function StudioBook() {
               ))}
             </ol>
             <p className="mt-3 font-ui text-xs text-studio-muted">
-              Payment is not connected yet, so an order stops before anybody is charged.
+              Payments aren’t live yet, so readers can’t be charged.
             </p>
           </section>
         </aside>

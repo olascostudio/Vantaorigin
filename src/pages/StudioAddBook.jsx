@@ -17,11 +17,11 @@ import { createBook, loadFormats } from "../data/books";
 import StudioShell, { BTN, BTN_QUIET, CARD, FIELD, LABEL } from "../components/StudioShell.jsx";
 
 const NEXT = [
-  "You set a price per country, at or above the floor we work out.",
-  "You sign that the work is yours to sell.",
-  "You put it on sale and copy the link.",
-  "A reader buys a printed copy from that link.",
-  "A printer makes it and sends it to them.",
+  "Set a price for each country.",
+  "Confirm you own the rights.",
+  "Put it on sale and copy your link.",
+  "Readers order from your link.",
+  "We get it printed and delivered.",
   "Your share is released once the order completes.",
 ];
 
@@ -144,7 +144,7 @@ export default function StudioAddBook() {
                     ))}
                   </select>
                   <p className="mt-1.5 font-ui text-xs text-studio-muted">
-                    Printers quote per format, so this cannot change once an order exists.
+                    Choose carefully. You can’t change this later.
                   </p>
                 </div>
                 <div className="min-w-0 flex-[1_1_140px]">
@@ -174,8 +174,7 @@ export default function StudioAddBook() {
             <section className={`${CARD} p-[22px]`} aria-label="Print files">
               <h2 className="font-ui text-base font-semibold text-studio-ink">Print files</h2>
               <p className="mt-1 font-ui text-[13px] text-studio-muted">
-                Held privately. Only the printer handling an order would see them, through a link
-                that expires.
+                Your files are private. Only the printer making an order can open them.
               </p>
               <div className="mt-4 flex items-center gap-3.5 rounded-[10px] border border-dashed border-studio-edge bg-studio-paper p-3.5">
                 <svg
@@ -195,8 +194,7 @@ export default function StudioAddBook() {
                   <path d="M4 19h16" />
                 </svg>
                 <p className="min-w-0 font-ui text-sm text-studio-body">
-                  Uploading is not built yet. You can add the book now and send the file when an
-                  order needs printing.
+                  Uploads are coming soon. Add your book now and send the file when you get an order.
                 </p>
               </div>
             </section>
@@ -221,8 +219,7 @@ export default function StudioAddBook() {
               ))}
             </ol>
             <p className="mt-3 font-ui text-xs text-studio-muted">
-              Nothing is charged to anybody yet: payment is not connected, so an order stops before
-              a card is involved.
+              Payments aren’t live yet, so readers can’t be charged.
             </p>
           </aside>
         </div>

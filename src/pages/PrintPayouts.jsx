@@ -91,7 +91,7 @@ export default function PrintPayouts() {
       <main className="mx-auto max-w-[820px] px-5 pb-24 pt-10 sm:px-8">
         <h1 className="font-ui text-3xl font-bold text-studio-ink sm:text-[40px]">Getting paid</h1>
         <p className="mt-2 font-ui text-base text-studio-muted">
-          Where your money goes, and who we are paying when we send it.
+          Choose where we send your money.
         </p>
 
         {problem && (

@@ -17,6 +17,7 @@ import {
   blogPosts, characterAssets, characters, highlights, users } from "../db/schema.js";
 import { userByHandle } from "../db/handles.js";
 import { characterByIdOrSlug } from "../db/slugs.js";
+import { exploreLink, linkHost } from "../explore-link.js";
 
 export const SITE = (config.SITE_URL || "https://www.vantaorigin.com").replace(/\/$/, "");
 
@@ -267,6 +268,7 @@ export default async function previewRoutes(app) {
     const published = asDay(character.createdAt);
     const updated = asDay(character.updatedAt);
     const others = alsoBy.filter((other) => other.id !== character.id).slice(0, 12);
+    const more = exploreLink(character.linkUrl);
 
     const body = `
     <article>
@@ -276,6 +278,7 @@ export default async function previewRoutes(app) {
         creator.username
       )})</a>${character.universe ? ` · Universe: ${escape(character.universe)}` : ""}</p>
       ${character.coverUrl ? `<img src="${escape(character.coverUrl)}" alt="${escape(character.name)}" width="400" />` : ""}
+      ${more ? `<p><a href="${escape(more)}" rel="nofollow ugc noopener">Explore more on ${escape(linkHost(more))}</a></p>` : ""}
       ${character.backstory ? `<h2>Origin story</h2>\n<p>${escape(character.backstory)}</p>` : ""}
       ${detailsHtml(character.details)}
       ${

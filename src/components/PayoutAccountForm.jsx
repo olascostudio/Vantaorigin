@@ -44,7 +44,7 @@ const text = (value) => (value === null || value === undefined ? "" : String(val
 const KINDS = ["person", "company"];
 const SAYS = {
   person: ["Myself", "A person with a bank account."],
-  company: ["A company", "You invoice, you file returns, you have a certificate."],
+  company: ["A company", "You have a registered business."],
 };
 const asKind = (value, fallback) =>
   KINDS.includes(value) ? value : KINDS.includes(fallback) ? fallback : "person";
@@ -257,8 +257,8 @@ export default function PayoutAccountForm({
           <p className={`mt-2 font-ui text-sm leading-relaxed ${ui.note}`}>
             Open it and confirm, and the new account takes over.{" "}
             {account
-              ? "Until you do, we pay the account below it, which is the point: somebody who gets into your account still cannot move where the money goes."
-              : "Until you do there is no account for us to pay into, so nothing can go out yet."}
+              ? "Until then, we’ll keep paying your current account."
+              : "We can’t pay you until you confirm."}
           </p>
           {/* There is deliberately no button here that confirms. This
               screen is reached by being signed in, and if being signed in
@@ -273,7 +273,7 @@ export default function PayoutAccountForm({
             </button>
           </div>
           <p className={`mt-3 font-ui text-xs ${ui.hint}`}>
-            Sending it again makes a new link and retires the old one. The link lasts a day.
+            Links expire after 24 hours. Sending a new one cancels the last.
           </p>
         </section>
 
@@ -361,7 +361,7 @@ export default function PayoutAccountForm({
           <>
             <h2 className={ui.heading}>About you</h2>
             <p className={`mb-4 mt-1 font-ui text-[13px] ${ui.note}`}>
-              As it appears at your bank, not as it appears on your page.
+              The name on your bank account.
             </p>
             <div className="flex flex-wrap gap-4">
               <div className="min-w-0 flex-[999_1_220px]">
@@ -394,7 +394,7 @@ export default function PayoutAccountForm({
                 />
                 <Problem at="nin" />
                 <p id="hint-nin" className={`mt-1.5 font-ui text-xs ${ui.hint}`}>
-                  Your national identification number. Nigeria requires it on a payout of this kind.
+                  Your National Identification Number. Required for payouts in Nigeria.
                 </p>
               </div>
             </div>
@@ -445,14 +445,14 @@ export default function PayoutAccountForm({
                 onChange={(event) => set({ tin: event.target.value })}
               />
               <p id="hint-tin" className={`mt-1.5 font-ui text-xs ${ui.hint}`}>
-                If you have one yet. It is not needed to be paid.
+                Optional. You can be paid without it.
               </p>
             </div>
           </>
         )}
         <p className={`mt-4 flex items-start gap-2 font-ui text-xs leading-relaxed ${ui.hint}`}>
           <Shield />
-          Held for our own filings and shown to nobody. Readers see your page name and nothing else.
+          Kept private. Readers only see your page name.
         </p>
       </section>
 
@@ -537,8 +537,8 @@ export default function PayoutAccountForm({
       {tried && Object.keys(bad).length > 0 && (
         <p role="status" className={`font-ui text-sm font-medium ${ui.bad}`}>
           {Object.keys(bad).length === 1
-            ? "One thing needs a look before this can be saved."
-            : `${Object.keys(bad).length} things need a look before this can be saved.`}
+            ? "Fix 1 field to save."
+            : `${Object.keys(bad).length} fields need fixing before you can save.`}
         </p>
       )}
 
@@ -559,7 +559,7 @@ export default function PayoutAccountForm({
       </div>
       {has && (
         <p className={`font-ui text-xs ${ui.hint}`}>
-          Saving asks you to confirm by email. Until you do, we keep paying the account you have.
+          We’ll email you to confirm. Until then, we’ll keep paying your current account.
         </p>
       )}
     </form>

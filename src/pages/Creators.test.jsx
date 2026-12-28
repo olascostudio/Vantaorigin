@@ -97,7 +97,7 @@ describe("Creators", () => {
   it("says so when the list cannot be loaded, and does not also claim nobody is here", async () => {
     loadPublicCreators.mockRejectedValue(new Error("offline"));
     show();
-    expect(await screen.findByText(/could not load the creators/i)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn’t load creators/i)).toBeInTheDocument();
     // The empty list after a failure is an empty list we never received, not
     // a site with nobody on it. Printing both told the reader two different
     // things, one of them false.

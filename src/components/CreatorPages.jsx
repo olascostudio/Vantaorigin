@@ -117,7 +117,7 @@ export default function CreatorPages() {
       <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-[65px]">
         <SectionHeading
           title="Create your page"
-          subtitle="Your page is your personal space for your characters. Create it, customize it, add your characters, and share it with your audience."
+          subtitle="Every world needs a front door. This one’s yours."
           subtitleClassName="text-lg tracking-[-0.115px] sm:text-[23px]"
         />
 

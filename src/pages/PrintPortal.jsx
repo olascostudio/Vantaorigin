@@ -131,7 +131,7 @@ function Job({ job, onMoved }) {
 
           {next.needsTracking && !tracking.trim() && (
             <p className="mt-2 font-ui text-xs text-studio-muted">
-              A tracking number first, or the buyer has nothing to follow.
+              Add a tracking number so the buyer can follow their order.
             </p>
           )}
         </div>
@@ -168,7 +168,7 @@ export default function PrintPortal() {
           !cancelled &&
           setProblem(
             error.message === "No such printer" || error.status === 404
-              ? "This account does not print for us. If you were sent an invitation, open that link instead."
+              ? "This account isn’t linked to a print shop. If we invited you, open the link in your invitation email."
               : error.message || "We could not load your jobs."
           )
       );
@@ -222,7 +222,7 @@ export default function PrintPortal() {
             </h1>
             <p className="mt-2 font-ui text-base text-studio-muted">
               {waiting.length === 0
-                ? "Nothing waiting. We will email you when a job comes in."
+                ? "No jobs yet. We’ll email you when one comes in."
                 : `${waiting.length} ${waiting.length === 1 ? "job" : "jobs"} waiting.`}
             </p>
 

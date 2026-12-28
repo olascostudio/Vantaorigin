@@ -41,7 +41,7 @@ export default function PrintInvite() {
           !cancelled &&
           setProblem(
             error.message ||
-              "That invitation is not open. It may have been used already, or withdrawn."
+              "This invitation is no longer valid."
           )
       );
     return () => {
@@ -82,7 +82,7 @@ export default function PrintInvite() {
           </h1>
           <p className="mt-3 font-ui text-base leading-relaxed text-studio-body">{problem}</p>
           <p className="mt-6 font-ui text-sm text-studio-muted">
-            If you think it should be, reply to the email it came in and we will send another.
+            Reply to your invitation email and we’ll send a new one.
           </p>
         </main>
       </div>

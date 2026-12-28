@@ -49,11 +49,11 @@ const num = (text) => Number(String(text ?? "").replace(/[^0-9]/g, "") || 0);
 export function checkStep(at, form) {
   const bad = {};
   if (at === 0) {
-    if (!form.tradingName.trim()) bad.tradingName = "The name over the door, or on the invoice.";
+    if (!form.tradingName.trim()) bad.tradingName = "Enter your shop name.";
     if (digitsOnly(form.phone).length < 10)
       bad.phone = "A phone number we can reach you on, including the area code.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
-      bad.email = "We answer by email, so it has to be one that works.";
+      bad.email = "Enter a valid email address.";
     if (!form.street.trim()) bad.street = "Where the courier comes.";
     if (!form.city.trim()) bad.city = "The city or town.";
   }
@@ -70,16 +70,16 @@ export function checkStep(at, form) {
   }
   if (at === 2) {
     if (!form.presses.trim())
-      bad.presses = "Roughly what you print on. Nobody is checking serial numbers.";
+      bad.presses = "Tell us what equipment you use.";
   }
   if (at === 3) {
     if (form.formats.length === 0)
-      bad.formats = "Tick at least one, or there is no job we can offer you.";
+      bad.formats = "Choose at least one.";
     if (num(form.minPages) < 1) bad.minPages = "The fewest pages you will bind.";
     if (num(form.maxPages) < num(form.minPages))
-      bad.maxPages = "The most pages cannot be fewer than the fewest.";
+      bad.maxPages = "The maximum can’t be lower than the minimum.";
     if (num(form.turnaround) < 1)
-      bad.turnaround = "At least one working day. A reader's delivery estimate is built from this.";
+      bad.turnaround = "Enter at least 1 working day.";
   }
   if (at === 4) {
     for (const [key, label] of [
@@ -271,8 +271,7 @@ export default function PrintApply() {
               With us for review
             </h1>
             <p className={`mt-3 font-ui text-base leading-relaxed ${UI.note}`}>
-              We check every shop before a reader can be offered it. Usually a day, two at most,
-              and we email either way. Nothing else is needed from you now.
+              We’ll review your application and email you, usually within two days. There’s nothing else to do for now.
             </p>
 
             <section className={`${UI.CARD} mt-7 p-5`} aria-label="What you sent">
@@ -293,9 +292,7 @@ export default function PrintApply() {
             </section>
 
             <p className={`mt-6 font-ui text-sm leading-relaxed ${UI.hint}`}>
-              No bank details were asked for here, on purpose. We ask where to pay you once you are
-              approved and signed in, never before, and we never ask for a card, a PIN or a BVN.
-              Nobody from VantaOrigin will ring you for one either.
+              You’ll add your bank details after you’re approved. We’ll never ask for your card, PIN or BVN.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -364,7 +361,7 @@ export default function PrintApply() {
               {at === 0 && (
                 <>
                   <p className={`mt-2 font-ui text-base ${UI.note}`}>
-                    Where the courier comes, and who they ask for.
+                    Where should the courier collect from?
                   </p>
                   <section className={`${UI.CARD} mt-6 p-5`} aria-label="The shop">
                     <div className="flex flex-wrap gap-4">
@@ -392,7 +389,7 @@ export default function PrintApply() {
                         label="Email"
                         type="email"
                         placeholder="shop@example.com"
-                        hint="Our answer goes here, so use one somebody reads."
+                        hint="We’ll send our decision here."
                         value={form.email}
                         problem={bad.email}
                         onChange={(e) => set({ email: e.target.value })}
@@ -439,7 +436,7 @@ export default function PrintApply() {
                           ))}
                         </select>
                         <p className={`mt-1.5 font-ui text-xs ${UI.hint}`}>
-                          You are only offered jobs going to readers in this country.
+                          You’ll only get orders from this country.
                         </p>
                       </div>
                     </div>
@@ -448,7 +445,7 @@ export default function PrintApply() {
                         id="a-ask"
                         label="Who the courier asks for"
                         placeholder="Chidi, or the front desk"
-                        hint="A name on the door saves a phone call at pickup."
+                        hint="Who the courier should ask for."
                         value={form.askFor}
                         onChange={(e) => set({ askFor: e.target.value })}
                       />
@@ -460,8 +457,7 @@ export default function PrintApply() {
               {at === 1 && (
                 <>
                   <p className={`mt-2 font-ui text-base ${UI.note}`}>
-                    We are paying somebody and handing them strangers' home addresses, so we need
-                    to know who.
+                    We verify every shop because we’ll pay you and share customer addresses with you.
                   </p>
                   <section className={`${UI.CARD} mt-6 p-5`} aria-label="Person or company">
                     <h2 className={UI.heading}>Are you paid as yourself, or as a company?</h2>
@@ -471,7 +467,7 @@ export default function PrintApply() {
                         [
                           "company",
                           "A company",
-                          "You invoice, you file returns, you have a certificate.",
+                          "You have a registered business.",
                         ],
                       ].map(([value, name, says]) => {
                         const on = form.kind === value;
@@ -513,7 +509,7 @@ export default function PrintApply() {
                             label="NIN"
                             inputMode="numeric"
                             placeholder="12345678901"
-                            hint={`${NIN_DIGITS} digits. Held for our own filings and shown to nobody.`}
+                            hint={`${NIN_DIGITS} digits. Kept private.`}
                             value={form.nin}
                             problem={bad.nin}
                             onChange={(e) =>
@@ -528,7 +524,7 @@ export default function PrintApply() {
                               id="a-legal"
                               label="Registered name"
                               placeholder="iPrints Nigeria Limited"
-                              hint="Exactly as the certificate reads, even if you trade as something shorter."
+                              hint="As it appears on your certificate."
                               value={form.companyName}
                               problem={bad.companyName}
                               onChange={(e) => set({ companyName: e.target.value })}
@@ -548,7 +544,7 @@ export default function PrintApply() {
                               id="a-tin"
                               label="Tax identification number"
                               placeholder="01234567-0001"
-                              hint="Optional here. We ask again before the first payment."
+                              hint="Optional. You can be paid without it."
                               value={form.tin}
                               onChange={(e) => set({ tin: e.target.value })}
                             />
@@ -565,9 +561,7 @@ export default function PrintApply() {
                     </div>
 
                     <p className={`mt-5 font-ui text-xs leading-relaxed ${UI.hint}`}>
-                      A reader never sees who printed their book unless something goes wrong with
-                      it. We ask for no bank details on this form at all: that comes after you are
-                      approved and signed in.
+                      Readers don’t see your shop’s details unless there’s a problem with their order. You’ll add bank details after you’re approved.
                     </p>
                   </section>
                 </>
@@ -576,8 +570,7 @@ export default function PrintApply() {
               {at === 2 && (
                 <>
                   <p className={`mt-2 font-ui text-base ${UI.note}`}>
-                    For our eyes, so we know who we are dealing with. It does not decide which
-                    jobs you are offered: the next step does that.
+                    Tell us about your setup. This won’t affect which jobs you get.
                   </p>
                   <section
                     className={`${UI.CARD} mt-6 flex flex-col gap-4 p-5`}
@@ -596,7 +589,7 @@ export default function PrintApply() {
                       id="a-finishing"
                       label="Binding and finishing"
                       placeholder="Horizon saddle stitcher, perfect binder up to 50mm, laminator, guillotine. No foil or spot UV."
-                      hint="What you cannot do matters as much as what you can."
+                      hint="Include anything you can’t do."
                       value={form.finishing}
                       onChange={(e) => set({ finishing: e.target.value })}
                     />
@@ -615,13 +608,12 @@ export default function PrintApply() {
               {at === 3 && (
                 <>
                   <p className={`mt-2 font-ui text-base ${UI.note}`}>
-                    This decides which jobs you are offered. Nothing outside it reaches you.
+                    We’ll only send you jobs that match.
                   </p>
                   <section className={`${UI.CARD} mt-6 p-5`} aria-label="Formats">
                     <h2 className={UI.heading}>Formats</h2>
                     <p className={`mb-4 mt-1 font-ui text-[13px] ${UI.note}`}>
-                      Our catalogue is fixed so that two shops can be compared on the same size.
-                      Tick what you can make.
+                      Choose every size you can print.
                     </p>
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       {FORMATS.map((format) => {
@@ -684,7 +676,7 @@ export default function PrintApply() {
                         id="a-max"
                         label="Most pages you will bind"
                         inputMode="numeric"
-                        hint="A longer book simply shows fewer shops. It is not refused."
+                        hint="You’ll only get books within this range."
                         value={form.maxPages}
                         problem={bad.maxPages}
                         onChange={(e) => set({ maxPages: digitsOnly(e.target.value).slice(0, 4) })}
@@ -705,7 +697,7 @@ export default function PrintApply() {
                         id="a-turn"
                         label="Working days to print a single copy"
                         inputMode="numeric"
-                        hint="A reader's delivery estimate is built from this, so be honest rather than hopeful."
+                        hint="We use this to estimate delivery for readers."
                         value={form.turnaround}
                         problem={bad.turnaround}
                         onChange={(e) =>
@@ -727,18 +719,15 @@ export default function PrintApply() {
               {at === 4 && (
                 <>
                   <p className={`mt-2 font-ui text-base ${UI.note}`}>
-                    What you charge us. Nobody is bidding against you: a reader sees your price
-                    beside the others and picks.
+                    What you’ll charge us for each job.
                   </p>
 
                   <div role="note" className={`${UI.CARD} mt-6 px-4 py-3.5`}>
                     <p className={`font-ui text-[13px] leading-relaxed ${UI.note}`}>
                       <strong className={UI.strong}>
-                        Our guide for Nigeria is filled in below.
+                        We’ve filled in typical prices for Nigeria.
                       </strong>{" "}
-                      Roughly {naira(2000)} for a ten page mono booklet, bound and packed. Change
-                      anything that does not work for you. Materials cost differently from state to
-                      state and we would rather have your real price than our tidy one.
+                      Roughly {naira(2000)} for a ten page mono booklet, bound and packed. Change anything to match your real costs.
                     </p>
                   </div>
 
@@ -805,7 +794,7 @@ export default function PrintApply() {
                   <section className={`${UI.CARD} mt-4 p-5`} aria-label="What that includes">
                     <h2 className={UI.heading}>What that includes</h2>
                     <p className={`mb-3 mt-1 font-ui text-[13px] ${UI.note}`}>
-                      With a hundred shops competing, this is what wins the job.
+                      Tell us what’s included in your price.
                     </p>
                     <Area
                       id="a-inc"
@@ -825,7 +814,7 @@ export default function PrintApply() {
                     </p>
                     <p className={`mt-1 font-ui text-xs ${UI.hint}`}>
                       32 x {naira(num(form.colour))} + {naira(num(form.saddle))} binding +{" "}
-                      {naira(num(form.pack))} packing. Change a number above and this moves.
+                      {naira(num(form.pack))} packing. Updates as you change your prices.
                     </p>
                   </div>
                 </>
@@ -834,7 +823,7 @@ export default function PrintApply() {
               {at === 5 && (
                 <>
                   <p className={`mt-2 font-ui text-base ${UI.note}`}>
-                    A person here reads this, so it is worth a look before it goes.
+                    Check your details before you send.
                   </p>
                   <section className={`${UI.CARD} mt-6 p-5`} aria-label="What you are sending">
                     <Row label="Trading name" value={form.tradingName} />
@@ -875,8 +864,7 @@ export default function PrintApply() {
                   </section>
 
                   <p className={`mt-5 font-ui text-sm leading-relaxed ${UI.hint}`}>
-                    By sending this you are asking to be considered. It is not an agreement yet,
-                    and you can change any of it before your first job.
+                    Applying isn’t a commitment. You’ll see the full agreement before you join.
                   </p>
 
                   {problem && (
@@ -907,8 +895,8 @@ export default function PrintApply() {
               {Object.keys(bad).length > 0 && (
                 <p role="alert" className={`mt-3 font-ui text-sm ${UI.bad}`}>
                   {Object.keys(bad).length === 1
-                    ? "One thing above needs a look before you can go on."
-                    : `${Object.keys(bad).length} things above need a look before you can go on.`}
+                    ? "Fix 1 field to continue."
+                    : `${Object.keys(bad).length} fields need fixing before you can continue.`}
                 </p>
               )}
             </div>

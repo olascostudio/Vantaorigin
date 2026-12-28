@@ -19,9 +19,9 @@ const LABEL = "mb-1.5 block font-ui text-sm font-bold text-white";
 
 const WHAT_YOU_GET = [
   "Add a book: a title, a format and a page count.",
-  "See exactly what it costs to print and deliver, and what you would keep at any price.",
-  "Set a price. We refuse anything that would lose you money, and tell you the lowest it can go.",
-  "Get a link to share. Anybody who opens it can order a printed copy.",
+  "See the print and delivery cost, and what you’ll earn.",
+  "Set your price. We’ll show you the lowest you can go.",
+  "Share your link so readers can order a copy.",
 ];
 
 export default function StudioInvite() {
@@ -44,7 +44,7 @@ export default function StudioInvite() {
           !cancelled &&
           setProblem(
             error.message ||
-              "That invitation is not open. It may have been used already, or withdrawn."
+              "This invitation is no longer valid."
           )
       );
     return () => {
@@ -79,7 +79,7 @@ export default function StudioInvite() {
           </h1>
           <p className="mt-3 font-ui text-base leading-relaxed text-neutral-300">{problem}</p>
           <p className="mt-6 font-ui text-sm text-neutral-500">
-            If you think it should be, reply to the email it came in and we will send another.
+            Reply to your invitation email and we’ll send a new one.
           </p>
         </main>
       </div>
@@ -108,8 +108,7 @@ export default function StudioInvite() {
           Sell printed copies of your comic
         </h1>
         <p className="mt-4 font-ui text-base leading-relaxed text-neutral-300">
-          Creator Studio is open to every VantaOrigin account. This invitation is us naming you
-          before you arrive, so your page is waiting when you get there.
+          Sell printed copies of your books from your VantaOrigin page.
         </p>
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#222b3c] p-6 sm:p-8">
@@ -122,9 +121,7 @@ export default function StudioInvite() {
             ))}
           </ul>
           <p className="mt-5 font-ui text-sm leading-relaxed text-neutral-400">
-            Books are printed one at a time when somebody buys one, so there is nothing to pay
-            up front and no stock to hold. Nothing can be charged yet: payment is not connected,
-            so orders stop before anybody's card is involved.
+            Books are printed when someone orders, so you don’t pay up front or hold stock. Payments aren’t live yet, so no one can be charged.
           </p>
         </section>
 
@@ -182,8 +179,7 @@ export default function StudioInvite() {
           </button>
 
           <p className="mt-3 font-ui text-xs text-neutral-500">
-            Already have a VantaOrigin account on this address? Sign in first, then open this
-            link again and it will attach to the account you are on.
+            Already have an account with this email? Sign in, then open this link again.
           </p>
         </form>
       </main>

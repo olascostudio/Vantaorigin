@@ -47,11 +47,10 @@ export default function SignUp() {
   return (
     <AuthShell>
       <h1 className="mt-[34px] text-center font-ui text-[32px] font-bold leading-[1.2] text-white sm:text-[40px]">
-        Start Creating with VantaOrigin
+        Your world starts here
       </h1>
       <p className="mt-[38px] text-center font-ui text-lg leading-[27px] text-[#f5f5f5] sm:text-[22px]">
-        Create your page, add your characters, and build a public home for your creative
-        work.
+        Give your characters a place to live.
       </p>
 
       <form className="mt-[60px] flex flex-col items-center" onSubmit={submit}>

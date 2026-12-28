@@ -55,7 +55,7 @@ function Growth({ weeks }) {
   if (!weeks.length) {
     return (
       <p className="font-ui text-sm text-neutral-400">
-        Nothing to chart yet. This fills in as people subscribe.
+        Nothing to chart yet. Your story’s just getting started.
       </p>
     );
   }
@@ -99,7 +99,7 @@ function Empty({ handle }) {
   return (
     <div className={`${CARD} text-center`}>
       <p className="font-ui text-base text-white">
-        No subscribers yet. Share your profile link to get your first one.
+        No subscribers yet. Share your page and find your first fan.
       </p>
       <p className="mt-3 break-all font-ui text-sm text-neutral-400">{link}</p>
       <button
@@ -443,7 +443,7 @@ function Editor() {
       </span>
       <h2 className="mt-4 font-ui text-xl font-bold text-white">Write to your subscribers</h2>
       <p className="mx-auto mt-2 max-w-[460px] font-ui text-sm leading-relaxed text-neutral-400">
-        Compose and send updates from here, without exporting anything. Not ready yet.
+        Soon you’ll be able to write to subscribers from here.
       </p>
       <button
         type="button"

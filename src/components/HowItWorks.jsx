@@ -5,25 +5,25 @@ import SectionHeading from "./SectionHeading";
 const STEPS = [
   {
     title: "Create your page",
-    text: "Set up your personal character hub and make it yours.",
+    text: "Claim your corner of the universe.",
     x: "245px",
     y: "495.8px",
   },
   {
     title: "Add Your Characters",
-    text: "Create character profiles with artwork, information, links, and other details.",
+    text: "Heroes, villains and everyone in between.",
     x: "569px",
     y: "393.8px",
   },
   {
     title: "Organize Your Characters",
-    text: "Manage your characters and keep your page updated as your creative work grows.",
+    text: "Give every project a world of its own.",
     x: "837px",
     y: "197.8px",
   },
   {
     title: "Share Your Link",
-    text: "Get your public link and put it on Instagram, TikTok, X, Discord, or anywhere your audience finds you.",
+    text: "Drop it anywhere and let people in.",
     x: "1096px",
     y: "109.8px",
   },
@@ -138,7 +138,7 @@ export default function HowItWorks() {
     >
       <SectionHeading
         title="How It Works"
-        subtitle="Create your page, add your characters, keep them organised, and share one link with your audience."
+        subtitle="From your head to the world in four steps."
       />
 
       {/* Below lg the steps are a plain timeline; from lg up they sit on the

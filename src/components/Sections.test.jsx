@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, within, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+
+// The bar shows a different door to somebody signed in. Nobody is, here.
+vi.mock("../data/AuthContext.jsx", () => ({ useAuth: () => ({ user: null }) }));
 import CreatorPages from "./CreatorPages";
 import CommunityWorlds, { byCreator } from "./CommunityWorlds";
 import HowItWorks from "./HowItWorks";
@@ -24,7 +27,7 @@ describe("Creator pages", () => {
   it("shows real characters, each linking to the page it is showing", () => {
     renderPage(<CreatorPages />);
     expect(screen.getByRole("heading", { name: "Create your page" })).toBeInTheDocument();
-    expect(screen.getByText(/Your page is your personal space for your characters/i)).toBeInTheDocument();
+    expect(screen.getByText(/Every world needs a front door/i)).toBeInTheDocument();
 
     const cards = screen.getAllByRole("article");
     expect(cards).toHaveLength(2);

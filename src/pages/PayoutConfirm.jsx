@@ -72,8 +72,7 @@ export default function PayoutConfirm() {
               That is where we will send it
             </h1>
             <p className="mt-3 font-ui text-base leading-relaxed text-neutral-400">
-              Your money now goes to {done.bankName}, the account ending {done.last4}. Nothing else
-              is needed from you.
+              Your money now goes to {done.bankName}, the account ending {done.last4}. You’re all set.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to={where} className={BTN}>
@@ -90,21 +89,19 @@ export default function PayoutConfirm() {
               Confirm where your money goes
             </h1>
             <p className="mt-3 font-ui text-base leading-relaxed text-neutral-400">
-              You asked us to send your VantaOrigin payments to a different account. Nothing has
-              changed yet. Press the button and it takes effect; close this page and it does not.
+              You asked to change where we send your payments. Confirm below to make the change.
             </p>
 
             <section className={`${CARD} mt-7 p-5`} aria-label="Before you confirm">
               <p className="font-ui text-sm leading-relaxed text-neutral-300">
-                If you did not ask for this, do not press it. Change your password straight away
-                and tell us at{" "}
+                Didn’t ask for this? Don’t confirm. Change your password and email us at{" "}
                 <a
                   href="mailto:hello@vantaorigin.com"
                   className="font-semibold text-white underline underline-offset-4"
                 >
                   hello@vantaorigin.com
                 </a>
-                . Your money has not moved.
+                . Your account hasn’t changed.
               </p>
             </section>
 

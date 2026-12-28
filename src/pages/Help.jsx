@@ -52,6 +52,13 @@ const SECTIONS = [
         ],
       },
       {
+        q: "Can I link to my comic, game or series?",
+        a: [
+          "Yes. Open the character's edit page and choose Add a link, near the tagline. Paste the address and choose Save link.",
+          "People see an Explore more button on the character's public page, with your site's address under it. You can change or remove it at any time.",
+        ],
+      },
+      {
         q: "What's the difference between a private and a public character?",
         a: [
           "A private character is visible only to you. A public one appears on the Discovery page and can be opened by anyone with its link.",

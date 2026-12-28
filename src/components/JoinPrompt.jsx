@@ -106,7 +106,7 @@ export default function JoinPrompt({ open, onClose, creator }) {
             </>
           ) : (
             <>
-              Create your own page, add your characters, and share them all with one link.
+              You’ve got characters too. Bring them to life.
             </>
           )}
         </p>

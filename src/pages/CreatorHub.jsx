@@ -244,11 +244,10 @@ function FirstCharacter() {
   return (
     <div className="mt-10 rounded-2xl border border-dashed border-white/15 px-6 py-14 text-center sm:py-16">
       <h3 className="font-ui text-2xl font-bold text-white sm:text-3xl">
-        Make your first character
+        Your world is waiting for its first character
       </h3>
       <p className="mx-auto mt-3 max-w-[430px] font-ui text-base leading-relaxed text-neutral-300">
-        A name and a picture is all it takes. You will have a link to share at the end of it,
-        and the rest can wait until you feel like writing it.
+        Who’s it going to be?
       </p>
       <Link
         to="/creators-hub/character/new"
@@ -257,7 +256,7 @@ function FirstCharacter() {
         Start with a name and a picture
       </Link>
       <p className="mx-auto mt-6 max-w-[430px] font-ui text-sm text-neutral-500">
-        Working on more than one project? Add a category above, and file them as you go.
+        Building more than one world? Give each its own category.
       </p>
     </div>
   );
@@ -298,7 +297,7 @@ function CategoryModal({ onClose, onCreate }) {
       >
         <h2 className="font-ui text-2xl font-bold text-white">New category</h2>
         <p className="mt-2 font-ui text-sm text-neutral-300">
-          Keep each comic, book or project in its own space.
+          One for every world you’re building.
         </p>
         <label htmlFor="category-name" className="mt-6 block font-ui text-base font-bold text-white">
           Category name
@@ -865,7 +864,7 @@ export default function CreatorHub() {
 
             {!postsLoading && posts.length === 0 && !postsProblem && (
               <p className="mt-10 rounded-2xl border border-dashed border-white/15 px-6 py-16 text-center font-ui text-lg text-neutral-400">
-                No highlights yet. Share what your characters are up to.
+                Quiet in here. What are your characters up to?
               </p>
             )}
 

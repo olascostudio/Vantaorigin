@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+
+// The bar shows a different door to somebody signed in. Nobody is, here.
+vi.mock("../data/AuthContext.jsx", () => ({ useAuth: () => ({ user: null }) }));
 import Hero from "./Hero";
 
 describe("Hero", () => {

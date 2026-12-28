@@ -66,8 +66,8 @@ export function PrivacyModal({ open, onClose, onSave, saving = false }) {
           />
           <span className="font-ui text-base font-medium text-white">
             I have read and agree with{" "}
-            <a href="#guidelines" className="font-bold text-[#a855f7] hover:underline">
-              Community Guidelines
+            <a href="/terms" target="_blank" rel="noopener" className="font-bold text-[#a855f7] hover:underline">
+              Terms of Service
             </a>
           </span>
         </label>
