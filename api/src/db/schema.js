@@ -367,7 +367,7 @@ export const emailLog = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     email: text("email").notNull(),
-    // One of the four kinds. The database checks this too.
+    // One of the five kinds. The database checks this too.
     class: text("class").notNull(),
     template: text("template").default("").notNull(),
     // What Resend called it, which is how a webhook finds this row later.
@@ -456,6 +456,71 @@ export const broadcastRecipients = pgTable(
   },
   (table) => ({
     pairIdx: uniqueIndex("broadcast_recipients_pair_key").on(table.broadcastId, table.userId),
+  })
+);
+
+// What a creator is allowed when they email their subscribers. No row means
+// the free plan and nothing wrong.
+export const creatorMail = pgTable("creator_mail", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  plan: text("plan").default("free").notNull(),
+  pausedAt: timestamp("paused_at", { withTimezone: true }),
+  pausedReason: text("paused_reason"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const creatorEmails = pgTable(
+  "creator_emails",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").default("draft").notNull(),
+    subject: text("subject").default("").notNull(),
+    body: text("body").default("").notNull(),
+    characterId: uuid("character_id").references(() => characters.id, { onDelete: "set null" }),
+    // The character as it was when this was sent.
+    characterCard: jsonb("character_card"),
+    buttonText: text("button_text"),
+    buttonUrl: text("button_url"),
+    recipientCount: integer("recipient_count").default(0).notNull(),
+    sentCount: integer("sent_count").default(0).notNull(),
+    queuedAt: timestamp("queued_at", { withTimezone: true }),
+    lastCopyAt: timestamp("last_copy_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    creatorIdx: index("creator_emails_creator_idx").on(table.creatorId, table.updatedAt),
+    statusIdx: index("creator_emails_status_idx").on(table.status),
+  })
+);
+
+// Who each email is for, and what became of their copy.
+export const creatorEmailRecipients = pgTable(
+  "creator_email_recipients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    emailId: uuid("email_id")
+      .notNull()
+      .references(() => creatorEmails.id, { onDelete: "cascade" }),
+    subscriberId: uuid("subscriber_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").default("waiting").notNull(),
+    reason: text("reason"),
+    providerMessageId: text("provider_message_id"),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pairIdx: uniqueIndex("creator_email_recipients_pair_key").on(table.emailId, table.subscriberId),
+    statusIdx: index("creator_email_recipients_status_idx").on(table.status, table.attemptedAt),
+    providerIdx: index("creator_email_recipients_provider_idx").on(table.providerMessageId),
   })
 );
 

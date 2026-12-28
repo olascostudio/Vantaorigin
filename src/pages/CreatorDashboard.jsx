@@ -10,18 +10,24 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../data/AuthContext";
 import { usePageMeta } from "../data/pageMeta";
+import { uploadImage } from "../data/character";
+import Emails from "../components/creator/Emails";
 import {
+  deleteEmail,
   loadActivity,
-  loadInterest,
+  loadEmails,
   loadOverview,
   loadSubscribers,
   registerInterest,
+  saveEmail,
+  sendEmail,
   subscribersFileUrl,
+  testEmail,
   acceptCreatorTerms,
   loadCreatorTerms,
 } from "../data/creatorDashboard";
 
-const TABS = ["Overview", "Subscribers", "Activity", "Editor"];
+const TABS = ["Overview", "Subscribers", "Emails"];
 
 const CARD = "rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6";
 
@@ -64,11 +70,13 @@ function Growth({ weeks }) {
     <div>
       <div className="flex h-32 items-end gap-2" role="img" aria-label="Subscribers gained by week">
         {weeks.map((week) => (
-          <div key={week.week} className="flex flex-1 flex-col items-center gap-2">
-            <div
-              className="w-full rounded-t bg-primary"
-              style={{ height: `${Math.max((week.value / tallest) * 100, 3)}%` }}
-            />
+          <div key={week.week} className="flex h-full flex-1 flex-col items-center gap-2">
+            <div className="flex w-full flex-1 items-end">
+              <div
+                className="w-full rounded-t bg-primary"
+                style={{ height: `${Math.max((week.value / tallest) * 100, 3)}%` }}
+              />
+            </div>
             <span className="font-ui text-[10px] text-neutral-500">{week.value}</span>
           </div>
         ))}
@@ -120,7 +128,13 @@ function Empty({ handle }) {
 // other people's email addresses, and it should read like one. The rules
 // are written out here in full rather than linked, because an agreement
 // nobody read is the problem this exists to fix.
-function TermsGate({ terms, onAccepted, onTrouble }) {
+function TermsGate({
+  terms,
+  onAccepted,
+  onTrouble,
+  title = "Before you see anybody’s email address",
+  agreeLabel = "Agree and see my subscribers",
+}) {
   const [busy, setBusy] = useState(false);
   const [ticked, setTicked] = useState(false);
 
@@ -139,7 +153,7 @@ function TermsGate({ terms, onAccepted, onTrouble }) {
   return (
     <div className={CARD}>
       <h2 className="font-ui text-xl font-bold text-white">
-        Before you see anybody&rsquo;s email address
+        {title}
       </h2>
       <p className="mt-2 font-ui text-sm leading-relaxed text-neutral-300">
         People subscribed to you so you could write to them about your work. That makes you
@@ -192,7 +206,7 @@ function TermsGate({ terms, onAccepted, onTrouble }) {
         onClick={agree}
         className="mt-5 rounded-full bg-primary px-6 py-3 font-ui text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-40"
       >
-        Agree and see my subscribers
+        {agreeLabel}
       </button>
 
       <p className="mt-3 font-ui text-xs text-neutral-500">
@@ -366,94 +380,123 @@ function Subscribers({ handle, onTrouble }) {
   );
 }
 
-function Activity({ onTrouble }) {
-  const [rows, setRows] = useState(null);
-  const [gate, setGate] = useState(null);
+// The last few comings and goings, under the figures. It names people, so
+// the server holds it back until the rules are agreed to; until then there is
+// nothing here, and the Subscribers tab is where that is asked.
+function Recent() {
+  const [rows, setRows] = useState([]);
 
-  const load = useCallback(() => {
+  useEffect(() => {
+    let here = true;
     loadActivity()
-      .then((answer) => {
-        setRows(answer.activity);
-        setGate(null);
-      })
-      .catch((error) => {
-        if (error?.data?.needsCreatorTerms) setGate(error.data);
-        else setRows([]);
-      });
+      .then((answer) => here && setRows(answer.activity.slice(0, 5)))
+      .catch(() => {});
+    return () => {
+      here = false;
+    };
   }, []);
 
-  useEffect(load, [load]);
-
-  if (gate) return <TermsGate terms={gate} onAccepted={load} onTrouble={onTrouble} />;
-  if (!rows) return <p className="font-ui text-sm text-neutral-400">Loading…</p>;
-  if (!rows.length) {
-    return <p className="font-ui text-sm text-neutral-400">Nothing has happened yet.</p>;
-  }
+  if (!rows.length) return null;
 
   return (
-    <ul className="flex flex-col gap-2">
-      {rows.map((row) => (
-        <li
-          key={row.id}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3"
-        >
-          <span className="font-ui text-sm text-white break-all">{row.email}</span>
-          <span className="flex items-center gap-3">
-            <span
-              className={`font-ui text-xs font-bold ${
-                row.kind === "subscribed" ? "text-emerald-400" : "text-neutral-500"
-              }`}
-            >
-              {row.kind === "subscribed" ? "Subscribed" : "Unsubscribed"}
+    <section className={CARD}>
+      <h2 className="font-ui text-base font-bold text-white">Recent</h2>
+      <ul className="mt-2 divide-y divide-white/10">
+        {rows.map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+            <span className="min-w-0 break-all font-ui text-sm text-white">{row.email}</span>
+            <span className="font-ui text-sm text-neutral-400">
+              {row.kind === "subscribed" ? "Subscribed" : "Unsubscribed"} {day(row.at)}
             </span>
-            <span className="font-ui text-xs text-neutral-500">{day(row.at)}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function Editor() {
-  const [asked, setAsked] = useState(null);
-  const [busy, setBusy] = useState(false);
+function EmailsTab({ onTrouble }) {
+  const [data, setData] = useState(null);
+  const [gate, setGate] = useState(null);
+  const [problem, setProblem] = useState("");
 
-  useEffect(() => {
-    loadInterest()
-      .then((answer) => setAsked(answer.features.includes("editor")))
-      .catch(() => setAsked(false));
+  const refresh = useCallback(async () => {
+    try {
+      setData(await loadEmails());
+      setGate(null);
+      setProblem("");
+    } catch (error) {
+      if (error?.data?.needsCreatorTerms) setGate(error.data);
+      else setProblem(error.message || "Your emails didn’t load.");
+    }
   }, []);
 
-  const tell = async () => {
-    setBusy(true);
-    try {
-      await registerInterest("editor");
-      setAsked(true);
-    } catch {
-      setAsked(false);
-    } finally {
-      setBusy(false);
-    }
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  // Done first, then the list is read again behind it, so what is on screen
+  // is what the server has.
+  const then = (work) => async (letter) => {
+    const answer = await work(letter);
+    await refresh();
+    return answer;
   };
 
+  if (gate) {
+    return (
+      <TermsGate
+        terms={gate}
+        title="Before you email your subscribers"
+        agreeLabel="Agree and continue"
+        onAccepted={refresh}
+        onTrouble={onTrouble}
+      />
+    );
+  }
+
+  // Only when there is nothing to show. A failed refresh must not take away
+  // the screen somebody is writing on.
+  if (!data) {
+    return problem ? (
+      <div className={CARD}>
+        <p role="alert" className="font-ui text-base text-white">
+          {problem}
+        </p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="mt-4 rounded-full bg-primary px-6 py-3 font-ui text-sm font-bold text-white transition hover:opacity-90"
+        >
+          Try again
+        </button>
+      </div>
+    ) : (
+      <p className="font-ui text-sm text-neutral-400">Loading…</p>
+    );
+  }
+
   return (
-    <div className={`${CARD} text-center`}>
-      <span className="inline-block rounded-full bg-white/10 px-3 py-1 font-ui text-xs font-bold text-neutral-300">
-        Coming soon
-      </span>
-      <h2 className="mt-4 font-ui text-xl font-bold text-white">Write to your subscribers</h2>
-      <p className="mx-auto mt-2 max-w-[460px] font-ui text-sm leading-relaxed text-neutral-400">
-        Soon you’ll be able to write to subscribers from here.
-      </p>
-      <button
-        type="button"
-        disabled={busy || asked}
-        onClick={tell}
-        className="mt-5 rounded-full bg-primary px-6 py-3 font-ui text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-      >
-        {asked ? "We will tell you" : "Notify me"}
-      </button>
-    </div>
+    <Emails
+      creator={data.creator}
+      characters={data.characters}
+      updates={data.emails}
+      audience={data.audience}
+      allowance={data.allowance}
+      paused={data.paused}
+      open={data.open}
+      actions={{
+        save: then(saveEmail),
+        remove: then(deleteEmail),
+        send: then(sendEmail),
+        test: testEmail,
+        picture: async (blob) => {
+          const file = new File([blob], blob.name || "picture.png", { type: blob.type });
+          return { url: await uploadImage(file, "newsletter") };
+        },
+        premiumInterest: () => registerInterest("premium"),
+      }}
+    />
   );
 }
 
@@ -466,16 +509,23 @@ export default function CreatorDashboard() {
 
   const { user } = useAuth();
   const [tab, setTab] = useState("Overview");
+  const [wrote, setWrote] = useState(false); // the Emails tab has been opened
   const [overview, setOverview] = useState(null);
   // Raised by the panels below, which have nowhere of their own to put a
   // failure that is not about the data they were asked for.
   const [problem, setProblem] = useState("");
 
-  useEffect(() => {
+  // Said as a failure. Zeros here would tell somebody their readers are gone.
+  const [failed, setFailed] = useState(false);
+
+  const readOverview = useCallback(() => {
+    setFailed(false);
     loadOverview()
       .then(setOverview)
-      .catch(() => setOverview({ total: 0, thisWeek: 0, unsubscribed: 0, growth: [] }));
+      .catch(() => setFailed(true));
   }, []);
+
+  useEffect(readOverview, [readOverview]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -499,18 +549,16 @@ export default function CreatorDashboard() {
             <button
               key={name}
               type="button"
-              onClick={() => setTab(name)}
+              onClick={() => {
+                setTab(name);
+                if (name === "Emails") setWrote(true);
+              }}
               aria-pressed={tab === name}
               className={`rounded-full px-5 py-2.5 font-ui text-sm font-bold transition-colors ${
                 tab === name ? "bg-white text-black" : "bg-white/5 text-neutral-300 hover:text-white"
               }`}
             >
               {name}
-              {name === "Editor" && (
-                <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 font-ui text-[10px] text-neutral-200">
-                  Soon
-                </span>
-              )}
             </button>
           ))}
         </div>
@@ -522,7 +570,22 @@ export default function CreatorDashboard() {
         )}
 
         <section className="mt-6">
+          {tab === "Overview" && failed && (
+            <div className={CARD}>
+              <p role="alert" className="font-ui text-base text-white">
+                Your numbers didn’t load.
+              </p>
+              <button
+                type="button"
+                onClick={readOverview}
+                className="mt-4 rounded-full bg-primary px-6 py-3 font-ui text-sm font-bold text-white transition hover:opacity-90"
+              >
+                Try again
+              </button>
+            </div>
+          )}
           {tab === "Overview" &&
+            !failed &&
             (overview ? (
               <div className="flex flex-col gap-4">
                 <div data-tour="subscribers-figures" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -531,20 +594,26 @@ export default function CreatorDashboard() {
                   <Figure
                     label="Unsubscribed"
                     value={overview.unsubscribed}
-                    note="All time, for honesty"
+                    note="All time"
                   />
                 </div>
                 <div className={CARD}>
                   <Growth weeks={overview.growth} />
                 </div>
+                <Recent />
               </div>
             ) : (
               <p className="font-ui text-sm text-neutral-400">Loading…</p>
             ))}
 
           {tab === "Subscribers" && <Subscribers handle={user?.username} onTrouble={setProblem} />}
-          {tab === "Activity" && <Activity onTrouble={setProblem} />}
-          {tab === "Editor" && <Editor />}
+          {/* Kept once opened, so looking at another tab does not take away
+              what somebody is in the middle of writing. */}
+          {(tab === "Emails" || wrote) && (
+            <div hidden={tab !== "Emails"}>
+              <EmailsTab onTrouble={setProblem} />
+            </div>
+          )}
         </section>
 
         <p className="mt-10 font-ui text-xs leading-relaxed text-neutral-500">

@@ -42,6 +42,11 @@ export default function Writing({
   folder = "blog",
   height = 560,
   placeholder = "Start writing…",
+  // For creators: the same editor with fewer buttons and no HTML box, since
+  // somebody writing to their readers has no reason to meet either.
+  simple = false,
+  onPicture,
+  label,
 }) {
   const [wanted, setWanted] = useState("rich");
   const [broken, setBroken] = useState(false);
@@ -49,9 +54,20 @@ export default function Writing({
   // A failed editor is not a choice, so it overrides whatever was picked.
   const showing = broken ? "html" : wanted;
 
+  if (simple && broken) {
+    return (
+      <div role="alert" className="rounded-xl border border-white/20 p-5">
+        <p className="font-ui text-base font-bold text-white">The editor didn’t load</p>
+        <p className="mt-1 font-ui text-sm leading-relaxed text-neutral-300">
+          Go back to save your draft, then reload the page.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div className="mb-2 flex items-center gap-2">
+      <div className={`mb-2 items-center gap-2 ${simple ? "hidden" : "flex"}`}>
         <button
           type="button"
           onClick={() => setWanted("rich")}
@@ -98,7 +114,9 @@ export default function Writing({
               >
                 <p className="font-ui text-base text-white">Getting the editor ready…</p>
                 <p className="font-ui text-sm text-neutral-400">
-                  It is a large download the first time. Paste HTML works straight away.
+                  {simple
+                    ? "This can take a moment the first time."
+                    : "It is a large download the first time. Paste HTML works straight away."}
                 </p>
               </div>
             }
@@ -109,6 +127,9 @@ export default function Writing({
               folder={folder}
               height={height}
               placeholder={placeholder}
+              simple={simple}
+              onPicture={onPicture}
+              label={label}
             />
           </Suspense>
         </Rescue>

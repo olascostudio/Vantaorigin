@@ -8,10 +8,16 @@
 //
 // Suppression is asked first and separately, in email-classes.js: that is a
 // fact about a mailbox. This is a question about a person's wishes.
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "./db/client.js";
-import { emailPreferences, newsletterSubscribers, users } from "./db/schema.js";
-import { MARKETING, PRODUCT_NOTIFICATION, SERVICE_ANNOUNCEMENT, TRANSACTIONAL } from "./email-classes.js";
+import { creatorSubscriptions, emailPreferences, newsletterSubscribers, users } from "./db/schema.js";
+import {
+  CREATOR_EMAIL,
+  MARKETING,
+  PRODUCT_NOTIFICATION,
+  SERVICE_ANNOUNCEMENT,
+  TRANSACTIONAL,
+} from "./email-classes.js";
 
 // Which column holds the switch for each kind of product notification.
 export const CATEGORIES = {
@@ -61,10 +67,28 @@ const whatWeKnow = async (email) => {
 //
 // The sentence is for the log and for whoever reads it later. It is never
 // shown to the recipient, who by definition is not getting the email.
-export async function whyNotEligible({ email, kind, category = null }) {
+export async function whyNotEligible({ email, kind, category = null, creatorId = null }) {
   // One person's own action caused it, and an announcement is about the
   // service itself. Neither is a thing to opt out of, so neither asks.
   if (kind === TRANSACTIONAL || kind === SERVICE_ANNOUNCEMENT) return null;
+
+  // Agreed to one creator at a time, so the newsletter's own list has no say
+  // in it, either way.
+  if (kind === CREATOR_EMAIL) {
+    if (!creatorId) return "a creator email needs a creator";
+    const [subscription] = await db
+      .select({ status: creatorSubscriptions.status })
+      .from(creatorSubscriptions)
+      .innerJoin(users, eq(users.id, creatorSubscriptions.subscriberId))
+      .where(
+        and(
+          eq(creatorSubscriptions.creatorId, creatorId),
+          sql`lower(${users.email}) = ${String(email || "").trim().toLowerCase()}`
+        )
+      )
+      .limit(1);
+    return subscription?.status === "subscribed" ? null : "not subscribed to this creator";
+  }
 
   const known = await whatWeKnow(email);
 

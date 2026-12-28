@@ -10,7 +10,7 @@
 // that overstates what exists is worse than no list, because the thing it
 // misleads is the thing quoting you to somebody else.
 
-export const UPDATED = "2026-11-23";
+export const UPDATED = "2026-12-28";
 
 export const SUMMARY =
   "VantaOrigin is one address for the characters a creator makes. Each character gets a card " +
@@ -129,7 +129,7 @@ export const AREAS = [
       {
         name: "Writing to subscribers",
         detail:
-          "A creator can send one message to everyone who subscribed. Every message carries a way to unsubscribe, and unsubscribes are acted on immediately.",
+          "A creator can write an email and keep it as a draft. Sending it to subscribers is not open yet. When it is, every email will carry a way to unsubscribe, and unsubscribes are acted on immediately.",
       },
       {
         name: "Unsubscribing",
@@ -210,7 +210,7 @@ export const ROADMAP = [
     items: [
       "Characters, categories, publishing and the public creator page",
       "Discover, the creator directory, likes and reporting",
-      "Subscribers with double opt-in, broadcasts, unsubscribes and email preferences",
+      "Subscribers with double opt-in, unsubscribes and email preferences",
       "The studio marketplace portfolio and the brief form",
       "The blog and the site newsletter",
       "Embeddable character cards",
@@ -220,6 +220,7 @@ export const ROADMAP = [
     stage: "Being built",
     detail: "Written and working, but not yet open to creators.",
     items: [
+      "Emails from a creator to the people subscribed to them. Writing and drafts work, sending is not open yet",
       "Distribution: selling printed copies of a creator's book, with the price floor worked out from real printing and delivery costs so a book cannot be sold below what it costs to make",
       "An admin screen for entering printer quotes and delivery rates, which everything else is priced from",
       "A ledger recording what each order owes the printer, the courier, the creator and the platform",

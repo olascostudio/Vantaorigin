@@ -72,7 +72,7 @@ const EMAIL_STYLES = {
   strong: `color:${INK};`,
 };
 
-const styleForEmail = (html) =>
+export const styleForEmail = (html) =>
   String(html).replace(
     /<(h1|h2|h3|h4|p|a|ul|ol|li|blockquote|img|hr|strong)(\s[^>]*)?(\/?)>/gi,
     (whole, tag, attrs, closing) => {

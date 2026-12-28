@@ -64,6 +64,20 @@ const schema = z.object({
   // Defaults to the app itself, which serves /emails/banner.jpg.
   EMAIL_BANNER_URL: z.string().optional(),
 
+  // Creators emailing their subscribers. Off until there is a sending
+  // service for it: drafts work, and nothing leaves.
+  // Anything that is not a yes is a no, and none of it stops the API starting.
+  CREATOR_EMAILS: z
+    .string()
+    .default("off")
+    .transform((value) => (/^(on|true|yes|1)$/i.test(value) ? "on" : "off")),
+  // How many of those may leave in 24 hours, all creators together. Resend's
+  // free plan is 100 a day for the whole site, and sign-in codes need room.
+  CREATOR_EMAILS_A_DAY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(0).default(40).catch(40)
+  ),
+
   // Who may open the admin dashboard, by email, comma separated. Kept in
   // the environment rather than a column, so granting or taking away access
   // needs neither a deploy nor a migration.

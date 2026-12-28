@@ -16,19 +16,33 @@ vi.mock("../data/creatorDashboard", () => ({
   loadOverview: vi.fn(),
   loadSubscribers: vi.fn(),
   loadActivity: vi.fn(),
-  loadInterest: vi.fn(),
   registerInterest: vi.fn(),
+  loadEmails: vi.fn(),
+  saveEmail: vi.fn(),
+  deleteEmail: vi.fn(),
+  testEmail: vi.fn(),
+  sendEmail: vi.fn(),
   loadCreatorTerms: vi.fn(),
   acceptCreatorTerms: vi.fn(),
   subscribersFileUrl: () => "http://api.test/me/creator/subscribers.csv",
+}));
+
+// The real editor needs a browser. What it hands back is a string of HTML.
+vi.mock("../components/Writing.jsx", () => ({
+  default: ({ value, onChange, label }) => (
+    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
 }));
 
 const {
   loadOverview,
   loadSubscribers,
   loadActivity,
-  loadInterest,
   registerInterest,
+  loadEmails,
+  saveEmail,
+  sendEmail,
+  testEmail,
   acceptCreatorTerms,
 } = await import("../data/creatorDashboard");
 const { default: CreatorDashboard } = await import("./CreatorDashboard.jsx");
@@ -39,6 +53,25 @@ const someone = (email, status = "subscribed") => ({
   status,
   since: "2026-11-01T10:00:00Z",
   unsubscribedAt: status === "unsubscribed" ? "2026-11-05T10:00:00Z" : null,
+});
+
+const inbox = (extra = {}) => ({
+  open: true,
+  paused: false,
+  audience: 2,
+  allowance: {
+    plan: "free",
+    limit: 2,
+    reach: 100,
+    used: 0,
+    resetsOn: "2027-01-01T12:00:00Z",
+    free: { updates: 2, reach: 100 },
+    premium: { updates: 8, reach: 2000 },
+  },
+  creator: { name: "Ada", avatarUrl: null },
+  characters: [],
+  emails: [],
+  ...extra,
 });
 
 const show = () =>
@@ -75,7 +108,10 @@ beforeEach(() => {
       { id: "2", email: "b@readers.test", kind: "unsubscribed", at: "2026-11-11T10:00:00Z" },
     ],
   });
-  loadInterest.mockResolvedValue({ features: [] });
+  loadEmails.mockResolvedValue(inbox());
+  saveEmail.mockImplementation(async (letter) => ({ id: letter.id ?? "new", body: letter.body }));
+  sendEmail.mockResolvedValue({ count: 2 });
+  testEmail.mockResolvedValue({ ok: true });
   registerInterest.mockResolvedValue({ ok: true });
 });
 
@@ -90,6 +126,16 @@ describe("overview", () => {
     // Shown rather than quietly left out: a creator watching their list
     // shrink deserves to see it.
     expect(screen.getByText("Unsubscribed")).toBeInTheDocument();
+  });
+
+  it("says the numbers did not load rather than showing nobody", async () => {
+    loadOverview.mockRejectedValueOnce(new Error("down"));
+    show();
+
+    expect(await screen.findByText(/numbers didn’t load/i)).toBeInTheDocument();
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("New this week")).toBeInTheDocument();
   });
 
   it("asks not to be indexed, being a page of other people's addresses", async () => {
@@ -198,40 +244,114 @@ describe("the subscriber list", () => {
   });
 });
 
-describe("activity", () => {
-  it("shows both directions", async () => {
+describe("recent, on the overview", () => {
+  it("shows both directions, and there is no Activity tab", async () => {
     show();
-    await openTab("Activity");
 
-    // Not by role "list": the navbar has one of its own.
-    expect(await screen.findByText("a@readers.test")).toBeInTheDocument();
-    expect(screen.getByText("b@readers.test")).toBeInTheDocument();
-    expect(screen.getByText("Subscribed")).toBeInTheDocument();
-    expect(screen.getByText("Unsubscribed")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Recent" })).toBeInTheDocument();
+    expect(screen.getByText("a@readers.test").parentElement).toHaveTextContent(/Subscribed .*2026/);
+    expect(screen.getByText("b@readers.test").parentElement).toHaveTextContent(/Unsubscribed .*2026/);
+    expect(screen.queryByRole("button", { name: "Activity" })).not.toBeInTheDocument();
   });
 });
 
-describe("the locked tab", () => {
-  it("is visible, marked, and records interest once", async () => {
-    show();
-    await openTab("Editor");
+describe("emails", () => {
+  const write = async () => {
+    const view = show();
+    await openTab("Emails");
+    fireEvent.click(await screen.findByRole("button", { name: "Write an email" }));
+    fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Chapter four" } });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "<p>Out now</p>" } });
+    return view;
+  };
+  const check = async () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+    await screen.findByRole("heading", { name: "Check and send" });
+  };
 
-    expect(await screen.findByText("Coming soon")).toBeInTheDocument();
+  it("saves, checks, then sends the saved one", async () => {
+    await write();
+    await check();
+    expect(saveEmail).toHaveBeenCalledWith(expect.objectContaining({ subject: "Chapter four" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /notify me/i }));
-
-    await waitFor(() => expect(registerInterest).toHaveBeenCalledWith("editor"));
-    const after = await screen.findByRole("button", { name: /we will tell you/i });
-    expect(after).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Send to 2 subscribers" }));
+    expect(await screen.findByText("Your email is on its way")).toBeInTheDocument();
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ id: "new" }));
   });
 
-  it("remembers somebody who already asked", async () => {
-    loadInterest.mockResolvedValue({ features: ["editor"] });
-    show();
-    await openTab("Editor");
+  it("shows what the server kept, not what was typed", async () => {
+    saveEmail.mockResolvedValue({ id: "new", body: "<p>cleaned</p>" });
+    await write();
+    await check();
+    expect(screen.getByTitle("Your message").getAttribute("srcdoc")).toContain("<p>cleaned</p>");
+  });
 
-    expect(await screen.findByRole("button", { name: /we will tell you/i })).toBeDisabled();
-    expect(registerInterest).not.toHaveBeenCalled();
+  it("keeps drafts and offers no way to send while sending is shut", async () => {
+    loadEmails.mockResolvedValue(inbox({ open: false }));
+    await write();
+    await check();
+    expect(screen.getByText(/Sending isn’t open yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Send/ })).not.toBeInTheDocument();
+    expect(saveEmail).toHaveBeenCalled();
+  });
+
+  it("stays on the page and says so when a save or a send fails", async () => {
+    saveEmail.mockRejectedValueOnce(new Error("That message is too long."));
+    await write();
+    fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+    expect(await screen.findByText("That message is too long.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Subject")).toHaveValue("Chapter four");
+
+    await check();
+    sendEmail.mockRejectedValueOnce(new Error("You’ve sent all 2 emails for this month."));
+    fireEvent.click(screen.getByRole("button", { name: /^Send to/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You’ve sent all 2");
+  });
+
+  it("keeps what is being written through another tab, and saves it on the way out", async () => {
+    const view = await write();
+    await openTab("Overview");
+    await openTab("Emails");
+    expect(screen.getByLabelText("Subject")).toHaveValue("Chapter four");
+    expect(saveEmail).not.toHaveBeenCalled();
+
+    view.unmount();
+    expect(saveEmail).toHaveBeenCalledTimes(1);
+    expect(saveEmail).toHaveBeenCalledWith(expect.objectContaining({ body: "<p>Out now</p>" }));
+  });
+
+  it("does not save again what is already saved", async () => {
+    const view = await write();
+    await check();
+    view.unmount();
+    expect(saveEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for what is missing before moving on", async () => {
+    show();
+    await openTab("Emails");
+    fireEvent.click(await screen.findByRole("button", { name: "Write an email" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+    expect(screen.getByText("Add a subject.")).toBeInTheDocument();
+    expect(screen.getByText("Write a message.")).toBeInTheDocument();
+    expect(saveEmail).not.toHaveBeenCalled();
+  });
+
+  it("does not pass a failed load off as an empty list", async () => {
+    loadEmails.mockRejectedValueOnce(new Error("Something went wrong"));
+    show();
+    await openTab("Emails");
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Write an email" })).toBeInTheDocument();
+  });
+
+  it("takes a name down for Premium", async () => {
+    show();
+    await openTab("Emails");
+    fireEvent.click(await screen.findByRole("button", { name: /Premium/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Tell me when it opens" }));
+    await waitFor(() => expect(registerInterest).toHaveBeenCalledWith("premium"));
   });
 });
 
@@ -320,12 +440,22 @@ describe("the creator terms gate", () => {
     expect(await screen.findByText("a@readers.test")).toBeInTheDocument();
   });
 
-  it("guards the activity list too, since it names people as well", async () => {
+  it("leaves the recent names off the overview until then", async () => {
     loadActivity.mockRejectedValue(refused());
     show();
-    await openTab("Activity");
 
-    expect(await screen.findByText(/Before you see anybody/i)).toBeInTheDocument();
+    expect(await screen.findByText("New this week")).toBeInTheDocument();
+    expect(screen.queryByText("Recent")).not.toBeInTheDocument();
+  });
+
+  it("asks before the emails too, and opens them once agreed", async () => {
+    loadEmails.mockRejectedValueOnce(refused());
+    show();
+    await openTab("Emails");
+
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Agree and continue" }));
+    expect(await screen.findByRole("button", { name: "Write an email" })).toBeInTheDocument();
   });
 
   it("says the record is kept, with the version", async () => {

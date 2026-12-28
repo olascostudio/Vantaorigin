@@ -35,6 +35,7 @@ import reportRoutes from "./routes/reports.js";
 import termsRoutes from "./routes/terms.js";
 import broadcastRoutes from "./routes/broadcasts.js";
 import creatorDashboardRoutes from "./routes/creator-dashboard.js";
+import creatorEmailRoutes from "./routes/creator-emails.js";
 import subscriptionRoutes from "./routes/subscriptions.js";
 import suppressionRoutes from "./routes/suppression.js";
 import webhookRoutes from "./routes/webhooks.js";
@@ -287,6 +288,7 @@ export async function buildApp() {
   await app.register(termsRoutes);
   await app.register(broadcastRoutes);
   await app.register(creatorDashboardRoutes);
+  await app.register(creatorEmailRoutes);
   await app.register(subscriptionRoutes);
   await app.register(suppressionRoutes);
   await app.register(webhookRoutes);

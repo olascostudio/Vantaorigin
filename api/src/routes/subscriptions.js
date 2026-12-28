@@ -33,7 +33,7 @@ export const creatorUnsubscribeLink = (token) =>
 // The handle is stored with its @, and "You are subscribed to @artist"
 // reads badly in a subject line. The same reasoning as firstName() in
 // emails/templates.js, which strips it for the same reason.
-const nameOf = (creator) =>
+export const nameOf = (creator) =>
   [creator.firstName, creator.lastName].filter(Boolean).join(" ") ||
   String(creator.username || "").replace(/^@/, "");
 
@@ -249,15 +249,27 @@ export default async function subscriptionRoutes(app) {
   // Also a POST, for the one click button a mail client draws. Gmail hides
   // it unless both exist, and a message it cannot see a way out of is a
   // message it sends to spam.
-  app.post("/creators/unsubscribe", async (request, reply) => {
-    const token = String(request.query.token || request.body?.token || "").trim();
+  //
+  // Mail apps post it as a web form, which Fastify refuses unless told how to
+  // read one. Told here and for this address alone: the routes above trust a
+  // cookie, and must not start accepting forms from other people's sites.
+  app.register(async (mail) => {
+    mail.addContentTypeParser(
+      "application/x-www-form-urlencoded",
+      { parseAs: "string" },
+      (request, body, done) => done(null, Object.fromEntries(new URLSearchParams(body)))
+    );
 
-    await db
-      .update(creatorSubscriptions)
-      .set({ status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() })
-      .where(eq(creatorSubscriptions.token, token));
+    mail.post("/creators/unsubscribe", async (request, reply) => {
+      const token = String(request.query.token || request.body?.token || "").trim();
 
-    return reply.code(204).send();
+      await db
+        .update(creatorSubscriptions)
+        .set({ status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() })
+        .where(eq(creatorSubscriptions.token, token));
+
+      return reply.code(204).send();
+    });
   });
 
   // Which creators this person is subscribed to. Theirs alone: the signed in

@@ -18,6 +18,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { config } from "../config.js";
 import { db } from "../db/client.js";
 import { emailLog, suppressionList, webhookEvents } from "../db/schema.js";
+import { cameBack } from "../creator-emails.js";
 import {
   bounceTypeIn,
   isPermanentBounce,
@@ -158,6 +159,7 @@ export default async function webhookRoutes(app) {
       const kind = bounceTypeIn(payload);
       if (isPermanentBounce(payload)) {
         await suppress(email, "hard_bounce", `bounced permanently: ${kind}`);
+        await cameBack(ids, "bounced", request.log);
       } else {
         // On purpose. A mailbox that was full this morning is not a mailbox
         // that is gone, and suppressing it would stop their mail for good
@@ -174,6 +176,7 @@ export default async function webhookRoutes(app) {
       // here: a complaint does not cancel a password reset, and it does not
       // cancel a change to the terms.
       await suppress(email, "complaint", "reported as spam");
+      await cameBack(ids, "complained", request.log);
     }
 
     return { ok: true, type, status };

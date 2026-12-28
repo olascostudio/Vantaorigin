@@ -30,6 +30,20 @@ const fromFor = (stream) =>
   (stream === "transactional" ? config.EMAIL_FROM_TRANSACTIONAL : config.EMAIL_FROM_MARKETING) ||
   config.EMAIL_FROM;
 
+// The same address with somebody's name on it: "Ada via VantaOrigin". Only
+// letters, numbers and a little punctuation, so a name cannot carry an
+// address of its own into the header.
+const withName = (from, name) => {
+  const clean = String(name || "")
+    .replace(/[^\p{L}\p{M}\p{N} .'-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+  if (!clean) return from;
+  const address = from.match(/<([^<>]+)>/)?.[1] ?? from;
+  return `"${clean} via VantaOrigin" <${address}>`;
+};
+
 const consoleTransport = {
   name: "console",
   async send({ to, subject, html, text }) {
@@ -140,6 +154,11 @@ export const mailer = {
     // ignored for the rest: it decides both whether a complaint can stop it
     // and which identity it is sent under.
     reasonCategory = null,
+    // Which creator it is from. Required for a creator email and ignored for
+    // the rest: it decides who has agreed to receive it.
+    creatorId = null,
+    // Whose name goes in front of our address.
+    fromName = "",
     template = "",
     userId = null,
   }) {
@@ -148,7 +167,7 @@ export const mailer = {
       // add a send picks the class by accident, which is how a marketing
       // email ends up classified as transactional and sent to everybody.
       throw new Error(
-        `Email needs a class. Got ${JSON.stringify(kind)}; expected one of transactional, service_announcement, product_notification, marketing.`
+        `Email needs a class. Got ${JSON.stringify(kind)}; expected one of transactional, service_announcement, product_notification, marketing, creator_email.`
       );
     }
 
@@ -172,7 +191,7 @@ export const mailer = {
     // Asked per recipient, from the database, at the moment of sending. The
     // caller says who it wants to reach; this decides who it may reach, so a
     // list assembled an hour ago cannot send to somebody who left since.
-    const ineligible = await whyNotEligible({ email: to, kind, category });
+    const ineligible = await whyNotEligible({ email: to, kind, category, creatorId });
     if (ineligible) {
       await writeLog({ userId, email: to, class: kind, template, status: "blocked", error: ineligible });
       return { blocked: true, reason: ineligible };
@@ -188,7 +207,7 @@ export const mailer = {
         text,
         replyTo,
         unsubscribeUrl,
-        from: fromFor(streamFor(kind, reasonCategory)),
+        from: withName(fromFor(streamFor(kind, reasonCategory)), fromName),
       });
       await updateLog(logId, { status: "sent", providerMessageId: answer?.id ?? null });
       return answer;

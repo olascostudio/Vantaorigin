@@ -5,6 +5,7 @@ import { config, isProduction } from "./config.js";
 import { migrate } from "./db/migrate.js";
 import { endConnection } from "./db/client.js";
 import { startKeepAwake } from "./keep-awake.js";
+import { startCreatorEmails } from "./creator-emails.js";
 
 const ran = await migrate();
 if (ran.length) console.log(`Applied migrations: ${ran.join(", ")}`);
@@ -24,3 +25,7 @@ console.log(`API listening on http://localhost:${config.PORT}`);
 
 // Only where the host actually sleeps; locally there is nothing to keep up.
 startKeepAwake({ url: config.API_PUBLIC_URL, enabled: isProduction });
+
+// Picks up creators' emails a restart cut short. Does nothing while they are
+// switched off.
+startCreatorEmails(app.log);

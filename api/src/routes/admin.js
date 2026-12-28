@@ -137,7 +137,7 @@ export default async function adminRoutes(app) {
           where exists (select 1 from characters c where c.user_id = users.id and c.is_public)
         )::int as published
       from users
-      ${from ? sql`where users.created_at >= ${from}` : sql``}
+      ${from ? sql`where ${gte(users.createdAt, from)}` : sql``}
     `;
 
     const [recent, all] = await Promise.all([

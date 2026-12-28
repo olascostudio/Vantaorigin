@@ -83,6 +83,35 @@ const TOOLBAR =
   "undo redo | blocks | bold italic underline strikethrough | " +
   "bullist numlist blockquote | link image media table | alignleft aligncenter | removeformat code";
 
+// What a creator gets when writing an email. No code view, no tables and no
+// video, because mail apps drop them, and the picture button opens the phone's
+// photos straight away instead of a form asking for an address.
+const SIMPLE_TOOLBAR =
+  "blocks | bold italic underline | bullist numlist blockquote | link quickimage | undo redo";
+
+// Creator screens are neutral black where the admin's writing pages are navy.
+const SIMPLE_STYLE = `
+  body { background: #0a0a0a; color: #e5e5e5; font-family: Inter, sans-serif; font-size: 16px; line-height: 1.7; padding: 16px; }
+  a { color: #ff6aa9 }
+  body > :first-child { margin-top: 0 }
+  .mce-content-body:not([dir=rtl])[data-mce-placeholder]:not(.mce-visualblocks)::before { color: #8a8a8a; left: 16px; right: 16px; }
+  blockquote { border-left-color: #fc187b; color: #d4d4d4 }
+`;
+
+// The toolbar to match. Scoped to the wrapper, so an admin's editor on the
+// same visit keeps its own colours.
+const SIMPLE_SKIN = `
+  .simple-editor .tox.tox-tinymce { border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; }
+  .simple-editor .tox .tox-editor-header, .simple-editor .tox .tox-toolbar-overlord,
+  .simple-editor .tox .tox-toolbar, .simple-editor .tox .tox-toolbar__primary,
+  .simple-editor .tox .tox-statusbar { background: #1c1c1c; }
+  .simple-editor .tox .tox-edit-area__iframe { background: #0a0a0a; }
+  .simple-editor .tox .tox-toolbar__group { padding: 0 4px; }
+  .simple-editor .tox .tox-tbtn { min-width: 36px; height: 40px; background: #1c1c1c; }
+  .simple-editor .tox .tox-tbtn--select { width: 116px; background: #2b2b2b; }
+  .simple-editor .tox .tox-tbtn:hover, .simple-editor .tox .tox-tbtn--enabled { background: #3c3c3c; }
+`;
+
 // The editor's own styling belongs to the page, not to one editor, so it goes
 // in once however many editors open.
 const SKIN_TAG = "tinymce-skin";
@@ -90,7 +119,7 @@ const wearTheSkin = () => {
   if (typeof document === "undefined" || document.getElementById(SKIN_TAG)) return;
   const tag = document.createElement("style");
   tag.id = SKIN_TAG;
-  tag.textContent = skinCss;
+  tag.textContent = skinCss + SIMPLE_SKIN;
   document.head.appendChild(tag);
 };
 
@@ -100,6 +129,9 @@ export default function RichText({
   folder = "blog",
   height = 560,
   placeholder = "Start writing…",
+  simple = false,
+  onPicture,
+  label,
 }) {
   const ref = useRef(null);
   wearTheSkin();
@@ -107,8 +139,10 @@ export default function RichText({
   // A picture dropped into the article goes to the same place every other
   // upload goes, and comes back as a URL the post can keep.
   const uploadPicture = (blobInfo) =>
-    api
-      .upload(`/uploads?folder=${folder}`, blobInfo.blob())
+    (onPicture
+      ? onPicture(blobInfo.blob())
+      : api.upload(`/uploads?folder=${folder}`, blobInfo.blob())
+    )
       .then(({ url }) => {
         if (!url) throw new Error("The upload came back without an address");
         return url;
@@ -119,7 +153,7 @@ export default function RichText({
         throw new Error(error?.message || "That picture would not upload");
       });
 
-  return (
+  const editor = (
     <Editor
       licenseKey="gpl"
       onInit={(_event, editor) => {
@@ -141,10 +175,21 @@ export default function RichText({
         content_css: false,
         // Inside the editing frame: TinyMCE's own base styling first, then
         // the way an article actually looks on the site.
-        content_style: [contentBaseCss, contentUiCss, CONTENT_STYLE].join("\n"),
-        plugins:
-          "advlist autolink code image link lists media quickbars searchreplace table wordcount",
-        toolbar: TOOLBAR,
+        content_style: [contentBaseCss, contentUiCss, CONTENT_STYLE, simple ? SIMPLE_STYLE : ""].join(
+          "\n"
+        ),
+        plugins: simple
+          ? "autolink image link lists quickbars wordcount"
+          : "advlist autolink code image link lists media quickbars searchreplace table wordcount",
+        toolbar: simple ? SIMPLE_TOOLBAR : TOOLBAR,
+        ...(simple ? {
+              // Said twice because a touch screen otherwise gets a toolbar that
+              // scrolls sideways, with the link and picture buttons out of sight.
+              toolbar_mode: "wrap",
+              mobile: { toolbar_mode: "wrap" },
+              elementpath: false,
+            } : {}),
+        ...(label ? { iframe_aria_text: label } : {}),
         block_formats: "Paragraph=p; Heading=h2; Subheading=h3; Small heading=h4",
         // Selecting text offers the few things worth doing to it.
         quickbars_selection_toolbar: "bold italic link blockquote",
@@ -164,4 +209,6 @@ export default function RichText({
       }}
     />
   );
+
+  return simple ? <div className="simple-editor">{editor}</div> : editor;
 }

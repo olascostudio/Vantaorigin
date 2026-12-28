@@ -17,11 +17,20 @@ let ping;
 
 if (usePglite) {
   if (isProduction) throw new Error("pglite is for development only");
-  const { PGlite } = await import("@electric-sql/pglite");
+  const { PGlite, types } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
 
   const dir = config.DATABASE_URL.replace(/^pglite:\/\//, "") || ".pglite";
-  const client = new PGlite(dir);
+  // The real driver refuses a Date written straight into sql``, and this one
+  // would take it, so a route could pass every test and fail in production.
+  // Compare against the column instead: gte(table.column, date).
+  const strict = (value) => {
+    if (value instanceof Date) throw new TypeError("A raw Date in sql`` fails on the real driver");
+    return String(value);
+  };
+  const client = new PGlite(dir, {
+    serializers: { [types.TIMESTAMPTZ]: strict, [types.TIMESTAMP]: strict, [types.DATE]: strict },
+  });
   await client.waitReady;
 
   db = drizzle(client, { schema });

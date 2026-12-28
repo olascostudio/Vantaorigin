@@ -1,6 +1,6 @@
-// The four kinds of email, and who is allowed to receive each.
+// The five kinds of email, and who is allowed to receive each.
 //
-// Every send declares one. There is no fifth kind and no unclassified send:
+// Every send declares one. There is no sixth kind and no unclassified send:
 // mailer.send() throws without one, so a new route, a script or a test cannot
 // quietly introduce an email that nobody can account for afterwards.
 //
@@ -13,8 +13,9 @@ export const TRANSACTIONAL = "transactional";
 export const SERVICE_ANNOUNCEMENT = "service_announcement";
 export const PRODUCT_NOTIFICATION = "product_notification";
 export const MARKETING = "marketing";
+export const CREATOR_EMAIL = "creator_email";
 
-export const KINDS = [TRANSACTIONAL, SERVICE_ANNOUNCEMENT, PRODUCT_NOTIFICATION, MARKETING];
+export const KINDS = [TRANSACTIONAL, SERVICE_ANNOUNCEMENT, PRODUCT_NOTIFICATION, MARKETING, CREATOR_EMAIL];
 
 // What each one is for, in one line, for the admin screens that have to
 // explain themselves to whoever is about to press send.
@@ -23,6 +24,7 @@ export const DESCRIBES = {
   [SERVICE_ANNOUNCEMENT]: "The service itself changed. Goes to every active account.",
   [PRODUCT_NOTIFICATION]: "Something happened in your account. On by default, off per category.",
   [MARKETING]: "The newsletter and anything like it. Only to people who asked for it.",
+  [CREATOR_EMAIL]: "A creator writing to the people subscribed to them, and to nobody else.",
 };
 
 export const isKind = (value) => KINDS.includes(value);

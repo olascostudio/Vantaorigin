@@ -10,7 +10,7 @@
 // after reading it. A check can be forgotten in a route added later; there
 // being nothing to check cannot.
 import { z } from "zod";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { config } from "../config.js";
 import { db } from "../db/client.js";
 import {
@@ -64,7 +64,7 @@ const hasAccepted = async (userId, version) => {
 // protected here is other people’s email addresses. Counts are left
 // open: a number tells a creator what they have without telling them who
 // anybody is, and seeing it is what makes the agreement worth reading.
-const requireCreatorTerms = async (request, reply) => {
+export const requireCreatorTerms = async (request, reply) => {
   const terms = await currentCreatorTerms();
   // No version set means nothing to agree to. Refusing everybody in that
   // case would break the dashboard to enforce a rule that does not exist.
@@ -149,7 +149,7 @@ export default async function creatorDashboardRoutes(app) {
 
     const [total, thisWeek, left] = await Promise.all([
       count(active(request.user.id)),
-      count(and(active(request.user.id), sql`${creatorSubscriptions.consentAt} >= ${weekAgo}`)),
+      count(and(active(request.user.id), gte(creatorSubscriptions.consentAt, weekAgo))),
       count(and(mine(request.user.id), eq(creatorSubscriptions.status, "unsubscribed"))),
     ]);
 
@@ -163,7 +163,7 @@ export default async function creatorDashboardRoutes(app) {
         value: sql`count(*)::int`,
       })
       .from(creatorSubscriptions)
-      .where(and(active(request.user.id), sql`${creatorSubscriptions.consentAt} >= ${since}`))
+      .where(and(active(request.user.id), gte(creatorSubscriptions.consentAt, since)))
       .groupBy(sql`1`)
       .orderBy(sql`1`);
 
