@@ -16,14 +16,16 @@ import { db } from "../db/client.js";
 import { termsVersions, userTermsAcceptance } from "../db/schema.js";
 import { authenticate } from "../auth/auth.js";
 
-// The newest version that has actually come into effect. A version can be
+// The newest version of the terms everybody accepts that has actually come
+// into effect. The rules for creators with subscribers live in the same table
+// and are asked for where they apply, in creator-dashboard.js. A version can be
 // published with notice before it applies, and until it applies there is
 // nothing to accept.
 const currentVersion = async () => {
   const [row] = await db
     .select()
     .from(termsVersions)
-    .where(lte(termsVersions.effectiveDate, new Date()))
+    .where(and(eq(termsVersions.kind, "terms"), lte(termsVersions.effectiveDate, new Date())))
     .orderBy(desc(termsVersions.effectiveDate))
     .limit(1);
   return row ?? null;

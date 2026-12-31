@@ -49,6 +49,7 @@ import MarketplaceHowItWorks from "./pages/MarketplaceHowItWorks";
 import ProjectRequest from "./pages/ProjectRequest";
 import AuthLanding from "./pages/auth/AuthLanding";
 import SignUp from "./pages/auth/SignUp";
+import Start from "./pages/Start";
 import SignIn from "./pages/auth/SignIn";
 import VerifyEmail from "./pages/auth/VerifyEmail";
 import ForgotPassword from "./pages/auth/ForgotPassword";
@@ -84,7 +85,9 @@ function SiteFooter() {
     pathname.startsWith("/studio") ||
     pathname.startsWith("/print") ||
     pathname.startsWith("/flows") ||
-    pathname.startsWith("/admin");
+    pathname.startsWith("/admin") ||
+    // An ad has one thing to ask, and brings its own short footer.
+    pathname === "/start";
   return working ? null : <Footer />;
 }
 
@@ -213,6 +216,8 @@ export default function App() {
         <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="/settings/:tab" element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="/auth" element={<AuthLanding />} />
+        {/* Where ads land. */}
+        <Route path="/start" element={<Start />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/signup/verify" element={<VerifyEmail />} />
         <Route path="/signin" element={<SignIn />} />

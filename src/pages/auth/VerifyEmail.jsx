@@ -81,7 +81,8 @@ export default function VerifyEmail({
         navigate(next, { state: { email, code } });
       } else {
         await verifyEmail(code);
-        navigate(next);
+        // /start sends people on to the character they just named.
+        navigate(location.state?.next || next);
       }
     } catch (problem) {
       setError(problem.message);

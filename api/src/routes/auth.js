@@ -69,6 +69,7 @@ import {
   setSessionCookie,
   verifyPassword,
 } from "../auth/auth.js";
+import { rememberAd } from "../ad-source.js";
 
 const credentials = z.object({
   email: z.string().email(),
@@ -91,6 +92,9 @@ const signUpBody = credentials.extend({
     .min(3)
     .max(30)
     .regex(/^@?[a-z0-9_.]+$/i, "Letters, numbers, dots and underscores only"),
+  // The ad they came from, if any. Whatever is in it, it never stops a
+  // sign-up: see ad-source.js.
+  from: z.any(),
 });
 
 export default async function authRoutes(app) {
@@ -131,6 +135,7 @@ export default async function authRoutes(app) {
     }
 
     await joinStudio(user.id);
+    await rememberAd(user.id, body.from, request.log);
 
     const code = await issueCode(user.id, "verify_email");
     const sent = await trySend(app, {

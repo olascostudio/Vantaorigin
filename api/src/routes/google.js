@@ -19,6 +19,7 @@ import { mailer } from "../adapters/email.js";
 import { TRANSACTIONAL } from "../email-classes.js";
 import { welcomeEmail } from "../emails/templates.js";
 import { confirmLink, subscribeQuietly, unsubscribeLink } from "../newsletter.js";
+import { adIn, rememberAd } from "../ad-source.js";
 import { joinStudio } from "./studio.js";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -55,6 +56,17 @@ export const googleConfigNote = () => {
     return "API_PUBLIC_URL is not set, so the Google redirect address cannot be built. Google sign-in stays off.";
   }
   return "GOOGLE_CLIENT_SECRET looks wrong. Google sign-in stays off.";
+};
+
+// The ad travels inside the handoff, after a dot, which neither half can
+// contain.
+const packed = (ad) => (ad ? `.${Buffer.from(JSON.stringify(ad)).toString("base64url")}` : "");
+const unpacked = (text) => {
+  try {
+    return JSON.parse(Buffer.from(text, "base64url").toString());
+  } catch {
+    return null;
+  }
 };
 
 const appOrigin = () => config.APP_ORIGIN.split(",")[0].trim().replace(/\/$/, "");
@@ -126,7 +138,10 @@ export default async function googleRoutes(app) {
     const state = randomBytes(16).toString("base64url");
     const next = safeNext(request.query.next);
 
-    reply.setCookie(HANDOFF_COOKIE, `${state}:${next}`, {
+    const { source, campaign, ad } = request.query;
+    const from = packed(adIn({ source, campaign, ad }));
+
+    reply.setCookie(HANDOFF_COOKIE, `${state}${from}:${next}`, {
       path: "/",
       httpOnly: true,
       // The journey leaves our site and comes back, so the cookie has to
@@ -156,7 +171,8 @@ export default async function googleRoutes(app) {
     if (request.query.error) return fail("Google sign-in was cancelled.");
 
     const handoff = request.cookies?.[HANDOFF_COOKIE] || "";
-    const [state, ...rest] = handoff.split(":");
+    const [before, ...rest] = handoff.split(":");
+    const [state, from] = before.split(".");
     const next = safeNext(rest.join(":"));
     reply.clearCookie(HANDOFF_COOKIE, { path: "/" });
 
@@ -222,6 +238,7 @@ export default async function googleRoutes(app) {
         .returning();
 
       await joinStudio(user.id);
+      if (from) await rememberAd(user.id, unpacked(from), request.log);
 
       const listed = await subscribeQuietly(app, email, "google");
 

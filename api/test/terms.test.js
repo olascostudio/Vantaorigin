@@ -172,3 +172,13 @@ test("accepting needs an account, and a version that exists", async () => {
   });
   assert.equal(nonsense.statusCode, 404);
 });
+
+test("the rules for creators with subscribers are not the terms changing", async () => {
+  await publish("2026-01-01");
+  await db.insert(termsVersions).values({ version: "creator-1", kind: "creator_terms", effectiveDate: new Date() });
+  assert.equal((await current(reader)).json().version.version, "2026-01-01");
+
+  await db.delete(termsVersions);
+  await db.insert(termsVersions).values({ version: "creator-1", kind: "creator_terms", effectiveDate: new Date() });
+  assert.deepEqual((await current(reader)).json(), { version: null, mustAccept: false });
+});

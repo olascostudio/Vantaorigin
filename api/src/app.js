@@ -8,6 +8,7 @@ import rateLimit from "@fastify/rate-limit";
 import { ZodError } from "zod";
 import { config, isProduction, placeholders } from "./config.js";
 import adminRoutes from "./routes/admin.js";
+import adRoutes from "./routes/ads.js";
 import distributionAdminRoutes from "./routes/distribution-admin.js";
 import orderAdminRoutes from "./routes/orders-admin.js";
 import bookRoutes from "./routes/books.js";
@@ -261,6 +262,7 @@ export async function buildApp() {
   });
 
   await app.register(adminRoutes);
+  await app.register(adRoutes);
   await app.register(authRoutes);
   await app.register(blogRoutes);
   await app.register(blogPreviewRoutes);

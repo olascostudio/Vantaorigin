@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import authArt from "../../assets/auth/banner.webp";
 import { API_BASE } from "../../data/api";
+import { currentAd } from "../../data/adSource";
 
 export const PILL =
   "flex items-center justify-center gap-3 rounded-full font-ui text-lg font-bold transition-transform hover:-translate-y-0.5";
@@ -69,18 +70,24 @@ export function AppleIcon() {
 // Google sign-in is a journey, not a fetch: the browser leaves for Google and
 // comes back to the API, which sets the session cookie and returns us here.
 // So this is a plain link, not a button with JavaScript behind it.
-export function SocialButtons({ label = "Sign up", next = "/creators-hub" }) {
-  const google = `${API_BASE}/auth/google?next=${encodeURIComponent(next)}`;
+export function GoogleButton({ label = "Sign up", next = "/creators-hub" }) {
+  const google = `${API_BASE}/auth/google?${new URLSearchParams({ next, ...currentAd() })}`;
 
   return (
+    <a
+      href={google}
+      className={`${PILL} h-[60px] w-full max-w-[324px] bg-white text-black hover:opacity-90`}
+    >
+      <GoogleIcon />
+      {label} with Google
+    </a>
+  );
+}
+
+export function SocialButtons({ label = "Sign up", next = "/creators-hub" }) {
+  return (
     <>
-      <a
-        href={google}
-        className={`${PILL} h-[60px] w-full max-w-[324px] bg-white text-black hover:opacity-90`}
-      >
-        <GoogleIcon />
-        {label} with Google
-      </a>
+      <GoogleButton label={label} next={next} />
 
       {/* Apple is not set up yet, and a button that does nothing is worse
           than one that says so. */}

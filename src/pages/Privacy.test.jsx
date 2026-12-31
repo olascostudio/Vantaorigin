@@ -57,22 +57,25 @@ describe("what it says about processors", () => {
     expect(screen.getByText(/Cloudflare R2, which stores uploaded images/i)).toBeInTheDocument();
   });
 
-  it("says there is no analytics, which is true of this codebase today", () => {
+  it("names the one visit counter there is, and says there is no other", () => {
     show();
-    // If this ever stops being true, this test fails, which is the point:
-    // adding a tracker should not be possible without noticing the policy
-    // says there isn't one.
+    // src/data/analytics.js loads it. Adding another tracker should not be
+    // possible without noticing the policy says there isn't one.
+    expect(screen.getByText(/Cloudflare Web Analytics, which counts visits/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/do not currently use any analytics or error tracking service/i)
+      screen.getByText(/do not currently use any error tracking service, or any other analytics service/i)
     ).toBeInTheDocument();
   });
 });
 
 describe("what it says about browser storage", () => {
-  it("describes the three things actually stored, and no others", () => {
+  it("describes everything actually stored", () => {
     show();
     expect(screen.getByText(/A session cookie, so that you stay signed in/i)).toBeInTheDocument();
-    expect(screen.getByText(/closed the beta notice/i)).toBeInTheDocument();
+    expect(screen.getByText(/If an ad or a labelled link brings you here/i)).toBeInTheDocument();
+    expect(screen.getByText(/a second cookie holds your place/i)).toBeInTheDocument();
+    expect(screen.getByText(/closed the beta notice, that you have seen the tour/i)).toBeInTheDocument();
+    expect(screen.getByText(/keeps your unfinished application/i)).toBeInTheDocument();
     expect(screen.getByText(/which creator you meant/i)).toBeInTheDocument();
     expect(screen.getByText(/do not use advertising cookies/i)).toBeInTheDocument();
   });

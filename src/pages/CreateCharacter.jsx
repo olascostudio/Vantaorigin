@@ -324,12 +324,15 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
 
 export default function CreateCharacter() {
   const navigate = useNavigate();
-  const [step, setStep] = useState("identity");
-  const [identity, setIdentity] = useState("");
+  const [params] = useSearchParams();
+  // Named already, on the page an ad opened. Not asked twice.
+  const named = (params.get("name") || "").trim().slice(0, 80);
+  const [step, setStep] = useState(named ? "details" : "identity");
+  const [identity, setIdentity] = useState(named);
   const [cover, setCover] = useState(null);
   const { user } = useAuth();
   const [form, setForm] = useState(() => ({
-    name: "",
+    name: named,
     origin: "",
     universe: "",
     tagline: "",
@@ -342,7 +345,6 @@ export default function CreateCharacter() {
   const creating = useRef(false);
   const [created, setCreated] = useState(null);
   const [createError, setCreateError] = useState("");
-  const [params] = useSearchParams();
 
   // The category this character is filed under; falls back to the first one,
   // or a new "My Characters" if the creator has none yet.

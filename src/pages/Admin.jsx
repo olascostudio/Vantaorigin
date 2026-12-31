@@ -23,6 +23,7 @@ import characterCover from"../assets/creator/character-cover.svg";
 import BlogPanel from"../components/BlogPanel.jsx";
 import SuppressionPanel from"../components/SuppressionPanel";
 import AdminShell from"../components/AdminShell";
+import AdSources from"../components/admin/AdSources";
 import CostsAndRates from"../components/admin/CostsAndRates";
 import PrinterApplications from"../components/admin/PrinterApplications";
 import Orders from"../components/admin/Orders";
@@ -907,6 +908,7 @@ export default function Admin() {
           </div>
 
           <Journey />
+          <AdSources />
         </section>
       )}
 

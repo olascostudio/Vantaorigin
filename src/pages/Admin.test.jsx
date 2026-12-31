@@ -22,6 +22,11 @@ vi.mock("../data/admin", () => ({
   })),
   loadReports: vi.fn(async () => []),
   loadCreators: vi.fn(async () => []),
+  loadAds: vi.fn(async () => ({
+    days: 30,
+    ads: [{ source: "tiktok", campaign: "january", ad: "video-1", visits: 40, joined: 10, verified: 8, made: 5, published: 2 }],
+    others: { visits: 0, joined: 6, verified: 4, made: 2, published: 1 },
+  })),
   loadFunnel: vi.fn(async () => ({
     days: 30,
     recent: { joined: 20, verified: 12, made: 7, published: 3 },

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
+import { currentAd } from "./adSource";
 
 // Who is signed in, for the whole app. The session lives in an httpOnly
 // cookie, so this only remembers what the API says about it.
@@ -39,7 +40,13 @@ export function AuthProvider({ children }) {
       refresh,
 
       async signUp({ username, email, password }) {
-        const data = await api.post("/auth/signup", { username, email, password });
+        const from = currentAd();
+        const data = await api.post("/auth/signup", {
+          username,
+          email,
+          password,
+          ...(from ? { from } : {}),
+        });
         setUser(data.user);
         return data; // devCode is included while emails print to the terminal
       },

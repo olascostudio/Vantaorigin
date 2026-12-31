@@ -4,6 +4,7 @@
 import {
   bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -458,6 +459,30 @@ export const broadcastRecipients = pgTable(
     pairIdx: uniqueIndex("broadcast_recipients_pair_key").on(table.broadcastId, table.userId),
   })
 );
+
+// Arrivals from each ad, by day. A tally, with nothing about who.
+export const adVisits = pgTable(
+  "ad_visits",
+  {
+    day: date("day").notNull(),
+    source: text("source").notNull(),
+    campaign: text("campaign").default("").notNull(),
+    ad: text("ad").default("").notNull(),
+    visits: integer("visits").default(0).notNull(),
+  },
+  (table) => ({ pk: primaryKey({ columns: [table.day, table.source, table.campaign, table.ad] }) })
+);
+
+// Which ad an account came through. No row means none.
+export const signupSources = pgTable("signup_sources", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  campaign: text("campaign").default("").notNull(),
+  ad: text("ad").default("").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
 
 // What a creator is allowed when they email their subscribers. No row means
 // the free plan and nothing wrong.

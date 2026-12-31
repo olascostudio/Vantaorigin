@@ -6,6 +6,7 @@ import { AuthProvider } from "./data/AuthContext.jsx";
 import ResumeSubscribe from "./components/ResumeSubscribe.jsx";
 import { wakeApi } from "./data/api";
 import { countVisits } from "./data/analytics";
+import { noticeAd } from "./data/adSource";
 import "./index.css";
 
 // Start waking the API before anyone asks it for anything.
@@ -13,6 +14,9 @@ wakeApi();
 
 // And count the visit, on the real site only.
 countVisits();
+
+// Before the first page draws, while the ad's labels are still in the address.
+noticeAd();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
