@@ -15,8 +15,10 @@ import {
   emailLog,
   suppressionList,
   users,
+  webhookEvents,
 } from "./db/schema.js";
 import { mailer } from "./adapters/email.js";
+import { sesState } from "./adapters/ses.js";
 import { CREATOR_EMAIL, TRANSACTIONAL } from "./email-classes.js";
 import { creatorEmail } from "./emails/creator-email.js";
 import { ourPicture, saysNothing } from "./creator-html.js";
@@ -31,7 +33,7 @@ const TEST_TEMPLATE = "creator-email-test";
 const TESTS_A_DAY = 10;
 const DAY = 24 * 60 * 60 * 1000;
 
-// Resend allows two a second.
+// Resend allows two a second. Amazon allows more, and starting slowly suits it.
 const PACE_MS = config.NODE_ENV === "test" ? 0 : 550;
 // A copy taken this long ago and never finished was cut off by a restart.
 const STUCK_MS = 10 * 60 * 1000;
@@ -39,9 +41,11 @@ const STUCK_MS = 10 * 60 * 1000;
 const SITE = (config.SITE_URL || "https://www.vantaorigin.com").replace(/\/$/, "");
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Shut unless somebody has opened it, and shut if we could not build the
-// unsubscribe link every copy has to carry.
-export const isOpen = () => config.CREATOR_EMAILS === "on" && Boolean(config.API_PUBLIC_URL);
+// Shut unless somebody has opened it, shut if we could not build the
+// unsubscribe link every copy has to carry, and shut if Amazon is only half
+// set up.
+export const isOpen = () =>
+  config.CREATOR_EMAILS === "on" && Boolean(config.API_PUBLIC_URL) && sesState() !== "incomplete";
 
 // Answered to the person as it is written, by the handler in app.js.
 export const refuse = (statusCode, message) => Object.assign(new Error(message), { statusCode });
@@ -194,6 +198,7 @@ export async function sendTest(creator, row) {
     to: creator.email,
     kind: TRANSACTIONAL,
     template: TEST_TEMPLATE,
+    creatorTest: true,
     userId: creator.id,
     fromName: nameOf(creator),
     ...letter,
@@ -289,6 +294,27 @@ const settle = (id, set) =>
 // Everybody still waiting would be refused the same way.
 const refusedUs = (error) => /^Email failed \((401|403|429)\)/.test(String(error?.message));
 
+// A bounce can beat us here, before the copy had an id to be found by.
+async function alreadyBack(id, log) {
+  const [event] = await db
+    .select({ type: webhookEvents.eventType })
+    .from(webhookEvents)
+    .where(
+      and(
+        eq(webhookEvents.providerMessageId, id),
+        inArray(webhookEvents.eventType, ["ses.bounced", "ses.complained"])
+      )
+    )
+    .limit(1);
+  if (!event) return;
+  const status = event.type.slice("ses.".length);
+  await db
+    .update(emailLog)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(emailLog.providerMessageId, id));
+  await cameBack([id], status, log);
+}
+
 // False when there is no point carrying on for now.
 async function sendOne(copy, log) {
   await db
@@ -329,6 +355,12 @@ async function sendOne(copy, log) {
         ? { status: "skipped", reason: String(answer.reason).slice(0, 300) }
         : { status: "sent", providerMessageId: answer?.id ?? null }
     );
+    // On its own: the letter has gone, whatever happens to this look.
+    if (answer?.id) {
+      await alreadyBack(answer.id, log).catch((err) =>
+        log?.error({ err }, "could not look for an early bounce")
+      );
+    }
   } catch (error) {
     if (refusedUs(error)) {
       log?.error({ err: error }, "creator emails stopped: the sending service refused");
@@ -405,21 +437,26 @@ const tooMany = (n, sent, atLeast, share) => n >= atLeast && n / sent >= share;
 
 // The sender told us copies bounced or were marked as spam. Called from the
 // webhook, with "bounced" or "complained".
-export async function cameBack(messageIds, status, log) {
+export async function cameBack(messageIds, status, log, on = db) {
   if (!messageIds.length) return;
-  const touched = await db
+  const touched = await on
     .update(creatorEmailRecipients)
     .set({ status })
     .where(inArray(creatorEmailRecipients.providerMessageId, messageIds))
     .returning({ emailId: creatorEmailRecipients.emailId });
   if (!touched.length) return;
 
-  const [{ creatorId }] = await db
+  const [{ creatorId }] = await on
     .select({ creatorId: creatorEmails.creatorId })
     .from(creatorEmails)
     .where(eq(creatorEmails.id, touched[0].emailId));
 
-  const [seen] = await db
+  // Held while counting, so two reports at once are counted one after the
+  // other and the second sees the first.
+  await on.insert(creatorMail).values({ userId: creatorId }).onConflictDoNothing();
+  await on.select().from(creatorMail).where(eq(creatorMail.userId, creatorId)).for("update");
+
+  const [seen] = await on
     .select({
       sent: sql`count(*) FILTER (WHERE ${creatorEmailRecipients.status} IN ('sent', 'bounced', 'complained'))::int`,
       bounced: sql`count(*) FILTER (WHERE ${creatorEmailRecipients.status} = 'bounced')::int`,
@@ -442,8 +479,7 @@ export async function cameBack(messageIds, status, log) {
   if (!reason) return;
 
   const now = new Date();
-  await db.insert(creatorMail).values({ userId: creatorId }).onConflictDoNothing();
-  await db
+  await on
     .update(creatorMail)
     .set({ pausedAt: now, pausedReason: reason, updatedAt: now })
     .where(and(eq(creatorMail.userId, creatorId), isNull(creatorMail.pausedAt)));

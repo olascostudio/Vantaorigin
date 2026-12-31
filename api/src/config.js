@@ -64,8 +64,8 @@ const schema = z.object({
   // Defaults to the app itself, which serves /emails/banner.jpg.
   EMAIL_BANNER_URL: z.string().optional(),
 
-  // Creators emailing their subscribers. Off until there is a sending
-  // service for it: drafts work, and nothing leaves.
+  // Creators emailing their subscribers. While it is off, drafts work and
+  // nothing leaves.
   // Anything that is not a yes is a no, and none of it stops the API starting.
   CREATOR_EMAILS: z
     .string()
@@ -77,6 +77,14 @@ const schema = z.object({
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().min(0).default(40).catch(40)
   ),
+
+  // Amazon SES, for creators' emails only. All three or none: with one
+  // missing they wait, and never fall back to Resend.
+  SES_ACCESS_KEY_ID: z.string().default(""),
+  SES_SECRET_ACCESS_KEY: z.string().default(""),
+  // The topic Amazon reports bounces and spam to. It also says which region
+  // to send from.
+  SES_TOPIC_ARN: z.string().default(""),
 
   // Who may open the admin dashboard, by email, comma separated. Kept in
   // the environment rather than a column, so granting or taking away access

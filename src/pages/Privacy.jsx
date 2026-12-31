@@ -3,7 +3,7 @@ import Navbar from "../components/Navbar";
 import { usePageMeta } from "../data/pageMeta";
 
 // Same shape as the Terms page: a string is a paragraph, an array is a list.
-const UPDATED = "14 November 2026";
+const UPDATED = "31 December 2026";
 
 const SECTIONS = [
   {
@@ -169,6 +169,7 @@ const SECTIONS = [
       "Some companies handle information on our behalf so that VantaOrigin can run. These are the ones we use:",
       [
         "Resend, which delivers our email",
+        "Amazon Web Services, which delivers the emails creators send to their subscribers",
         "Cloudflare R2, which stores uploaded images",
         "Our hosting and database providers, which run the site and hold its records",
         "Google, if you choose to sign in with a Google account",

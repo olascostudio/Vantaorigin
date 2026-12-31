@@ -53,6 +53,7 @@ describe("what it says about processors", () => {
   it("names them rather than describing them vaguely", () => {
     show();
     expect(screen.getByText(/Resend, which delivers our email/i)).toBeInTheDocument();
+    expect(screen.getByText(/Amazon Web Services, which delivers the emails creators send/i)).toBeInTheDocument();
     expect(screen.getByText(/Cloudflare R2, which stores uploaded images/i)).toBeInTheDocument();
   });
 
@@ -100,7 +101,7 @@ describe("the shape of the page", () => {
 
   it("says when it was last updated and promises to announce material changes", () => {
     show();
-    expect(screen.getByText(/14 November 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/31 December 2026/)).toBeInTheDocument();
     expect(screen.getByText(/we will tell you about it rather than leaving you to notice/i)).toBeInTheDocument();
   });
 

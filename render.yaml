@@ -52,6 +52,14 @@ services:
       - key: COOKIE_SAMESITE
         value: none
 
+      # Amazon SES, which carries creators' emails. All three or none.
+      - key: SES_ACCESS_KEY_ID
+        sync: false
+      - key: SES_SECRET_ACCESS_KEY
+        sync: false
+      - key: SES_TOPIC_ARN
+        sync: false
+
       # Cloudflare R2 (S3-compatible). Swap the endpoint for MinIO on a VPS.
       - key: STORAGE_DRIVER
         value: s3

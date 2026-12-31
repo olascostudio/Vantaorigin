@@ -19,7 +19,7 @@
 // address off this list is a decision to resume writing to somebody, and
 // that should be answerable later.
 import { z } from "zod";
-import { desc, sql } from "drizzle-orm";
+import { desc, gte, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { suppressionLifts, suppressionList, webhookEvents } from "../db/schema.js";
 import { requireAdmin } from "./admin.js";
@@ -31,6 +31,18 @@ const lifting = z.object({
   // what was being thought at the time.
   note: z.string().min(1).max(300),
 });
+
+// The bounce inside what was kept, whichever of the two senders wrote it.
+const bounceIn = (payload) => {
+  if (payload?.data?.bounce) return payload.data.bounce;
+  const ses = payload?.bounce;
+  if (!ses) return null;
+  return {
+    type: ses.bounceType,
+    subType: ses.bounceSubType,
+    diagnosticCode: ses.bouncedRecipients?.[0]?.diagnosticCode,
+  };
+};
 
 export default async function suppressionRoutes(app) {
   // Everything we have stopped writing to, newest first, with enough beside
@@ -62,7 +74,7 @@ export default async function suppressionRoutes(app) {
           .orderBy(desc(webhookEvents.receivedAt))
           .limit(1);
 
-        const bounce = last?.payload?.data?.bounce ?? null;
+        const bounce = bounceIn(last?.payload);
         return {
           ...row,
           lastEvent: last ? { type: last.type, at: last.at } : null,
@@ -113,7 +125,7 @@ export default async function suppressionRoutes(app) {
     const counts = await db
       .select({ type: webhookEvents.eventType, value: sql`count(*)::int` })
       .from(webhookEvents)
-      .where(sql`${webhookEvents.receivedAt} >= ${week}`)
+      .where(gte(webhookEvents.receivedAt, week))
       .groupBy(webhookEvents.eventType);
 
     const [ever] = await db.select({ value: sql`count(*)::int` }).from(webhookEvents);
@@ -131,7 +143,7 @@ export default async function suppressionRoutes(app) {
         at: row.at,
         // The bounce type where there is one, because that is what decided
         // whether the address was suppressed.
-        bounceType: row.payload?.data?.bounce?.type ?? null,
+        bounceType: bounceIn(row.payload)?.type ?? null,
       })),
     };
   });

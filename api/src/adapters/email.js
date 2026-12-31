@@ -2,8 +2,8 @@
 //
 // "resend" posts to Resend's HTTP API with no SDK, so there is nothing to
 // remove if we switch to SMTP or Postmark on a VPS. "console" prints the
-// message, which is what local development uses. Those two are transports:
-// they know how to put a message on the wire and nothing else.
+// message, which is what local development uses. Creators' letters go by
+// Amazon, in ses.js. Those are transports: they know how to put a message on the wire and nothing else.
 //
 // send() is the gate in front of them, and it is the only one. It refuses a
 // message with no class, refuses an address we have been told to stop
@@ -13,9 +13,11 @@
 // there is no other door.
 import { sql } from "drizzle-orm";
 import { config } from "../config.js";
+import { sesState, sesTransport } from "./ses.js";
 import { db } from "../db/client.js";
 import { emailLog, suppressionList } from "../db/schema.js";
 import {
+  CREATOR_EMAIL,
   SERVICE_ANNOUNCEMENT,
   blockedBySuppression,
   isKind,
@@ -34,11 +36,12 @@ const fromFor = (stream) =>
 // letters, numbers and a little punctuation, so a name cannot carry an
 // address of its own into the header.
 const withName = (from, name) => {
-  const clean = String(name || "")
+  const tidy = String(name || "")
     .replace(/[^\p{L}\p{M}\p{N} .'-]/gu, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 60);
+    .trim();
+  // By letter, so none is cut in half.
+  const clean = [...tidy].slice(0, 60).join("");
   if (!clean) return from;
   const address = from.match(/<([^<>]+)>/)?.[1] ?? from;
   return `"${clean} via VantaOrigin" <${address}>`;
@@ -98,6 +101,11 @@ const resendTransport = {
 };
 
 const transport = config.EMAIL_DRIVER === "resend" ? resendTransport : consoleTransport;
+
+// A creator's letter goes by Amazon once that is set up. A terminal is still
+// a terminal: nothing leaves a laptop because a key happened to be there.
+const carrierFor = (isCreators) =>
+  isCreators && transport === resendTransport && sesState() === "ready" ? sesTransport : transport;
 
 // Why this address is off limits, or null.
 const suppressionFor = async (email) => {
@@ -159,6 +167,9 @@ export const mailer = {
     creatorId = null,
     // Whose name goes in front of our address.
     fromName = "",
+    // A test copy of a creator's letter, so it travels the way the real ones
+    // will.
+    creatorTest = false,
     template = "",
     userId = null,
   }) {
@@ -200,7 +211,7 @@ export const mailer = {
     const logId = await writeLog({ userId, email: to, class: kind, template, status: "queued" });
 
     try {
-      const answer = await transport.send({
+      const answer = await carrierFor(kind === CREATOR_EMAIL || creatorTest).send({
         to,
         subject,
         html,

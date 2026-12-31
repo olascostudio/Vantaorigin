@@ -19,6 +19,8 @@ import { config } from "../config.js";
 import { db } from "../db/client.js";
 import { emailLog, suppressionList, webhookEvents } from "../db/schema.js";
 import { cameBack } from "../creator-emails.js";
+import { sesRegion } from "../adapters/ses.js";
+import { confirmSubscription, whyNotOurs } from "../webhooks/sns.js";
 import {
   bounceTypeIn,
   isPermanentBounce,
@@ -61,12 +63,68 @@ const laterOf = (was, now) => {
 
 // Stop writing to this address. Idempotent by the unique index on
 // lower(email), so a mailbox that bounces every week keeps one row.
-const suppress = async (email, reason, note) => {
+const suppress = async (email, reason, note, on = db) => {
   if (!email) return;
-  await db
+  await on
     .insert(suppressionList)
     .values({ email, reason, note: note.slice(0, 500) })
     .onConflictDoNothing();
+};
+
+// Forward only. A row is found by any id the payload might carry, because
+// Resend's documentation does not say which of them matches what a send
+// recorded.
+const moveOn = async (ids, status, on = db) => {
+  if (!ids.length) return;
+  const rows = await on
+    .select({ id: emailLog.id, status: emailLog.status })
+    .from(emailLog)
+    .where(inArray(emailLog.providerMessageId, ids));
+
+  for (const row of rows) {
+    const next = laterOf(row.status, status);
+    if (next === row.status) continue;
+    await on
+      .update(emailLog)
+      .set({ status: next, updatedAt: new Date() })
+      .where(eq(emailLog.id, row.id));
+  }
+};
+
+// Amazon calls it one thing or the other depending on how the topic was
+// attached.
+const sesType = (news) => news?.notificationType ?? news?.eventType;
+
+// "bounced", "complained", or null for anything that should change nothing.
+// An out of office reply or a full mailbox is a bounce, and the address is
+// still good. Somebody taking a letter out of their spam folder arrives as a
+// complaint, and is the opposite of one.
+const sesOutcome = (news) => {
+  if (sesType(news) === "Bounce") {
+    return news.bounce?.bounceType === "Permanent" ? "bounced" : null;
+  }
+  if (sesType(news) === "Complaint") {
+    return news.complaint?.complaintFeedbackType === "not-spam" ? null : "complained";
+  }
+  return null;
+};
+
+const actOnSes = async (news, outcome, log, on) => {
+  const ids = [news.mail?.messageId].filter((id) => typeof id === "string" && id);
+  const people =
+    outcome === "bounced" ? news.bounce.bouncedRecipients : news.complaint?.complainedRecipients;
+
+  await moveOn(ids, outcome, on);
+  for (const person of Array.isArray(people) ? people : []) {
+    const email = String(person?.emailAddress || "").trim().toLowerCase();
+    if (outcome === "bounced") {
+      const kind = `${news.bounce.bounceType}/${news.bounce.bounceSubType}`;
+      await suppress(email, "hard_bounce", `bounced permanently: ${kind}`, on);
+    } else {
+      await suppress(email, "complaint", "reported as spam", on);
+    }
+  }
+  await cameBack(ids, outcome, log, on);
 };
 
 export default async function webhookRoutes(app) {
@@ -136,24 +194,7 @@ export default async function webhookRoutes(app) {
       return { ok: true, ignored: type };
     }
 
-    // Forward only. A row is found by either id the payload might carry,
-    // because the documentation does not say which of them matches what a
-    // send recorded.
-    if (ids.length) {
-      const rows = await db
-        .select({ id: emailLog.id, status: emailLog.status })
-        .from(emailLog)
-        .where(inArray(emailLog.providerMessageId, ids));
-
-      for (const row of rows) {
-        const next = laterOf(row.status, status);
-        if (next === row.status) continue;
-        await db
-          .update(emailLog)
-          .set({ status: next, updatedAt: new Date() })
-          .where(eq(emailLog.id, row.id));
-      }
-    }
+    await moveOn(ids, status);
 
     if (type === "email.bounced") {
       const kind = bounceTypeIn(payload);
@@ -180,5 +221,84 @@ export default async function webhookRoutes(app) {
     }
 
     return { ok: true, type, status };
+  });
+
+  // The same news from Amazon, about creators' letters. It arrives through an
+  // SNS topic, as JSON labelled text/plain.
+  //
+  // Amazon gives up on a message answered 4xx and tries again after a 5xx, so
+  // only what we are sure about gets the first.
+  app.post("/webhooks/ses", async (request, reply) => {
+    let message;
+    try {
+      message = JSON.parse(request.body);
+    } catch {
+      return reply.code(400).send({ error: "Not JSON" });
+    }
+
+    const region = sesRegion();
+    let refusal;
+    try {
+      refusal = await whyNotOurs(message, { topic: config.SES_TOPIC_ARN, region });
+    } catch (err) {
+      request.log.error({ err }, "could not check an SES message");
+      return reply.code(503).send({ error: "Try again" });
+    }
+    if (refusal) {
+      request.log.warn({ reason: refusal }, "SES webhook refused");
+      return reply.code(401).send({ error: "Not signed" });
+    }
+
+    if (message.Type === "SubscriptionConfirmation") {
+      try {
+        await confirmSubscription(message, region);
+      } catch (err) {
+        request.log.error({ err }, "could not confirm the SES topic");
+        return reply.code(503).send({ error: "Try again" });
+      }
+      request.log.info("the SES topic is connected");
+      return { ok: true, confirmed: true };
+    }
+    if (message.Type !== "Notification") {
+      request.log.warn({ type: message.Type }, "the SES topic was disconnected");
+      return { ok: true, ignored: message.Type };
+    }
+
+    let news;
+    try {
+      news = JSON.parse(message.Message);
+    } catch {
+      news = null;
+    }
+    // Amazon posts a plain sentence when the topic is first attached.
+    const type = sesType(news);
+    if (typeof type !== "string") {
+      request.log.info("SES message that is not about a letter");
+      return { ok: true, ignored: "not about a letter" };
+    }
+
+    // Written down and acted on together or not at all. If it stops halfway,
+    // the next try must not look like a repeat, or the address would never be
+    // blocked.
+    const outcome = sesOutcome(news);
+    const to = news.mail?.destination?.[0];
+    return db.transaction(async (tx) => {
+      const [fresh] = await tx
+        .insert(webhookEvents)
+        .values({
+          providerEventId: message.MessageId,
+          // The outcome where there is one. The sender looks for it, for news
+          // that got here before the letter was written down as sent.
+          eventType: `ses.${outcome ?? type}`,
+          providerMessageId: news.mail?.messageId ?? null,
+          email: typeof to === "string" ? to.trim().toLowerCase() : null,
+          payload: news,
+        })
+        .onConflictDoNothing()
+        .returning({ id: webhookEvents.id });
+      if (!fresh) return { ok: true, repeat: true };
+      if (outcome) await actOnSes(news, outcome, request.log, tx);
+      return { ok: true, type };
+    });
   });
 }
