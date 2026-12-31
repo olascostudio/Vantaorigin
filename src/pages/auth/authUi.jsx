@@ -23,25 +23,28 @@ export function BackHome() {
   );
 }
 
-export function OrDivider() {
+// `light` is for a white page. Without it these are as they always were.
+export function OrDivider({ light = false }) {
+  const line = `h-px flex-1 ${light ? "bg-black" : "bg-[#2c323f]"}`;
   return (
     <div className="flex w-full max-w-[308px] items-center gap-3">
-      <span className="h-px flex-1 bg-[#2c323f]" />
-      <span className="font-ui text-sm text-white">OR</span>
-      <span className="h-px flex-1 bg-[#2c323f]" />
+      <span className={line} />
+      <span className={`font-ui text-sm ${light ? "font-bold text-black" : "text-white"}`}>OR</span>
+      <span className={line} />
     </div>
   );
 }
 
-export function TermsNote() {
+export function TermsNote({ light = false }) {
+  const link = light ? "font-semibold text-black underline" : "text-[#04a8d5] hover:underline";
   return (
-    <p className="max-w-[330px] text-center font-ui text-base text-[#f5f5f5]">
+    <p className={`max-w-[330px] text-center font-ui text-base ${light ? "text-black" : "text-[#f5f5f5]"}`}>
       By joining you agree to the VantaOrigin{" "}
-      <Link to="/terms" className="text-[#04a8d5] hover:underline">
+      <Link to="/terms" className={link}>
         Terms of Service
       </Link>{" "}
       and{" "}
-      <Link to="/privacy" className="text-[#04a8d5] hover:underline">
+      <Link to="/privacy" className={link}>
         Privacy Policy
       </Link>
     </p>
@@ -70,13 +73,13 @@ export function AppleIcon() {
 // Google sign-in is a journey, not a fetch: the browser leaves for Google and
 // comes back to the API, which sets the session cookie and returns us here.
 // So this is a plain link, not a button with JavaScript behind it.
-export function GoogleButton({ label = "Sign up", next = "/creators-hub" }) {
+export function GoogleButton({ label = "Sign up", next = "/creators-hub", light = false }) {
   const google = `${API_BASE}/auth/google?${new URLSearchParams({ next, ...currentAd() })}`;
 
   return (
     <a
       href={google}
-      className={`${PILL} h-[60px] w-full max-w-[324px] bg-white text-black hover:opacity-90`}
+      className={`${PILL} h-[60px] w-full max-w-[324px] bg-white text-black hover:opacity-90 ${light ? "border-2 border-black focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-secondary" : ""}`}
     >
       <GoogleIcon />
       {label} with Google
@@ -126,6 +129,9 @@ export function AuthShell({ children }) {
 export const FIELD =
   "h-16 w-full rounded-2xl border border-transparent bg-[#252f46] px-6 font-ui text-lg text-white outline-none placeholder:text-[#7e99d9] focus:border-[#7faef8] [&:not(:placeholder-shown)]:border-[#7faef8]";
 
+export const LIGHT_FIELD =
+  "h-16 w-full rounded-2xl border-2 border-black bg-white px-6 font-ui text-lg text-black outline-none placeholder:text-[#525252] focus:border-secondary focus:ring-2 focus:ring-secondary";
+
 export function EyeIcon({ hidden }) {
   return (
     <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -136,12 +142,12 @@ export function EyeIcon({ hidden }) {
   );
 }
 
-export function PasswordField({ placeholder = "Password", ...props }) {
+export function PasswordField({ placeholder = "Password", light = false, ...props }) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
       <input
-        className={`${FIELD} pr-16`}
+        className={`${light ? LIGHT_FIELD : FIELD} pr-16`}
         type={visible ? "text" : "password"}
         placeholder={placeholder}
         aria-label={placeholder}
@@ -151,7 +157,7 @@ export function PasswordField({ placeholder = "Password", ...props }) {
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Hide password" : "Show password"}
-        className="absolute right-5 top-1/2 -translate-y-1/2 text-[#7e99d9] transition-opacity hover:opacity-80"
+        className={`absolute right-5 top-1/2 -translate-y-1/2 transition-opacity hover:opacity-80 ${light ? "text-black" : "text-[#7e99d9]"}`}
       >
         <EyeIcon hidden={!visible} />
       </button>
@@ -159,10 +165,11 @@ export function PasswordField({ placeholder = "Password", ...props }) {
   );
 }
 
-export function Checkbox({ checked, onChange, label, labelClassName = "" }) {
+export function Checkbox({ checked, onChange, label, labelClassName = "", light = false }) {
+  const box = light ? `border-2 border-black has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-secondary has-[:focus-visible]:ring-offset-2 ${checked ? "bg-black" : "bg-white"}` : "bg-[#7e99d9]";
   return (
     <label className="flex w-full max-w-[328px] items-start gap-4">
-      <span className="relative mt-0.5 flex size-[26px] shrink-0 items-center justify-center rounded-md bg-[#7e99d9]">
+      <span className={`relative mt-0.5 flex size-[26px] shrink-0 items-center justify-center rounded-md ${box}`}>
         <input
           type="checkbox"
           checked={checked}
@@ -180,7 +187,7 @@ export function Checkbox({ checked, onChange, label, labelClassName = "" }) {
           <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className={`flex-1 font-ui text-base text-[#f5f5f5] ${labelClassName}`}>{label}</span>
+      <span className={`flex-1 font-ui text-base ${light ? "text-black" : "text-[#f5f5f5]"} ${labelClassName}`}>{label}</span>
     </label>
   );
 }

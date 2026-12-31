@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../data/AuthContext.jsx";
 import { usePageMeta } from "../data/pageMeta";
-import { Checkbox, FIELD, GoogleButton, OrDivider, PasswordField, TermsNote } from "./auth/authUi";
+import { Checkbox, LIGHT_FIELD, GoogleButton, OrDivider, PasswordField, TermsNote } from "./auth/authUi";
 import logoMark from "../assets/landing/hero/logo-mark.svg";
 import logoWordmark from "../assets/landing/hero/logo-wordmark.svg";
 
@@ -17,7 +17,7 @@ import logoWordmark from "../assets/landing/hero/logo-wordmark.svg";
 
 const NAME_LIMIT = 40;
 
-const CARD_COLOURS = ["#6a28a8", "#b91c1c", "#1d4ed8", "#15803d", "#92400e", "#51207f"];
+const CARD_COLOURS = ["#7e22ce", "#dc2626", "#2563eb", "#15803d", "#c2410c", "#be185d"];
 
 // The same name always gets the same colour.
 const colourOf = (name) =>
@@ -37,12 +37,8 @@ const insideAnApp = () =>
 // One long word has to break rather than push the page off a phone.
 const BREAKS = "[overflow-wrap:anywhere]";
 
-// The box is blue once it has something in it, so being in it needs its own
-// sign.
-const BOX = `${FIELD} focus:ring-2 focus:ring-white`;
-
 const BUTTON =
-  "flex min-h-[60px] w-full items-center justify-center px-6 py-3 text-center font-ui text-lg font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60";
+  "flex min-h-[60px] w-full items-center justify-center px-6 py-3 text-center font-ui text-lg font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black disabled:cursor-not-allowed disabled:bg-[#595959]";
 
 function NameCard({ name }) {
   const size =
@@ -51,23 +47,21 @@ function NameCard({ name }) {
     <div
       aria-hidden="true"
       data-testid="name-card"
-      style={name ? { backgroundColor: colourOf(name) } : undefined}
-      className={`relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-[28px] p-6 transition-colors duration-300 motion-reduce:transition-none sm:aspect-[5/6] sm:max-w-[340px] sm:p-7 lg:max-w-[280px] ${
-        name ? "" : "border-2 border-dashed border-white/30"
-      }`}
+      style={{ backgroundColor: name ? colourOf(name) : "#ffd60a" }}
+      className="relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-[28px] p-6 transition-colors duration-300 motion-reduce:transition-none sm:aspect-[5/6] sm:max-w-[340px] sm:p-7 lg:max-w-[280px]"
     >
       <span
         className={`absolute -top-8 right-2 select-none font-display text-[230px] leading-none sm:-top-10 sm:text-[330px] ${
-          name ? "text-white/20" : "text-white/10"
+          name ? "text-white/25" : "text-black"
         }`}
       >
         {name ? [...name][0].toUpperCase() : "?"}
       </span>
-      <img src={logoMark} alt="" className="absolute left-6 top-6 h-7 w-auto sm:left-7 sm:top-7" />
+      <img src={logoMark} alt="" className={`absolute left-6 top-6 h-7 w-auto brightness-0 sm:left-7 sm:top-7 ${name ? "invert" : ""}`} />
       <span
-        className={`relative ${BREAKS} font-display leading-[1.05] ${size} ${name ? "text-white" : "text-white/50"}`}
+        className={`relative ${BREAKS} font-display leading-[1.05] ${size} ${name ? "text-white" : "text-black"}`}
       >
-        {name || "No name yet"}
+        {name || "Name me"}
       </span>
     </div>
   );
@@ -105,7 +99,7 @@ function JoinForm({ name, usernameRef }) {
     <form onSubmit={submit} className="flex flex-col items-center gap-4">
       <input
         ref={usernameRef}
-        className={BOX}
+        className={LIGHT_FIELD}
         type="text"
         name="username"
         autoComplete="username"
@@ -119,7 +113,7 @@ function JoinForm({ name, usernameRef }) {
         required
       />
       <input
-        className={BOX}
+        className={LIGHT_FIELD}
         type="email"
         name="email"
         autoComplete="email"
@@ -131,6 +125,7 @@ function JoinForm({ name, usernameRef }) {
       />
       <div className="w-full">
         <PasswordField
+          light
           name="password"
           autoComplete="new-password"
           placeholder="Password, 8 or more"
@@ -141,12 +136,13 @@ function JoinForm({ name, usernameRef }) {
         />
       </div>
       <Checkbox
+        light
         checked={agreed}
         onChange={setAgreed}
         label="I am 18 plus and agree to VantaOrigin's Terms of Service."
       />
       {error && (
-        <p role="alert" className="text-center font-ui text-base text-[#f2415f]">
+        <p role="alert" className="text-center font-ui text-base font-semibold text-[#b91c1c]">
           {error}
         </p>
       )}
@@ -158,11 +154,11 @@ function JoinForm({ name, usernameRef }) {
 
       {!insideAnApp() && (
         <>
-          <OrDivider />
-          <GoogleButton label="Sign up" next={nextFor(name)} />
+          <OrDivider light />
+          <GoogleButton light label="Sign up" next={nextFor(name)} />
         </>
       )}
-      <TermsNote />
+      <TermsNote light />
     </form>
   );
 }
@@ -189,14 +185,14 @@ export default function Start() {
   };
 
   return (
-    <div className="min-h-svh bg-auth-bg">
+    <div className="min-h-svh bg-white">
       <header className="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-5 sm:px-8">
         <Link to="/" aria-label="VantaOrigin home" className="flex items-center gap-3">
           <img src={logoMark} alt="" className="h-[30px] w-auto" />
-          <img src={logoWordmark} alt="" className="h-[18px] w-auto" />
+          <img src={logoWordmark} alt="" className="h-[18px] w-auto brightness-0" />
         </Link>
         {!user && (
-          <Link to="/signin" className="py-2 font-ui text-base font-semibold text-white hover:underline">
+          <Link to="/signin" className="py-2 font-ui text-base font-semibold text-black hover:underline">
             Log in
           </Link>
         )}
@@ -204,12 +200,12 @@ export default function Start() {
 
       <main className="mx-auto grid max-w-[1120px] grid-cols-[minmax(0,1fr)] gap-12 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-20 lg:pt-10">
         <div>
-          <h1 className="max-w-[620px] font-display text-[42px] leading-[1.05] text-white sm:text-[64px]">
+          <h1 className="max-w-[620px] font-display text-[42px] leading-[1.05] text-black sm:text-[64px]">
             Who’s been living in your head?
           </h1>
 
           <form onSubmit={onward} className="mt-7 max-w-[560px]">
-            <label htmlFor="character-name" className="font-ui text-lg text-neutral-200">
+            <label htmlFor="character-name" className="font-ui text-lg font-semibold text-black">
               Give them a name.
             </label>
             <input
@@ -219,7 +215,7 @@ export default function Start() {
               maxLength={NAME_LIMIT}
               autoComplete="off"
               enterKeyHint="next"
-              className={`${BOX} mt-3 text-xl`}
+              className={`${LIGHT_FIELD} mt-3 text-xl`}
             />
             <div className="mt-6">
               <NameCard name={name} />
@@ -237,10 +233,10 @@ export default function Start() {
           aria-labelledby="keep-them"
           className="scroll-mt-6 lg:pt-3"
         >
-          <h2 id="keep-them" className={`${BREAKS} font-ui text-[28px] font-bold leading-tight text-white`}>
+          <h2 id="keep-them" className={`${BREAKS} font-ui text-[28px] font-bold leading-tight text-black`}>
             {name ? `${name} needs a home` : "They need a home"}
           </h2>
-          <p className="mb-6 mt-2 font-ui text-lg text-neutral-300">
+          <p className="mb-6 mt-2 font-ui text-lg text-neutral-800">
             Their own page, and one link to share it. Free.
           </p>
           {user ? (
@@ -255,7 +251,7 @@ export default function Start() {
         </section>
       </main>
 
-      <section className="border-t border-white/10">
+      <section className="border-t-2 border-black">
         <ul className="mx-auto grid max-w-[1120px] gap-8 px-5 py-14 font-ui sm:px-8 md:grid-cols-3">
           {[
             ["One link", "Put it in your bio. Everyone meets them in the same place."],
@@ -263,16 +259,16 @@ export default function Start() {
             ["A whole cast", "Heroes, villains, the one who dies in chapter three."],
           ].map(([title, line]) => (
             <li key={title}>
-              <h3 className="text-xl font-bold text-white">{title}</h3>
-              <p className="mt-2 max-w-[320px] text-lg leading-snug text-neutral-300">{line}</p>
+              <h3 className="text-xl font-bold text-black">{title}</h3>
+              <p className="mt-2 max-w-[320px] text-lg leading-snug text-neutral-800">{line}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <footer className="mx-auto flex max-w-[1120px] flex-wrap gap-x-6 gap-y-2 px-5 pb-10 font-ui text-base text-neutral-300 sm:px-8">
+      <footer className="mx-auto flex max-w-[1120px] flex-wrap gap-x-6 gap-y-2 px-5 pb-10 font-ui text-base text-neutral-800 sm:px-8">
         {[["Terms", "/terms"], ["Privacy", "/privacy"], ["Contact", "/contact"]].map(([word, to]) => (
-          <Link key={to} to={to} className="py-1 hover:text-white hover:underline">
+          <Link key={to} to={to} className="py-1 hover:text-black hover:underline">
             {word}
           </Link>
         ))}

@@ -35,7 +35,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("the page an ad opens", () => {
   it("puts the name on the card, the button and the way through", async () => {
     show();
-    expect(screen.getByTestId("name-card")).toHaveTextContent("No name yet");
+    expect(screen.getByTestId("name-card")).toHaveTextContent("Name me");
     type("Give them a name.", "  Sub & Xero ");
     expect(screen.getByTestId("name-card")).toHaveTextContent("Sub & Xero");
 
