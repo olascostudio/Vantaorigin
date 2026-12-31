@@ -23,7 +23,15 @@ import { subscribedEmail } from "../emails/templates.js";
 
 const newToken = () => randomBytes(24).toString("base64url");
 
-const SITE = (config.SITE_URL || "https://www.vantaorigin.com").replace(/\/$/, "");
+export const SITE = (config.SITE_URL || "https://www.vantaorigin.com").replace(/\/$/, "");
+
+// Pressing the link again keeps the day they really left, because the weekly
+// report counts who left when.
+const LEAVING = {
+  status: "unsubscribed",
+  unsubscribedAt: sql`coalesce(${creatorSubscriptions.unsubscribedAt}, now())`,
+  updatedAt: sql`now()`,
+};
 
 export const creatorUnsubscribeLink = (token) =>
   `${String(config.API_PUBLIC_URL || "").replace(/\/$/, "")}/creators/unsubscribe?token=${encodeURIComponent(token)}`;
@@ -38,7 +46,7 @@ export const nameOf = (creator) =>
   String(creator.username || "").replace(/^@/, "");
 
 // A small page for somebody arriving from an email client, with no session.
-const page = (heading, words) => `<!doctype html>
+export const page = (heading, words, button = { text: "Go to VantaOrigin", url: SITE }) => `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -50,7 +58,7 @@ const page = (heading, words) => `<!doctype html>
     <div style="max-width:520px;margin:0 auto;padding:64px 24px;text-align:center;color:#e8ecf5;">
       <h1 style="font-size:24px;margin:0 0 12px;color:#ffffff;">${heading}</h1>
       <p style="font-size:16px;line-height:1.6;margin:0 0 28px;">${words}</p>
-      <a href="${SITE}" style="display:inline-block;background:#df1871;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 28px;border-radius:999px;">Go to VantaOrigin</a>
+      <a href="${button.url}" style="display:inline-block;background:#df1871;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 28px;border-radius:999px;">${button.text}</a>
     </div>
   </body>
 </html>`;
@@ -125,7 +133,9 @@ export default async function subscriptionRoutes(app) {
         )
         .limit(1);
 
-      const alreadyOn = before?.status === "subscribed";
+      // Pressing it again is not a second yes, and must not look like a new
+      // subscriber.
+      if (before?.status === "subscribed") return { subscribed: true, creatorName: nameOf(creator) };
 
       const consent = {
         status: "subscribed",
@@ -156,7 +166,7 @@ export default async function subscriptionRoutes(app) {
       // a confirmation arriving again reads as something having happened.
       // Somebody who left and came back does get one, because for them
       // something did.
-      if (!alreadyOn && !request.body?.quiet) {
+      if (!request.body?.quiet) {
         const leave = creatorUnsubscribeLink(row.token);
         try {
           await mailer.send({
@@ -196,7 +206,7 @@ export default async function subscriptionRoutes(app) {
 
       await db
         .update(creatorSubscriptions)
-        .set({ status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() })
+        .set(LEAVING)
         .where(
           and(
             eq(creatorSubscriptions.creatorId, creator.id),
@@ -217,7 +227,7 @@ export default async function subscriptionRoutes(app) {
 
     const [row] = await db
       .update(creatorSubscriptions)
-      .set({ status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() })
+      .set(LEAVING)
       .where(eq(creatorSubscriptions.token, token))
       .returning();
 
@@ -265,7 +275,7 @@ export default async function subscriptionRoutes(app) {
 
       await db
         .update(creatorSubscriptions)
-        .set({ status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() })
+        .set(LEAVING)
         .where(eq(creatorSubscriptions.token, token));
 
       return reply.code(204).send();

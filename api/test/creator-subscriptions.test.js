@@ -313,3 +313,17 @@ test("coming back after leaving confirms again", async () => {
 
   assert.equal(sent.length, 2);
 });
+
+test("pressing either link twice does not move the date", async () => {
+  await subscribe("artist", cookies.reader);
+  const joined = await rowFor("artist", "reader");
+  await subscribe("artist", cookies.reader);
+  assert.deepEqual((await rowFor("artist", "reader")).consentAt, joined.consentAt);
+
+  const link = `/creators/unsubscribe?token=${joined.token}`;
+  await app.inject({ method: "GET", url: link });
+  const left = await rowFor("artist", "reader");
+  assert.ok(left.unsubscribedAt);
+  assert.match((await app.inject({ method: "GET", url: link })).body, /You are unsubscribed/);
+  assert.deepEqual((await rowFor("artist", "reader")).unsubscribedAt, left.unsubscribedAt);
+});

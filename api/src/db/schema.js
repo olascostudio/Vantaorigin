@@ -129,6 +129,9 @@ export const characters = pgTable(
     // the way in, because it becomes a real link on a public page.
     linkUrl: text("link_url"),
     isPublic: boolean("is_public").default(false).notNull(),
+    // The first time it went public. Hiding it and showing it again does not
+    // make it new.
+    publishedAt: timestamp("published_at", { withTimezone: true }),
     // Abilities and stats travel together with the character and are only ever
     // read as a whole, so jsonb keeps them in one row. Still standard Postgres.
     details: jsonb("details")
@@ -484,6 +487,28 @@ export const signupSources = pgTable("signup_sources", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+// The Monday report, one row per creator per week. The figures are kept as
+// they were on the day.
+export const weeklyReports = pgTable(
+  "weekly_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    week: date("week").notNull(),
+    figures: jsonb("figures").notNull(),
+    token: text("token").notNull().unique(),
+    status: text("status").default("waiting").notNull(),
+    reason: text("reason"),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    onceIdx: uniqueIndex("weekly_reports_user_id_week_key").on(table.userId, table.week),
+  })
+);
+
 // What a creator is allowed when they email their subscribers. No row means
 // the free plan and nothing wrong.
 export const creatorMail = pgTable("creator_mail", {
@@ -710,6 +735,7 @@ export const emailPreferences = pgTable(
     notifyAffiliateEarnings: boolean("notify_affiliate_earnings").default(true).notNull(),
     notifyComments: boolean("notify_comments").default(true).notNull(),
     notifyCharacterActivity: boolean("notify_character_activity").default(true).notNull(),
+    notifyWeeklyReport: boolean("notify_weekly_report").default(true).notNull(),
 
     // How the consent was given, which is the part that matters when
     // somebody asks us to prove it.

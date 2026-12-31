@@ -172,7 +172,7 @@ const SECTIONS = [
       "Some companies handle information on our behalf so that VantaOrigin can run. These are the ones we use:",
       [
         "Resend, which delivers our email",
-        "Amazon Web Services, which delivers the emails creators send to their subscribers",
+        "Amazon Web Services, which delivers the emails creators send to their subscribers, and the weekly report we send to creators",
         "Cloudflare R2, which stores uploaded images",
         "Cloudflare Web Analytics, which counts visits to the site without using cookies",
         "Our hosting and database providers, which run the site and hold its records",

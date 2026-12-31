@@ -102,10 +102,11 @@ const resendTransport = {
 
 const transport = config.EMAIL_DRIVER === "resend" ? resendTransport : consoleTransport;
 
-// A creator's letter goes by Amazon once that is set up. A terminal is still
+// A creator's letter, and the weekly report to a creator, go by Amazon once
+// that is set up. A terminal is still
 // a terminal: nothing leaves a laptop because a key happened to be there.
-const carrierFor = (isCreators) =>
-  isCreators && transport === resendTransport && sesState() === "ready" ? sesTransport : transport;
+const carrierFor = (byAmazon) =>
+  byAmazon && transport === resendTransport && sesState() === "ready" ? sesTransport : transport;
 
 // Why this address is off limits, or null.
 const suppressionFor = async (email) => {
@@ -211,7 +212,9 @@ export const mailer = {
     const logId = await writeLog({ userId, email: to, class: kind, template, status: "queued" });
 
     try {
-      const answer = await carrierFor(kind === CREATOR_EMAIL || creatorTest).send({
+      const answer = await carrierFor(
+        kind === CREATOR_EMAIL || creatorTest || category === "weekly_report"
+      ).send({
         to,
         subject,
         html,

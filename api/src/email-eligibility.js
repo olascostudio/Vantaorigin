@@ -25,6 +25,7 @@ export const CATEGORIES = {
   affiliate_earnings: "notifyAffiliateEarnings",
   comments: "notifyComments",
   character_activity: "notifyCharacterActivity",
+  weekly_report: "notifyWeeklyReport",
 };
 
 export const isCategory = (value) => Object.hasOwn(CATEGORIES, value);
@@ -44,6 +45,7 @@ const whatWeKnow = async (email) => {
       notifyAffiliateEarnings: emailPreferences.notifyAffiliateEarnings,
       notifyComments: emailPreferences.notifyComments,
       notifyCharacterActivity: emailPreferences.notifyCharacterActivity,
+      notifyWeeklyReport: emailPreferences.notifyWeeklyReport,
     })
     .from(emailPreferences)
     .innerJoin(users, sql`${users.id} = ${emailPreferences.userId}`)
@@ -61,6 +63,15 @@ const whatWeKnow = async (email) => {
   return listed
     ? { kindOf: "list", status: listed.status, pausedUntil: listed.pausedUntil }
     : { kindOf: "stranger" };
+};
+
+const hasAccount = async (email) => {
+  const [person] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${String(email || "").trim().toLowerCase()}`)
+    .limit(1);
+  return Boolean(person);
 };
 
 // Null when it may be sent; a sentence saying why not otherwise.
@@ -125,10 +136,16 @@ export async function whyNotEligible({ email, kind, category = null, creatorId =
   if (kind === PRODUCT_NOTIFICATION) {
     // These are about something that happened inside an account, so an
     // address with no account has nothing to be notified about.
-    if (known.kindOf !== "account") return "no account, so nothing to notify about";
+    if (known.kindOf !== "account" && !(await hasAccount(email))) {
+      return "no account, so nothing to notify about";
+    }
 
     if (!category) return "a product notification needs a category";
     if (!isCategory(category)) return `no such category: ${category}`;
+
+    // An account made through Google has no preferences until it changes
+    // one, and until then every switch is on, as the settings page shows.
+    if (known.kindOf !== "account") return null;
 
     if (known.pausedUntil && known.pausedUntil > new Date()) {
       return `paused until ${known.pausedUntil.toISOString().slice(0, 10)}`;

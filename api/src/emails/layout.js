@@ -63,6 +63,8 @@ const appOrigin = () => {
 const headerFor = (newsletter) =>
   config.EMAIL_BANNER_URL || `${appOrigin()}/emails/${newsletter ? "daily.jpg" : "masthead.png"}`;
 
+export const mastheadUrl = () => headerFor(false);
+
 export const escape = (value = "") =>
   String(value)
     .replace(/&/g, "&amp;")

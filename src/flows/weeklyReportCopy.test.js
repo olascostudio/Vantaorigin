@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { plural, intro, headline, subline, goal, showsBusiest } from "./weeklyReportCopy";
 
@@ -14,6 +15,13 @@ const week = (over = {}) => ({
   topCharacter: "Urokojin",
   topLikes: 19,
   ...over,
+});
+
+// The site is built without the api folder, so it cannot import the letter's
+// own copy. Edit one and this says to edit the other.
+it("says the same as the letter that is really sent", () => {
+  const read = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+  expect(read("src/flows/weeklyReportCopy.js")).toBe(read("api/src/emails/weekly-report-copy.js"));
 });
 
 describe("plural", () => {

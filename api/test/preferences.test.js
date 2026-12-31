@@ -202,6 +202,8 @@ test("leave: one press, a reason kept if offered, and the list agrees", async ()
   const row = await rowOf();
   assert.equal(row.unsubscribeReason, "too many emails");
   assert.ok(row.unsubscribedAt);
+  // Everything means everything.
+  assert.ok(Object.values(res.json().categories).every((on) => on === false));
 
   // One fact, in two tables, kept in step. A row saying "subscribed" after
   // somebody left is how a send reaches them anyway.

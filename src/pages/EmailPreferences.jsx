@@ -19,6 +19,11 @@ import { usePageMeta } from "../data/pageMeta";
 // name; "when something happens to your characters" is a thing to want.
 const CATEGORIES = [
   {
+    name: "weekly_report",
+    title: "Weekly report",
+    note: "New subscribers, likes and a goal for the week, on Mondays.",
+  },
+  {
     name: "comments",
     title: "Replies and comments",
     note: "When somebody replies to you or comments on your work.",
@@ -181,6 +186,31 @@ export default function EmailPreferences() {
   const left = state.marketingStatus === "unsubscribed";
   const paused = state.pausedUntil && new Date(state.pausedUntil) > new Date();
 
+  // Shown to somebody off the newsletter too, or there would be no way back
+  // to a switch they had turned off.
+  const account = state.categories && (
+    <div className={`mt-6 ${CARD}`}>
+      <h2 className="font-ui text-lg font-bold text-white">About your account</h2>
+      <p className="mt-1 font-ui text-sm leading-relaxed text-subtext">
+        Turn off anything you don’t want.
+      </p>
+      <div className="mt-3 divide-y divide-white/5">
+        {CATEGORIES.map((category) => (
+          <Switch
+            key={category.name}
+            on={Boolean(state.categories[category.name])}
+            busy={busy}
+            onChange={(next) =>
+              change({ [category.name]: next }, next ? "Switched on." : "Switched off.")
+            }
+            title={category.title}
+            note={category.note}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
   if (left) {
     return (
       <Shell heading="You are off the list">
@@ -198,6 +228,17 @@ export default function EmailPreferences() {
         >
           Actually, put me back on
         </button>
+        {saved && (
+          <p role="status" className="mt-4 font-ui text-sm font-bold text-emerald-400">
+            {saved}
+          </p>
+        )}
+        {problem && (
+          <p role="alert" className="mt-4 font-ui text-sm font-bold text-red-400">
+            {problem}
+          </p>
+        )}
+        {account}
       </Shell>
     );
   }
@@ -266,28 +307,7 @@ export default function EmailPreferences() {
         </div>
       </div>
 
-      {state.categories && (
-        <div className={`mt-6 ${CARD}`}>
-          <h2 className="font-ui text-lg font-bold text-white">About your account</h2>
-          <p className="mt-1 font-ui text-sm leading-relaxed text-subtext">
-            Turn off anything you don’t want.
-          </p>
-          <div className="mt-3 divide-y divide-white/5">
-            {CATEGORIES.map((category) => (
-              <Switch
-                key={category.name}
-                on={Boolean(state.categories[category.name])}
-                busy={busy}
-                onChange={(next) =>
-                  change({ [category.name]: next }, next ? "Switched on." : "Switched off.")
-                }
-                title={category.title}
-                note={category.note}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      {account}
 
       <div className={`mt-6 ${CARD}`}>
         <h2 className="font-ui text-lg font-bold text-white">Too much?</h2>

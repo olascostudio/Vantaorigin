@@ -126,6 +126,22 @@ describe("email preferences", () => {
     expect(screen.queryByText(/are you sure/i)).not.toBeInTheDocument();
   });
 
+  it("somebody off the newsletter can still turn weekly reports back on", async () => {
+    api.get.mockResolvedValue({
+      ...SUBSCRIBED,
+      marketing: false,
+      marketingStatus: "unsubscribed",
+      categories: { ...SUBSCRIBED.categories, weekly_report: false },
+    });
+    show();
+    const weekly = await screen.findByRole("switch", { name: "Weekly report" });
+    expect(weekly).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(weekly);
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith("/newsletter/preferences?token=abc123", { weekly_report: true })
+    );
+  });
+
   it("a single category goes off on its own", async () => {
     show();
     await screen.findByText("reader@example.com");

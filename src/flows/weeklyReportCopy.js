@@ -32,7 +32,7 @@ export const plural = (count, one, many) =>
 // how an automated letter starts to feel automated.
 export function intro({ weekNumber, name }) {
   if (weekNumber !== 1) return "";
-  return `Hi ${name}, this is your first weekly report. Every Monday you will get a short summary of how your page did the week before. Here is week one.`;
+  return `Hi ${name}, this is your first weekly report. It is a short summary of how your page did last week, sent on Mondays. Here is week one.`;
 }
 
 // The headline figure. Growth leads when there is growth. On a flat week
@@ -139,8 +139,10 @@ const GOALS = [
   },
   {
     id: "updates",
-    fits: ({ total }) => Number(total) > 0,
-    band: () => [1, 3],
+    // Two a month is what the free plan sends, so nobody is asked for more
+    // than they have left.
+    fits: ({ total, updatesLeft = 2 }) => Number(total) > 0 && updatesLeft > 0,
+    band: ({ updatesLeft = 2 }) => [1, Math.min(3, updatesLeft)],
     line: (n) => `Send ${plural(n, "update", "updates")} to the people who already follow you.`,
   },
   {

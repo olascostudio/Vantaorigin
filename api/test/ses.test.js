@@ -368,3 +368,16 @@ test("news we could not act on is not mistaken for a repeat", async () => {
   assert.equal((await post(message)).statusCode, 200);
   assert.equal((await db.select().from(suppressionList)).length, 1);
 });
+
+test("the weekly report goes by Amazon", async () => {
+  await readers(1);
+  const [{ email, id }] = await db.select().from(users).where(eq(users.email, "r1@readers.test"));
+  const resend = byResend;
+  await mailer.send({
+    to: email, userId: id, kind: "product_notification", category: "weekly_report",
+    subject: "Your week", html: "<p>Hi</p>", text: "Hi", unsubscribeUrl: "https://api.vantaorigin.test/off",
+  });
+  assert.equal(letters.length, 1);
+  assert.equal(letters[0].Destination.ToAddresses[0], email);
+  assert.equal(byResend, resend);
+});

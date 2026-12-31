@@ -1,5 +1,5 @@
-// Amazon SES, which carries creators' emails. Sign-in codes and everything
-// else stay on Resend, so a creator's bad list cannot slow a password reset.
+// Amazon SES, which carries creators' emails and the weekly report to
+// creators. Sign-in codes and everything else stay on Resend, so a creator's bad list cannot slow a password reset.
 //
 // It needs three settings together: a key that may send, its secret, and the
 // SNS topic Amazon reports bounces and spam to. The topic is not optional.

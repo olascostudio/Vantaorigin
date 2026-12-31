@@ -326,7 +326,7 @@ export default function WeeklyReport({ week = WEEK }) {
                       }}
                     >
                       <a
-                        href="/hub"
+                        href="/creators-hub/subscribers"
                         style={{
                           display: "inline-block",
                           padding: "14px 26px",
@@ -345,8 +345,8 @@ export default function WeeklyReport({ week = WEEK }) {
 
               <p style={{ margin: "22px 0 0", fontSize: "14px", color: MUTED }}>
                 Your page:{" "}
-                <a href={`/@${week.handle}`} style={{ color: PINK, fontWeight: 500 }}>
-                  vantaorigin.com/@{week.handle}
+                <a href={`/creator/${week.handle}`} style={{ color: PINK, fontWeight: 500 }}>
+                  vantaorigin.com/creator/{week.handle}
                 </a>
               </p>
             </td>
@@ -356,10 +356,10 @@ export default function WeeklyReport({ week = WEEK }) {
             <td style={{ padding: "20px 4px 0", backgroundColor: PAGE }}>
               <p style={{ margin: 0, fontSize: "12px", lineHeight: 1.6, color: MUTED }}>
                 You are getting this because you have a creator page on VantaOrigin. It comes once
-                a week, on Monday, and never more often than that.
+                a week at most.
               </p>
               <p style={{ margin: "8px 0 0", fontSize: "12px", color: MUTED }}>
-                <a href="/hub/settings" style={{ color: MUTED }}>
+                <a href="/newsletter/preferences" style={{ color: MUTED }}>
                   Turn off weekly reports
                 </a>{" "}
                 &middot;{" "}

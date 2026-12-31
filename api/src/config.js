@@ -78,7 +78,14 @@ const schema = z.object({
     z.coerce.number().int().min(0).default(40).catch(40)
   ),
 
-  // Amazon SES, for creators' emails only. All three or none: with one
+  // The Monday report to creators. Goes only by Amazon, and shares the
+  // daily number above. "off" stops it.
+  WEEKLY_REPORTS: z
+    .string()
+    .default("on")
+    .transform((value) => (/^(off|false|no|0)$/i.test(value.trim()) ? "off" : "on")),
+
+  // Amazon SES, for creators' emails and the weekly report. All three or none: with one
   // missing they wait, and never fall back to Resend.
   SES_ACCESS_KEY_ID: z.string().default(""),
   SES_SECRET_ACCESS_KEY: z.string().default(""),

@@ -194,6 +194,7 @@ export default async function characterRoutes(app) {
       .values({
         ...body,
         ...(banner ? { bannerUrl: banner } : {}),
+        ...(body.isPublic ? { publishedAt: new Date() } : {}),
         slug: await freeSlugFor(body.name),
         userId: request.user.id,
       })
@@ -217,7 +218,11 @@ export default async function characterRoutes(app) {
     const body = characterBody.partial().parse(request.body);
     const [character] = await db
       .update(characters)
-      .set({ ...body, updatedAt: new Date() })
+      .set({
+        ...body,
+        ...(body.isPublic ? { publishedAt: sql`coalesce(${characters.publishedAt}, now())` } : {}),
+        updatedAt: new Date(),
+      })
       .where(and(eq(characters.id, request.params.id), eq(characters.userId, request.user.id)))
       .returning();
 

@@ -40,6 +40,7 @@ import creatorEmailRoutes from "./routes/creator-emails.js";
 import subscriptionRoutes from "./routes/subscriptions.js";
 import suppressionRoutes from "./routes/suppression.js";
 import webhookRoutes from "./routes/webhooks.js";
+import weeklyReportRoutes from "./routes/weekly-reports.js";
 import uploadRoutes from "./routes/uploads.js";
 import { ping } from "./db/client.js";
 
@@ -292,6 +293,7 @@ export async function buildApp() {
   await app.register(creatorDashboardRoutes);
   await app.register(creatorEmailRoutes);
   await app.register(subscriptionRoutes);
+  await app.register(weeklyReportRoutes);
   await app.register(suppressionRoutes);
   await app.register(webhookRoutes);
   await app.register(uploadRoutes);

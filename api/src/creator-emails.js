@@ -16,6 +16,7 @@ import {
   suppressionList,
   users,
   webhookEvents,
+  weeklyReports,
 } from "./db/schema.js";
 import { mailer } from "./adapters/email.js";
 import { sesState } from "./adapters/ses.js";
@@ -140,11 +141,11 @@ const letterFrom = (creator, row, character, unsubscribeUrl) =>
     unsubscribeUrl,
   });
 
-// How many more may leave in this 24 hours, for every creator together. The
-// sending service is shared with sign-in codes, and those come first.
-async function roomToday() {
+// How many more may leave in this 24 hours, for every creator together, with
+// the weekly reports counted in.
+export async function roomToday() {
   const since = new Date(Date.now() - DAY);
-  const [copies, tests] = await Promise.all([
+  const [copies, tests, reports] = await Promise.all([
     countOf(
       db
         .select(howMany)
@@ -162,8 +163,14 @@ async function roomToday() {
         .from(emailLog)
         .where(and(eq(emailLog.template, TEST_TEMPLATE), gte(emailLog.createdAt, since)))
     ),
+    countOf(
+      db
+        .select(howMany)
+        .from(weeklyReports)
+        .where(and(gte(weeklyReports.attemptedAt, since), sql`${weeklyReports.status} <> 'skipped'`))
+    ),
   ]);
-  return config.CREATOR_EMAILS_A_DAY - copies - tests;
+  return config.CREATOR_EMAILS_A_DAY - copies - tests - reports;
 }
 
 // One copy to the person who wrote it, at the address on their account and
@@ -292,7 +299,7 @@ const settle = (id, set) =>
 
 // The service refusing us rather than the letter: too many, or a bad key.
 // Everybody still waiting would be refused the same way.
-const refusedUs = (error) => /^Email failed \((401|403|429)\)/.test(String(error?.message));
+export const refusedUs = (error) => /^Email failed \((401|403|429)\)/.test(String(error?.message));
 
 // A bounce can beat us here, before the copy had an id to be found by.
 async function alreadyBack(id, log) {

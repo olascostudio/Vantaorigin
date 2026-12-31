@@ -158,6 +158,21 @@ const asAnswer = (who, row) => ({
   pauseDays: PAUSE_DAYS,
 });
 
+// From the link in a weekly report. Seeded like any other first save, so
+// switching this off cannot take somebody off the newsletter.
+export async function stopWeeklyReports(userId) {
+  const [person] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!person) return;
+  const [listed] = await listedBy(
+    sql`lower(${newsletterSubscribers.email}) = ${person.email.toLowerCase()}`
+  );
+  const patch = { notifyWeeklyReport: false, updatedAt: new Date() };
+  await db
+    .insert(emailPreferences)
+    .values({ userId, ...seedFor({ listStatus: listed?.status ?? null }), ...patch })
+    .onConflictDoUpdate({ target: emailPreferences.userId, set: patch });
+}
+
 export default async function preferenceRoutes(app) {
   app.get(
     "/newsletter/preferences",
@@ -265,6 +280,8 @@ export default async function preferenceRoutes(app) {
         for (const column of Object.values(CATEGORIES)) patch[column] = false;
       }
       if (wanted.choose === "leave") {
+        // The button says everything, so it is everything.
+        for (const column of Object.values(CATEGORIES)) patch[column] = false;
         patch.marketingStatus = "unsubscribed";
         patch.unsubscribedAt = new Date();
         if (wanted.reason) patch.unsubscribeReason = wanted.reason;
