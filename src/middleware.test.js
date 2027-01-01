@@ -38,7 +38,7 @@ const SHELL = `<!doctype html>
   <body><div id="root"></div></body>
 </html>`;
 
-// The shell is read once per isolate, so a test that wants a different one
+// The shell is kept for a while, so a test that wants a different one
 // has to start from a module nobody has asked yet.
 const freshMiddleware = async () => {
   vi.resetModules();
@@ -48,9 +48,13 @@ const freshMiddleware = async () => {
   return mod.default;
 };
 
-const serving = ({ written = WRITTEN, shell = SHELL, pageOk = true, shellOk = true } = {}) =>
+const serving = ({ written = WRITTEN, shell = SHELL, pageOk = true, shellOk = true, scriptThere = true } = {}) =>
   vi.fn(async (url) =>
-    String(url).includes("/index.html")
+    String(url).includes("/assets/")
+      ? new Response(null, {
+          headers: { "content-type": scriptThere ? "application/javascript" : "text/html" },
+        })
+      : String(url).includes("/index.html")
       ? new Response(shell, { status: shellOk ? 200 : 500 })
       : new Response(written, { status: pageOk ? 200 : 404 })
   );
@@ -193,9 +197,31 @@ describe("The asset names come from the build they belong to", () => {
     expect(asked.some((u) => u === "https://www.vantaorigin.com/index.html")).toBe(true);
   });
 
-  it("reads the shell once and reuses it within a deployment", async () => {
-    // A new deploy is a new isolate, so the cache starts empty and fills
-    // from the build it belongs to. It cannot serve a stale script.
+  it("gives the app instead of a page whose script is gone", async () => {
+    vi.stubGlobal("fetch", serving({ scriptThere: false }));
+    const fresh = await freshMiddleware();
+    expect(await fresh(new Request("https://www.vantaorigin.com/"))).toBeUndefined();
+  });
+
+  it("notices a new build, and nothing holds on to the old page", async () => {
+    vi.useFakeTimers();
+    try {
+      const fresh = await freshMiddleware();
+      vi.stubGlobal("fetch", serving());
+      const before = await fresh(new Request("https://www.vantaorigin.com/"));
+      expect(before.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
+      expect(await before.text()).toContain("index-DYFxFGZs.js");
+
+      vi.stubGlobal("fetch", serving({ shell: SHELL.replace("index-DYFxFGZs", "index-NEWBUILD") }));
+      vi.advanceTimersByTime(31_000);
+      const after = await fresh(new Request("https://www.vantaorigin.com/"));
+      expect(await after.text()).toContain("index-NEWBUILD.js");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads the shell once and reuses it for a while", async () => {
     const fetched = serving();
     vi.stubGlobal("fetch", fetched);
     const run = await freshMiddleware();

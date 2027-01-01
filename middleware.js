@@ -62,15 +62,21 @@ const writtenPage = (pathname) => {
 // built.
 //
 // Vite writes a hash into both filenames, so they change whenever the code
-// does. Rather than keep a copy of those names anywhere, the shell is read
-// from this same deployment and the tags lifted out of it. It cannot go
-// stale: a new deploy is a new shell and a new isolate, so the cache below
-// starts empty and fills from the build it belongs to. There is no version
-// of this that points at a script from the last deploy.
+// does, and the shell is the only place that knows them.
+//
+// They used to be read once and kept for good. On 1 January 2027 a new
+// deploy read the shell while the address still pointed at the old one,
+// remembered the old script, and sent every public page out asking for a file
+// that was no longer there. So they are kept for half a minute, and only once
+// the script has answered as a script: a missing file here answers 200 with
+// the shell, so the status alone says nothing.
+const KEEP_MS = 30_000;
 let assetTags = null;
+let readAt = 0;
 
 const tagsFromShell = async (origin) => {
-  if (assetTags) return assetTags;
+  if (assetTags && Date.now() - readAt < KEEP_MS) return assetTags;
+  assetTags = null;
 
   const res = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(4000) });
   if (!res.ok) throw new Error(`the shell answered ${res.status}`);
@@ -81,7 +87,17 @@ const tagsFromShell = async (origin) => {
   );
   if (!found?.length) throw new Error("no asset tags in the shell");
 
+  const script = shell.match(/<script[^>]*src="(\/assets\/[^"]+)"/)?.[1];
+  const there = await fetch(`${origin}${script}`, {
+    method: "HEAD",
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!there.ok || !/javascript/i.test(there.headers.get("content-type") || "")) {
+    throw new Error("the shell names a script that is not there");
+  }
+
   assetTags = found.join("\n    ");
+  readAt = Date.now();
   return assetTags;
 };
 
@@ -165,7 +181,9 @@ export default async function middleware(request) {
       status: 200,
       headers: {
         "content-type": "text/html; charset=utf-8",
-        "cache-control": "public, max-age=300, s-maxage=3600",
+        // Asked for afresh each time, as the shell itself is. A copy kept past
+        // a deploy names a script that no longer exists.
+        "cache-control": "public, max-age=0, must-revalidate",
         // No Vary. There was one while the answer depended on who asked, and
         // it was right then: without it a proxy could hand one audience the
         // other's copy. Nothing varies now, and saying it does is not free,
