@@ -747,6 +747,33 @@ function NewsletterPanel({ onTrouble }) {
   );
 }
 
+// Whether Monday's reports to creators went out. Counts only.
+export function WeeklyReports({ on, last }) {
+  const counts = last && [
+    `${last.sent} sent`,
+    last.waiting > 0 && `${last.waiting} waiting`,
+    last.missed > 0 && `${last.missed} not sent in time`,
+    last.failed > 0 && `${last.failed} failed`,
+    last.skipped > 0 && `${last.skipped} skipped`,
+  ].filter(Boolean);
+
+  return (
+    <div className="mt-6 rounded-xl border border-[#e6e8ec] bg-white px-6 py-5">
+      <h2 className="font-ui text-base font-bold text-[#1b2233]">Weekly reports to creators</h2>
+      <p className="mt-1 font-ui text-base text-[#39435a]">
+        {last
+          ? `${last.range}: ${counts.join(", ")}.`
+          : "None yet. They go out on Mondays from 8am, Nigerian time."}
+      </p>
+      {!on && (
+        <p className="mt-1 font-ui text-base text-[#9b1c44]">
+          Sending is off, so the next ones won’t go out.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function Admin() {
   // Never a search result: see usePrivatePage.
   usePrivatePage();
@@ -907,6 +934,7 @@ export default function Admin() {
             )}
           </div>
 
+          {overview?.weeklyReports && <WeeklyReports {...overview.weeklyReports} />}
           <Journey />
           <AdSources />
         </section>

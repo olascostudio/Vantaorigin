@@ -18,6 +18,7 @@ import {
 } from "../db/schema.js";
 import { authenticate } from "../auth/auth.js";
 import { addressesIn, subscribe } from "../newsletter.js";
+import { lastSending } from "../weekly-reports.js";
 
 // How many addresses one import may carry. Large enough for a list moved
 // from somewhere else, small enough that a wrong file pasted in is a mistake
@@ -72,6 +73,7 @@ export default async function adminRoutes(app) {
       openReports,
       subscribed,
       subscribedThisWeek,
+      weeklyReports,
     ] = await Promise.all([
       single(db.select({ value: count() }).from(users)),
       single(db.select({ value: count() }).from(users).where(gte(users.createdAt, week))),
@@ -101,6 +103,7 @@ export default async function adminRoutes(app) {
             )
           )
       ),
+      lastSending(),
     ]);
 
     return {
@@ -110,6 +113,7 @@ export default async function adminRoutes(app) {
       likes,
       openReports,
       newsletter: { subscribed, thisWeek: subscribedThisWeek },
+      weeklyReports,
     };
   });
 

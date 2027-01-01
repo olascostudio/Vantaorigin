@@ -241,6 +241,28 @@ async function work(log, now) {
   }
 }
 
+// How the latest week went, for the admin page. Counts only, no names.
+export async function lastSending(now = new Date()) {
+  const result = await db.execute(sql`
+    SELECT week::text AS week, min(figures->>'range') AS range,
+      count(*) FILTER (WHERE status = 'sent')::int AS sent,
+      count(*) FILTER (WHERE status IN ('waiting', 'claimed'))::int AS waiting,
+      count(*) FILTER (WHERE status = 'failed')::int AS failed,
+      count(*) FILTER (WHERE status = 'skipped')::int AS skipped
+    FROM weekly_reports GROUP BY week ORDER BY week DESC LIMIT 1`);
+  const [row] = result.rows ?? result;
+  if (!row) return { on: reportsOn(), last: null };
+
+  // Once its two days are over, whatever is still waiting will never go.
+  const { week, waiting, ...last } = row;
+  const period = lastWeek(now);
+  const open = period.sending && period.week === week;
+  return {
+    on: reportsOn(),
+    last: { ...last, waiting: open ? waiting : 0, missed: open ? 0 : waiting },
+  };
+}
+
 let running = null;
 export function sendWeeklyReports(log, now = new Date()) {
   running ??= work(log, now).finally(() => {

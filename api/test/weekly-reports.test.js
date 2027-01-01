@@ -21,7 +21,7 @@ const { buildApp } = await import("../src/app.js");
 const { migrate } = await import("../src/db/migrate.js");
 const { db, endConnection } = await import("../src/db/client.js");
 const s = await import("../src/db/schema.js");
-const { lastWeek, sendWeeklyReports } = await import("../src/weekly-reports.js");
+const { lastSending, lastWeek, sendWeeklyReports } = await import("../src/weekly-reports.js");
 
 let app;
 let post = [];
@@ -228,6 +228,22 @@ test("a refusal waits, a bad address does not hold up the next one", async () =>
   };
   await sendWeeklyReports(null, MONDAY);
   assert.deepEqual((await reports()).map((row) => row.status).sort(), ["failed", "sent"]);
+});
+
+test("the admin page counts the latest week only", async () => {
+  assert.deepEqual(await lastSending(), { on: true, last: null });
+  await person();
+  await person();
+  for (const row of await db.select().from(s.users)) await follow(row, before_);
+  await sendWeeklyReports(null, MONDAY);
+  config.CREATOR_EMAILS_A_DAY = 3;
+  await sendWeeklyReports(null, NEXT);
+  await db.update(s.weeklyReports).set({ status: "failed" }).where(eq(s.weeklyReports.status, "sent"));
+  config.WEEKLY_REPORTS = "off";
+  const last = { range: "30 Nov to 6 Dec 2026", sent: 0, failed: 1, skipped: 0 };
+  assert.deepEqual(await lastSending(NEXT), { on: false, last: { ...last, waiting: 1, missed: 0 } });
+  const thursday = new Date("2026-12-10T09:00:00Z");
+  assert.deepEqual(await lastSending(thursday), { on: false, last: { ...last, waiting: 0, missed: 1 } });
 });
 
 test("one cut off by a restart is not sent again", async () => {

@@ -120,6 +120,7 @@ test("the overview counts what is really there", async () => {
   assert.equal(body.characters.public, 1);
   assert.equal(body.likes, 1);
   assert.equal(body.openReports, 1);
+  assert.equal(body.weeklyReports.last, null);
 });
 
 test("creators are listed newest first, with their character count", async () => {
