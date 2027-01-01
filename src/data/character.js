@@ -163,7 +163,7 @@ export async function loadPublicCharacters(limit = 24) {
   return rows.map((row) => toClient(row));
 }
 
-export async function createCharacter({ categoryId, name, universe, tagline, origin, cover }) {
+export async function createCharacter({ categoryId, name, universe, tagline, origin, cover, link }) {
   const row = await api.post("/characters", {
     categoryId,
     name,
@@ -171,6 +171,7 @@ export async function createCharacter({ categoryId, name, universe, tagline, ori
     tagline,
     backstory: origin,
     coverUrl: cover,
+    linkUrl: link || null,
     power: "0",
     details: {
       core: { ...BLANK_ENTRY, extras: [] },

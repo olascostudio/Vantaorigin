@@ -10,6 +10,7 @@ import {
   saveCharacter,
   uploadImage,
 } from "../data/character";
+import { readLink } from "../data/exploreLink";
 import studioTilt1 from "../assets/creator/studio-tilt-1.webp";
 import studioTilt2 from "../assets/creator/studio-tilt-2.webp";
 import studioTilt3 from "../assets/creator/studio-tilt-3.webp";
@@ -150,6 +151,10 @@ function IdentityStep({ identity, setIdentity, onNext }) {
 
 function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
   const fileRef = useRef(null);
+  const linkRef = useRef(null);
+  const [linkError, setLinkError] = useState("");
+  // Optional, so an empty box is never a mistake.
+  const linkTrouble = () => (form.link.trim() && readLink(form.link).error) || "";
   const missing = missingFields(form, cover);
   const field =
     "w-full rounded-xl border border-white/15 bg-[#2b3547] px-6 font-ui text-lg text-white outline-none placeholder:text-neutral-400 focus:border-[#6b8ff5]";
@@ -159,7 +164,11 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
       className="mx-auto flex max-w-[1240px] flex-col gap-10 px-6 pb-24 lg:flex-row lg:gap-16"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!missing.length) onSubmit();
+        if (missing.length) return;
+        const trouble = linkTrouble();
+        setLinkError(trouble);
+        if (trouble) linkRef.current?.focus();
+        else onSubmit();
       }}
     >
       <div className="flex shrink-0 flex-col items-center gap-5 lg:items-start">
@@ -284,6 +293,41 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
           className={`${field} h-[60px]`}
         />
 
+        <label className="mb-3 mt-8 block font-ui text-xl font-bold text-white" htmlFor="link">
+          Where can people find more?{" "}
+          <span className="text-base font-medium text-neutral-400">Optional</span>
+        </label>
+        {/* Plain text, not type="url": the browser would refuse an address
+            typed without https://, which readLink adds. */}
+        <input
+          ref={linkRef}
+          id="link"
+          type="text"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={form.link}
+          onChange={(event) => {
+            setForm({ ...form, link: event.target.value });
+            setLinkError("");
+          }}
+          onBlur={() => setLinkError(linkTrouble())}
+          placeholder="https://yoursite.com/your-story"
+          aria-invalid={Boolean(linkError)}
+          aria-describedby="link-help"
+          className={`${field} h-[60px] ${linkError ? "!border-[#ffb4c4] focus:ring-2 focus:ring-[#6b8ff5]" : ""}`}
+        />
+        {/* Room for two lines on a phone, so an error does not move the button
+            out from under a thumb. */}
+        <p
+          id="link-help"
+          role="status"
+          className={`mt-2 min-h-10 font-ui text-sm sm:min-h-0 ${linkError ? "text-[#ffb4c4]" : "text-neutral-400"}`}
+        >
+          {linkError || "Your comic, game, series or shop."}
+        </p>
+
         <label className="mb-3 mt-8 block font-ui text-xl font-bold text-white" htmlFor="creator">
           Creator’s name
         </label>
@@ -336,6 +380,7 @@ export default function CreateCharacter() {
     origin: "",
     universe: "",
     tagline: "",
+    link: "",
     creator: user?.username || "",
   }));
   const [modal, setModal] = useState(null); // "privacy" | "success"
@@ -403,6 +448,7 @@ export default function CreateCharacter() {
               tagline: form.tagline.trim(),
               origin: form.origin.trim(),
               cover,
+              link: form.link.trim() ? readLink(form.link).url : null,
             });
             // Publishing is a separate flag on the character.
             if (visibility === "public") {
