@@ -480,6 +480,7 @@ function EmailsTab({ onTrouble }) {
     <Emails
       creator={data.creator}
       characters={data.characters}
+      highlights={data.highlights}
       updates={data.emails}
       audience={data.audience}
       allowance={data.allowance}

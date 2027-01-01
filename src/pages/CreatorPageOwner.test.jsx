@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 
 // The way back into the hub, on the page a creator shares.
@@ -36,9 +36,9 @@ const page = {
   highlights: [],
 };
 
-const show = () =>
+const show = (at = "/creator/Heartline") =>
   render(
-    <MemoryRouter initialEntries={["/creator/Heartline"]}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/creator/:username" element={<CreatorPage />} />
       </Routes>
@@ -49,6 +49,24 @@ beforeEach(() => {
   vi.clearAllMocks();
   auth.user = null;
   api.get.mockResolvedValue(page);
+});
+
+it("opens the highlight an email linked to", async () => {
+  const post = (id, title) => ({ id, title, content: "Words", images: [] });
+  api.get.mockResolvedValue({ ...page, highlights: [post("a", "First"), post("b", "Second")] });
+  show("/creator/Heartline?highlight=b");
+  const dialog = await screen.findByRole("dialog", { name: "Second" });
+  await waitFor(() => expect(dialog).toHaveFocus());
+  expect(api.get).toHaveBeenCalledWith("/public/creators/Heartline?highlight=b");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("shows the highlights when the one in the email is gone", async () => {
+  show("/creator/Heartline?highlight=gone");
+  await screen.findByText("No highlights posted yet.");
+  expect(screen.getByText("That highlight isn’t up anymore.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 describe("the way back to the hub", () => {

@@ -23,10 +23,11 @@ export const subscribersFileUrl = () => `${API_BASE}/me/creator/subscribers.csv`
 
 // What a creator writes to their subscribers. The server cleans the message
 // and hands back what it kept, so what is checked is what will be sent.
-const written = ({ subject, body, character, button }) => ({
+const written = ({ subject, body, character, highlight, button }) => ({
   subject,
   body,
   characterId: character?.id ?? null,
+  highlightId: highlight?.id ?? null,
   button,
 });
 export const loadEmails = () => api.get("/me/creator/emails");

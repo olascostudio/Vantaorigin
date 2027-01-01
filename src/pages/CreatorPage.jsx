@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { api } from "../data/api";
 import { Art, CreatorSkeleton } from "../components/Loading.jsx";
@@ -25,16 +25,33 @@ function PersonIcon({ className }) {
 
 // Opened only for posts: characters have a page of their own to go to.
 function PostView({ post, onClose }) {
+  const box = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const before = document.activeElement;
+    box.current?.focus();
+    const onKey = (event) => event.key === "Escape" && close.current();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      before?.focus?.();
+    };
+  }, []);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <article
+        ref={box}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={post.title || "Post"}
-        className="my-8 w-full max-w-[640px] rounded-2xl bg-[#222b3c] p-5 sm:p-7"
+        className="my-8 w-full max-w-[640px] rounded-2xl bg-[#222b3c] p-5 outline-none sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 className="font-ui text-xl font-bold text-white sm:text-2xl">{post.title}</h2>
@@ -132,6 +149,8 @@ export default function CreatorPage() {
   const [tab, setTab] = useState("Characters");
   const [openPost, setOpenPost] = useState(null);
   const location = useLocation();
+  // A highlight shared in an email opens on arrival.
+  const shared = new URLSearchParams(location.search).get("highlight");
   // Arriving back from signing up, with the subscription already done.
   const [said, setSaid] = useState(
     location.state?.subscribed ? `You’re subscribed to ${location.state.subscribed}.` : ""
@@ -139,7 +158,8 @@ export default function CreatorPage() {
 
   // This is the page a creator's link lands on, so it is where someone who
   // likes what they see is asked to make a page of their own.
-  const joinPrompt = useJoinPrompt({ enabled: !user && Boolean(page) });
+  // Not over a post somebody is reading.
+  const joinPrompt = useJoinPrompt({ enabled: !user && Boolean(page) && !openPost });
 
   const sameHandle = (a, b) =>
     String(a || "").replace(/^@+/, "").toLowerCase() ===
@@ -168,13 +188,24 @@ export default function CreatorPage() {
   useEffect(() => {
     let cancelled = false;
     api
-      .get(`/public/creators/${encodeURIComponent(username)}`)
-      .then((data) => !cancelled && setPage(data))
+      .get(
+        `/public/creators/${encodeURIComponent(username)}` +
+          (shared ? `?highlight=${encodeURIComponent(shared)}` : "")
+      )
+      .then((data) => {
+        if (cancelled) return;
+        setPage(data);
+        if (!shared) return;
+        setTab("Highlights");
+        const post = data.highlights.find((one) => one.id === shared);
+        if (post) setOpenPost(post);
+        else setSaid("That highlight isn’t up anymore.");
+      })
       .catch((error) => !cancelled && setProblem(error.message));
     return () => {
       cancelled = true;
     };
-  }, [username]);
+  }, [username, shared]);
 
   if (problem) {
     return (

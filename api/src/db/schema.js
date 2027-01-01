@@ -534,6 +534,8 @@ export const creatorEmails = pgTable(
     characterId: uuid("character_id").references(() => characters.id, { onDelete: "set null" }),
     // The character as it was when this was sent.
     characterCard: jsonb("character_card"),
+    highlightId: uuid("highlight_id").references(() => highlights.id, { onDelete: "set null" }),
+    highlightCard: jsonb("highlight_card"),
     buttonText: text("button_text"),
     buttonUrl: text("button_url"),
     recipientCount: integer("recipient_count").default(0).notNull(),

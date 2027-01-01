@@ -172,7 +172,8 @@ test("a new version closes it again", async () => {
   await db.insert(termsVersions).values({
     version: "creator-2027-01-01",
     kind: "creator_terms",
-    effectiveDate: new Date("2027-01-01T00:00:00Z"),
+    // A minute on from the first version, which a fresh database dates today.
+    effectiveDate: new Date(Date.now() + 60_000),
     summary: "Something new",
     url: "/privacy",
   });

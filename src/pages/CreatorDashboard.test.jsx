@@ -321,6 +321,36 @@ describe("emails", () => {
     expect(saveEmail).toHaveBeenCalledWith(expect.objectContaining({ body: "<p>Out now</p>" }));
   });
 
+  it("puts a highlight under the message, and can take it off again", async () => {
+    const highlight = { id: "h1", title: "Inks done", text: "Page nine", imageUrl: null };
+    loadEmails.mockResolvedValue(inbox({ highlights: [highlight] }));
+    show();
+    await openTab("Emails");
+    fireEvent.click(await screen.findByRole("button", { name: /write/i }));
+    const pick = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Highlight" }));
+      fireEvent.click(screen.getByRole("button", { name: /Inks done/ }));
+    };
+    pick();
+    fireEvent.click(screen.getByRole("button", { name: "Remove highlight" }));
+    pick();
+    fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "News" } });
+    fireEvent.click(await screen.findByRole("button", { name: /back to emails/i }));
+    await waitFor(() => expect(saveEmail).toHaveBeenCalledWith(expect.objectContaining({ highlight })));
+  });
+
+  it("starts a copy with the highlight as it is today", async () => {
+    const was = { id: "h1", title: "Old title", text: "", imageUrl: null };
+    const email = { id: "e1", status: "sent", subject: "News", body: "<p>Hi</p>", highlight: was, count: 2, sentAt: "2026-12-01T10:00:00Z", updatedAt: "2026-12-01T10:00:00Z" };
+    loadEmails.mockResolvedValue(inbox({ emails: [email], highlights: [{ ...was, title: "New title" }] }));
+    show();
+    await openTab("Emails");
+    fireEvent.click(await screen.findByRole("button", { name: /News/ }));
+    expect(screen.getByText("Old title")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Write a new one from this" }));
+    expect(screen.getByText("New title")).toBeInTheDocument();
+  });
+
   it("does not save again what is already saved", async () => {
     const view = await write();
     await check();

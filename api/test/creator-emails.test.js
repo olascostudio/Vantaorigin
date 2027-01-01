@@ -26,6 +26,7 @@ const { migrate } = await import("../src/db/migrate.js");
 const { db, endConnection } = await import("../src/db/client.js");
 const {
   characters,
+  highlights,
   creatorEmailRecipients,
   creatorEmails,
   creatorMail,
@@ -244,6 +245,41 @@ test("each person gets one letter, from the creator, with their own way out", as
   assert.ok(row.sentAt);
   await db.delete(characters);
   assert.equal((await page()).emails[0].character.name, "Kemi <3", "a sent email keeps its character");
+});
+
+test("a highlight goes under the message, and leads to that highlight", async () => {
+  await readers(1);
+  const { storage } = await import("../src/adapters/storage.js");
+  const save = (body) => ask("POST", "/me/creator/emails", "artist", { subject: "x", body: "<p>x</p>", ...body });
+  const ours = storage.urlFor(`${ids.artist}/highlights/a.webp`);
+  const post_ = (extra) =>
+    db.insert(highlights).values({ userId: ids.artist, ...extra }).returning().then(([row]) => row);
+  const one = await post_({ title: "Inks <done>", content: `Page\n\nnine ${"ab ".repeat(100)}`, images: [ours] });
+  const untitled = await post_({ content: "Just words", images: ["https://elsewhere.example/x.png"] });
+  const [theirs] = await db.insert(highlights).values({ userId: ids.rival, title: "Not yours" }).returning();
+
+  assert.equal((await save({ highlightId: theirs.id })).statusCode, 400);
+  assert.deepEqual((await page()).highlights.map((h) => [h.title, h.imageUrl]), [
+    ["Just words", null],
+    ["Inks <done>", ours],
+  ]);
+
+  const { id } = await draft({ highlightId: one.id });
+  assert.equal((await page()).emails[0].highlight.id, one.id);
+  await send(id);
+  await deliverWaiting();
+  const [letter] = post;
+  assert.ok(letter.html.includes("Inks &lt;done&gt;") && letter.html.includes(ours));
+  assert.ok(letter.html.includes("Page nine ab") && letter.html.includes("…"));
+  const link = `/creator/artist?highlight=${one.id}`;
+  assert.ok(letter.html.includes(link) && letter.text.includes(link));
+
+  // Deleted afterwards: the sent one keeps it, a draft lets go of it.
+  await draft({ highlightId: untitled.id });
+  await db.delete(highlights);
+  const after_ = (await page()).emails;
+  assert.equal(after_.find((e) => e.id === id).highlight.title, "Inks <done>");
+  assert.equal(after_.find((e) => e.status === "draft").highlight, null);
 });
 
 test("the way out works, from the link and from the mail app's button", async () => {

@@ -40,6 +40,7 @@ const blank = () => ({
   subject: "",
   body: "",
   character: null,
+  highlight: null,
   button: null,
 });
 
@@ -106,7 +107,7 @@ function Portrait({ name, url, size, round = "rounded-lg" }) {
       aria-hidden="true"
       className={`${size} ${round} flex shrink-0 items-center justify-center bg-office-ink font-ui text-lg font-bold text-white`}
     >
-      {name.charAt(0).toUpperCase()}
+      {[...name][0]?.toUpperCase()}
     </span>
   );
 }
@@ -198,6 +199,22 @@ function Letter({ letter, creator }) {
             </span>
           </div>
         )}
+        {letter.highlight && (
+          <div className="mt-6 rounded-xl border border-office-line p-3">
+            {letter.highlight.imageUrl && (
+              <img src={letter.highlight.imageUrl} alt="" className="mb-3 w-full rounded-lg" />
+            )}
+            <p className="break-words px-1 font-ui text-base font-bold text-office-ink">
+              {letter.highlight.title}
+            </p>
+            {letter.highlight.text && (
+              <p className="mt-1 break-words px-1 font-ui text-[15px] leading-relaxed text-office-body">
+                {letter.highlight.text}
+              </p>
+            )}
+            <p className="mt-1.5 px-1 pb-1 font-ui text-sm text-office-muted underline">See the highlight</p>
+          </div>
+        )}
         {letter.button && (
           <a
             href={letter.button.url}
@@ -277,11 +294,12 @@ function LinkForm({ onAdd, onCancel }) {
 
 // Things that can go under the message. What has been added shows as
 // a line that can be taken off again; what has not shows as a button.
-function Extras({ letter, characters, onChange }) {
-  const [open, setOpen] = useState(""); // "character" | "link"
+function Extras({ letter, characters, highlights, onChange }) {
+  const [open, setOpen] = useState(""); // "character" | "highlight" | "link"
 
   const added = [
     letter.character && ["character", "Character", letter.character.name],
+    letter.highlight && ["highlight", "Highlight", letter.highlight.title],
     letter.button && ["button", "Button", letter.button.text],
   ].filter(Boolean);
 
@@ -319,6 +337,16 @@ function Extras({ letter, characters, onChange }) {
             Character
           </button>
         )}
+        {!letter.highlight && (
+          <button
+            type="button"
+            className={QUIET}
+            aria-expanded={open === "highlight"}
+            onClick={() => setOpen(open === "highlight" ? "" : "highlight")}
+          >
+            Highlight
+          </button>
+        )}
         {!letter.button && (
           <button
             type="button"
@@ -351,6 +379,32 @@ function Extras({ letter, characters, onChange }) {
               <p className="font-ui text-sm text-neutral-400">You have no public characters yet.</p>
             )}
           </div>
+        </div>
+      )}
+      {open === "highlight" && (
+        <div className="mt-3 rounded-xl border border-white/15 p-4">
+          <p className={LABEL}>Which highlight?</p>
+          {highlights.length ? (
+            <ul className="-mx-2 mt-2 max-h-[300px] overflow-y-auto">
+              {highlights.map((highlight) => (
+                <li key={highlight.id}>
+                  <button
+                    type="button"
+                    className="flex min-h-[64px] w-full items-center gap-3 rounded-lg p-2 text-left font-ui text-sm font-bold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+                    onClick={() => {
+                      onChange({ highlight });
+                      setOpen("");
+                    }}
+                  >
+                    <Portrait name={highlight.title} url={highlight.imageUrl} size="h-12 w-12" />
+                    <span className="min-w-0 flex-1 truncate">{highlight.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 font-ui text-sm text-neutral-400">You have no highlights yet.</p>
+          )}
         </div>
       )}
       {open === "link" && (
@@ -430,6 +484,7 @@ function Premium({ allowance, onClose, onInterest }) {
 export default function Emails({
   creator,
   characters = [],
+  highlights = [],
   updates,
   audience,
   allowance,
@@ -495,7 +550,7 @@ export default function Emails({
   const latest = useRef({});
   latest.current = { letter, busy, writing: screen === "write", save: actions.save };
   const kept = useRef("");
-  const print = (of) => of && JSON.stringify([of.subject, of.body, of.character?.id, of.button]);
+  const print = (of) => of && JSON.stringify([of.subject, of.body, of.character?.id, of.highlight?.id, of.button]);
 
   useEffect(() => {
     const unsaved = () => {
@@ -604,7 +659,7 @@ export default function Emails({
             )}
           </div>
 
-          <Extras letter={letter} characters={characters} onChange={change} />
+          <Extras letter={letter} characters={characters} highlights={highlights} onChange={change} />
         </div>
 
         {trouble}
@@ -741,7 +796,16 @@ export default function Emails({
         <button
           type="button"
           className={`${QUIET} mt-6`}
-          onClick={() => go("write", { ...letter, id: null, status: "draft", sentAt: null })}
+          onClick={() =>
+            go("write", {
+              ...letter,
+              id: null,
+              status: "draft",
+              sentAt: null,
+              // As it is today, since that is what will be sent. Gone if it was deleted.
+              highlight: highlights.find((one) => one.id === letter.highlight?.id) ?? null,
+            })
+          }
         >
           Write a new one from this
         </button>

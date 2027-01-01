@@ -7,11 +7,20 @@ import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { config } from "../config.js";
 import { db } from "../db/client.js";
-import { characters, creatorEmails } from "../db/schema.js";
+import { characters, creatorEmails, highlights } from "../db/schema.js";
 import { verified } from "../auth/auth.js";
 import { exploreLink } from "../explore-link.js";
 import { cleanMessage, ourPicture } from "../creator-html.js";
-import { deliverWaiting, publicCharacter, queue, refuse, sendTest, standing } from "../creator-emails.js";
+import {
+  deliverWaiting,
+  highlightCard,
+  publicCharacter,
+  queue,
+  refuse,
+  sendTest,
+  standing,
+  theirHighlight,
+} from "../creator-emails.js";
 import { requireCreatorTerms } from "./creator-dashboard.js";
 import { nameOf } from "./subscriptions.js";
 
@@ -23,6 +32,7 @@ const writing = z.object({
   subject: z.string().max(120, "Keep the subject under 120 characters.").default(""),
   body: z.string().max(LONGEST_MESSAGE, "That message is too long.").default(""),
   characterId: z.string().uuid().nullish(),
+  highlightId: z.string().uuid().nullish(),
   button: z.object({ text: z.string().trim().min(1).max(40), url: z.string() }).nullish(),
 });
 
@@ -58,10 +68,15 @@ const cleaned = async (request) => {
     throw refuse(400, "That character isn’t public. Choose another one.");
   }
 
+  if (asked.highlightId && !(await theirHighlight(request.user, asked.highlightId))) {
+    throw refuse(400, "That highlight isn’t on your page anymore. Choose another one.");
+  }
+
   return {
     subject: asked.subject.replace(/\s+/g, " ").trim(),
     body: html,
     characterId: asked.characterId ?? null,
+    highlightId: asked.highlightId ?? null,
     buttonText: url ? asked.button.text : null,
     buttonUrl: url,
     updatedAt: new Date(),
@@ -72,7 +87,7 @@ const cardOf = (one) => (one ? { ...one, imageUrl: ourPicture(one.imageUrl) } : 
 
 export default async function creatorEmailRoutes(app) {
   app.get("/me/creator/emails", guard, async (request) => {
-    const [now, rows, mine] = await Promise.all([
+    const [now, rows, mine, posts] = await Promise.all([
       standing(request.user.id),
       db
         .select()
@@ -85,12 +100,19 @@ export default async function creatorEmailRoutes(app) {
         .from(characters)
         .where(and(eq(characters.userId, request.user.id), eq(characters.isPublic, true)))
         .orderBy(desc(characters.createdAt)),
+      db
+        .select()
+        .from(highlights)
+        .where(eq(highlights.userId, request.user.id))
+        .orderBy(desc(highlights.createdAt)),
     ]);
+    const cards = posts.map((post) => highlightCard(request.user, post));
 
     return {
       ...now,
       creator: { name: nameOf(request.user), avatarUrl: ourPicture(request.user.avatarUrl) },
       characters: mine.map(cardOf),
+      highlights: cards,
       emails: rows.map((row) => ({
         id: row.id,
         status: row.status,
@@ -100,6 +122,10 @@ export default async function creatorEmailRoutes(app) {
           row.status === "draft"
             ? cardOf(mine.find((one) => one.id === row.characterId))
             : row.characterCard,
+        highlight:
+          row.status === "draft"
+            ? cards.find((one) => one.id === row.highlightId) ?? null
+            : row.highlightCard,
         button: row.buttonUrl ? { text: row.buttonText, url: row.buttonUrl } : null,
         updatedAt: row.updatedAt,
         sentAt: row.sentAt,

@@ -1,6 +1,7 @@
 // A creator's public page: everything a visitor may see about one creator,
 // in a single request. Reuses the existing tables, with no new concepts.
 import { and, asc, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "../db/client.js";
 import { categories, characterAssets, characters, highlights, users } from "../db/schema.js";
 import { userByHandle } from "../db/handles.js";
@@ -124,6 +125,17 @@ export default async function creatorRoutes(app) {
       .where(eq(highlights.userId, creator.id))
       .orderBy(desc(highlights.createdAt))
       .limit(20);
+
+    // A link in an email asks for one by name, and has to keep working after
+    // newer ones have pushed it out of the twenty.
+    const asked = z.string().uuid().safeParse(request.query.highlight);
+    if (asked.success && !posts.some((post) => post.id === asked.data)) {
+      const [older] = await db
+        .select()
+        .from(highlights)
+        .where(and(eq(highlights.id, asked.data), eq(highlights.userId, creator.id)));
+      if (older) posts.push(older);
+    }
 
     return {
       creator: {

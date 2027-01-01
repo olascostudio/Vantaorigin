@@ -265,3 +265,21 @@ test("a category with nothing published in it is not named", async () => {
   assert.ok(!page.categories.some((c) => c.name === "Unannounced sequel"));
   assert.ok(!JSON.stringify(page.characters).includes("Still Drafting"));
 });
+
+test("a highlight an email points at is there however many came after it", async () => {
+  const [first] = await db.select().from(schema.highlights);
+  await db.insert(schema.highlights).values(
+    Array.from({ length: 21 }, (_, i) => ({
+      userId: first.userId,
+      title: `Newer ${i}`,
+      createdAt: new Date(Date.now() + 1000 + i),
+    }))
+  );
+  const ids = async (query = "") =>
+    (await app.inject({ method: "GET", url: `/public/creators/emberforge${query}` }))
+      .json()
+      .highlights.map((post) => post.id);
+  assert.equal((await ids()).includes(first.id), false);
+  assert.equal((await ids(`?highlight=${first.id}`)).at(-1), first.id);
+  assert.equal((await ids("?highlight=nonsense")).length, 20);
+});

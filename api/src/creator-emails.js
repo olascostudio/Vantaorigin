@@ -8,6 +8,7 @@ import { config } from "./config.js";
 import { db } from "./db/client.js";
 import {
   characters,
+  highlights,
   creatorEmailRecipients,
   creatorEmails,
   creatorMail,
@@ -125,18 +126,50 @@ export async function publicCharacter(creatorId, id, on = db) {
   return row ? cardFor(row) : null;
 }
 
+const shortened = (words, most) => {
+  // Counted as people see them, so an emoji is never cut in half.
+  const all = Array.from(new Intl.Segmenter().segment(words), ({ segment }) => segment);
+  return all.length > most ? `${all.slice(0, most).join("").replace(/[\s.,;:!?]+$/, "")}…` : words;
+};
+
+// A highlight has no name of its own when the creator left the title empty,
+// so its first words stand in for one.
+export const highlightCard = (creator, post) => {
+  const title = post.title.replace(/\s+/g, " ").trim();
+  const words = post.content.replace(/\s+/g, " ").trim();
+  const handle = encodeURIComponent(creator.username.replace(/^@/, ""));
+  return {
+    id: post.id,
+    title: title || shortened(words, 60) || "Highlight",
+    text: title ? shortened(words, 160) : "",
+    imageUrl: ourPicture(post.images?.[0]),
+    url: `${SITE}/creator/${handle}?highlight=${post.id}`,
+  };
+};
+
+export async function theirHighlight(creator, id, on = db) {
+  if (!id) return null;
+  const [post] = await on
+    .select()
+    .from(highlights)
+    .where(and(eq(highlights.id, id), eq(highlights.userId, creator.id)))
+    .limit(1);
+  return post ? highlightCard(creator, post) : null;
+}
+
 const notReady = (row) => {
   if (!row.subject.trim()) return "Add a subject.";
   if (saysNothing(row.body)) return "Write a message.";
   return null;
 };
 
-const letterFrom = (creator, row, character, unsubscribeUrl) =>
+const letterFrom = (creator, row, { character, highlight }, unsubscribeUrl) =>
   creatorEmail({
     creator: { name: nameOf(creator), avatarUrl: ourPicture(creator.avatarUrl) },
     subject: row.subject,
     body: row.body,
     character,
+    highlight,
     action: row.buttonUrl ? { text: row.buttonText, url: row.buttonUrl } : null,
     unsubscribeUrl,
   });
@@ -199,8 +232,11 @@ export async function sendTest(creator, row) {
     throw refuse(429, "Test copies are busy right now. Try again tomorrow.");
   }
 
-  const character = await publicCharacter(creator.id, row.characterId);
-  const letter = letterFrom(creator, row, character, creatorUnsubscribeLink("test"));
+  const cards = {
+    character: await publicCharacter(creator.id, row.characterId),
+    highlight: await theirHighlight(creator, row.highlightId),
+  };
+  const letter = letterFrom(creator, row, cards, creatorUnsubscribeLink("test"));
   const answer = await mailer.send({
     to: creator.email,
     kind: TRANSACTIONAL,
@@ -267,6 +303,7 @@ export async function queue(creator, id) {
         updatedAt: now,
         recipientCount: count,
         characterCard: await publicCharacter(creator.id, row.characterId, tx),
+        highlightCard: await theirHighlight(creator, row.highlightId, tx),
       })
       .where(eq(creatorEmails.id, row.id));
 
@@ -354,7 +391,12 @@ async function sendOne(copy, log) {
       userId: copy.subscriber_id,
       fromName: nameOf(creator),
       unsubscribeUrl,
-      ...letterFrom(creator, row, row.characterCard, unsubscribeUrl),
+      ...letterFrom(
+        creator,
+        row,
+        { character: row.characterCard, highlight: row.highlightCard },
+        unsubscribeUrl
+      ),
     });
     await settle(
       copy.id,

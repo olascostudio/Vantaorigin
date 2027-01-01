@@ -27,7 +27,23 @@ const characterCard = ({ name, imageUrl, url }) => `
     </tr>
   </table>`;
 
-export function creatorEmail({ creator, subject, body, character, action, unsubscribeUrl }) {
+const highlightCard = ({ title, text, imageUrl, url }) => `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;border:1px solid ${RULE};border-radius:12px;">
+    ${
+      imageUrl
+        ? `<tr><td style="padding:12px 12px 0;"><a href="${escape(url)}" style="text-decoration:none;"><img src="${escape(imageUrl)}" width="506" alt="" style="display:block;width:100%;max-width:506px;height:auto;border-radius:8px;border:0;" /></a></td></tr>`
+        : ""
+    }
+    <tr>
+      <td style="padding:14px 16px 16px;word-break:break-word;">
+        <a href="${escape(url)}" style="color:${INK};font-size:16px;font-weight:bold;text-decoration:none;">${escape(title)}</a>
+        ${text ? `<div style="margin-top:4px;color:${BODY};font-size:15px;line-height:1.55;">${escape(text)}</div>` : ""}
+        <div style="margin-top:6px;"><a href="${escape(url)}" style="color:${MUTED};font-size:14px;text-decoration:underline;">See the highlight</a></div>
+      </td>
+    </tr>
+  </table>`;
+
+export function creatorEmail({ creator, subject, body, character, highlight, action, unsubscribeUrl }) {
   const words = plainWords(body);
 
   const html = `<!doctype html>
@@ -60,6 +76,7 @@ export function creatorEmail({ creator, subject, body, character, action, unsubs
                 <h1 style="margin:0 0 20px;color:${INK};font-size:24px;line-height:1.3;font-weight:bold;">${escape(subject)}</h1>
                 ${styleForEmail(body)}
                 ${character ? characterCard(character) : ""}
+                ${highlight ? highlightCard(highlight) : ""}
                 ${action ? button(action.text, action.url) : ""}
               </td>
             </tr>
@@ -81,6 +98,7 @@ export function creatorEmail({ creator, subject, body, character, action, unsubs
     subject,
     words,
     character ? `${character.name}: ${character.url}` : "",
+    highlight ? [highlight.title, highlight.text, highlight.url].filter(Boolean).join("\n") : "",
     action ? `${action.text}: ${action.url}` : "",
     `You subscribed to ${creator.name} on VantaOrigin.\nUnsubscribe: ${unsubscribeUrl}`,
   ]
