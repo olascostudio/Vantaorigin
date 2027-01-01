@@ -17,6 +17,7 @@ import Community from "./pages/Community";
 import About from "./pages/About";
 import Admin from "./pages/Admin";
 import Terms from "./pages/Terms";
+import Premium from "./pages/Premium";
 import Privacy from "./pages/Privacy";
 import Contact from "./pages/Contact";
 import Help from "./pages/Help";
@@ -87,7 +88,8 @@ function SiteFooter() {
     pathname.startsWith("/flows") ||
     pathname.startsWith("/admin") ||
     // An ad has one thing to ask, and brings its own short footer.
-    pathname === "/start";
+    pathname === "/start" ||
+    pathname === "/premium";
   return working ? null : <Footer />;
 }
 
@@ -116,6 +118,7 @@ export default function App() {
         <Route path="/marketplace/how-it-works" element={<MarketplaceHowItWorks />} />
         <Route path="/marketplace/project-request" element={<ProjectRequest />} />
         <Route path="/community" element={<Community />} />
+        <Route path="/premium" element={<Premium />} />
         <Route path="/about" element={<About />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />

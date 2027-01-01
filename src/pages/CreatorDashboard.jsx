@@ -18,7 +18,6 @@ import {
   loadEmails,
   loadOverview,
   loadSubscribers,
-  registerInterest,
   saveEmail,
   sendEmail,
   subscribersFileUrl,
@@ -495,7 +494,6 @@ function EmailsTab({ onTrouble }) {
           const file = new File([blob], blob.name || "picture.png", { type: blob.type });
           return { url: await uploadImage(file, "newsletter") };
         },
-        premiumInterest: () => registerInterest("premium"),
       }}
     />
   );

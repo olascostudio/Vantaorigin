@@ -16,7 +16,6 @@ vi.mock("../data/creatorDashboard", () => ({
   loadOverview: vi.fn(),
   loadSubscribers: vi.fn(),
   loadActivity: vi.fn(),
-  registerInterest: vi.fn(),
   loadEmails: vi.fn(),
   saveEmail: vi.fn(),
   deleteEmail: vi.fn(),
@@ -38,7 +37,6 @@ const {
   loadOverview,
   loadSubscribers,
   loadActivity,
-  registerInterest,
   loadEmails,
   saveEmail,
   sendEmail,
@@ -112,7 +110,6 @@ beforeEach(() => {
   saveEmail.mockImplementation(async (letter) => ({ id: letter.id ?? "new", body: letter.body }));
   sendEmail.mockResolvedValue({ count: 2 });
   testEmail.mockResolvedValue({ ok: true });
-  registerInterest.mockResolvedValue({ ok: true });
 });
 
 describe("overview", () => {
@@ -376,12 +373,10 @@ describe("emails", () => {
     expect(await screen.findByRole("button", { name: "Write an email" })).toBeInTheDocument();
   });
 
-  it("takes a name down for Premium", async () => {
+  it("leads to the Premium page", async () => {
     show();
     await openTab("Emails");
-    fireEvent.click(await screen.findByRole("button", { name: /Premium/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Tell me when it opens" }));
-    await waitFor(() => expect(registerInterest).toHaveBeenCalledWith("premium"));
+    expect(await screen.findByRole("link", { name: "Upgrade to Premium" })).toHaveAttribute("href", "/premium");
   });
 });
 

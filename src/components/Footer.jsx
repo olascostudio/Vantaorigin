@@ -32,6 +32,7 @@ const LINK_COLUMNS = [
       // Every account has Studio now, so the label and the destination are
       // finally the same thing.
       { label: "Creator Studio", to: "/studio/dashboard" },
+      { label: "Premium", to: "/premium" },
       // The only way into the print side used to be an invitation, so a
       // shop that found us on its own had nowhere to knock.
       { label: "Print for us", to: "/print/apply" },

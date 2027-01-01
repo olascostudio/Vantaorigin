@@ -9,6 +9,7 @@
 // through `actions`, so the screen can be shown, tested and argued about
 // before a single email can go out.
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import Writing from "../Writing.jsx";
 
 const PILL =
@@ -420,65 +421,6 @@ function Extras({ letter, characters, highlights, onChange }) {
   );
 }
 
-function Premium({ allowance, onClose, onInterest }) {
-  const [asked, setAsked] = useState(false);
-  const [problem, setProblem] = useState("");
-  return (
-    <Dialog title="Reach more of your readers" onClose={onClose}>
-      <table className="mt-5 w-full text-left font-ui text-sm">
-        <thead>
-          <tr className="text-neutral-400">
-            <th className="pb-2 font-normal">
-              <span className="sr-only">Limit</span>
-            </th>
-            <th className="pb-2 pr-5 font-normal">Free</th>
-            <th className="pb-2 font-bold text-white">Premium</th>
-          </tr>
-        </thead>
-        <tbody className="text-neutral-300">
-          <tr className="border-t border-white/10">
-            <th className="py-3 pr-3 font-normal">Emails a month</th>
-            <td className="py-3 pr-5">{allowance.free.updates}</td>
-            <td className="py-3 font-bold text-white">{allowance.premium.updates}</td>
-          </tr>
-          <tr className="border-t border-white/10">
-            <th className="py-3 pr-3 font-normal">Subscribers per email</th>
-            <td className="py-3 pr-5">{allowance.free.reach.toLocaleString()}</td>
-            <td className="py-3 font-bold text-white">{allowance.premium.reach.toLocaleString()}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p className="mt-4 font-ui text-sm text-neutral-400">Premium isn’t open yet.</p>
-      {problem && (
-        <p role="alert" className="mt-3 font-ui text-sm text-red-400">
-          {problem}
-        </p>
-      )}
-      <div className="mt-5 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={PRIMARY}
-          disabled={asked}
-          onClick={async () => {
-            setProblem("");
-            try {
-              await onInterest();
-              setAsked(true);
-            } catch (error) {
-              setProblem(error.message || "That did not save. Try again.");
-            }
-          }}
-        >
-          {asked ? "You’re on the list" : "Tell me when it opens"}
-        </button>
-        <button type="button" className={QUIET} onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </Dialog>
-  );
-}
-
 // `open` is false until there is a sending service behind this. Writing and
 // drafts work either way.
 export default function Emails({
@@ -494,7 +436,7 @@ export default function Emails({
 }) {
   const [screen, setScreen] = useState("list"); // "list" | "write" | "check" | "read"
   const [letter, setLetter] = useState(null);
-  const [dialog, setDialog] = useState(""); // "premium" | "delete"
+  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
@@ -595,9 +537,6 @@ export default function Emails({
     </p>
   );
 
-  const premium = dialog === "premium" && (
-    <Premium allowance={allowance} onClose={() => setDialog("")} onInterest={actions.premiumInterest} />
-  );
 
   if (screen === "write") {
     return (
@@ -668,14 +607,14 @@ export default function Emails({
             Next: check your email
           </button>
           {letter.id && (
-            <button type="button" className={TEXT} onClick={() => setDialog("delete")}>
+            <button type="button" className={TEXT} onClick={() => setDeleting(true)}>
               Delete draft
             </button>
           )}
         </div>
 
-        {dialog === "delete" && (
-          <Dialog title="Delete this draft?" onClose={() => !busy && setDialog("")}>
+        {deleting && (
+          <Dialog title="Delete this draft?" onClose={() => !busy && setDeleting(false)}>
             <p className="mt-3 font-ui text-sm text-neutral-400">You can’t get it back.</p>
             <div className="mt-6 flex flex-wrap gap-2">
               <button
@@ -685,14 +624,14 @@ export default function Emails({
                 onClick={() =>
                   run("delete", async () => {
                     await actions.remove(letter);
-                    setDialog("");
+                    setDeleting(false);
                     go("list", null);
                   })
                 }
               >
                 Delete draft
               </button>
-              <button type="button" className={QUIET} onClick={() => setDialog("")}>
+              <button type="button" className={QUIET} onClick={() => setDeleting(false)}>
                 Keep it
               </button>
             </div>
@@ -767,16 +706,20 @@ export default function Emails({
             )}
           </div>
           {allowance.plan === "free" && (missed > 0 || !left) && !paused && open && (
-            <button type="button" className={`${TEXT} mt-2 underline`} onClick={() => setDialog("premium")}>
-              See Premium
-            </button>
+            // A new tab, so what they are writing stays open.
+            <Link
+              to="/premium"
+              target="_blank"
+              className={`${TEXT} mt-2 inline-flex items-center underline`}
+            >
+              See Premium<span className="sr-only"> (opens in a new tab)</span>
+            </Link>
           )}
           <p role="status" className="mt-2 font-ui text-sm text-emerald-400">
             {note}
           </p>
           {trouble}
         </div>
-        {premium}
       </div>
     );
   }
@@ -844,9 +787,9 @@ export default function Emails({
       </div>
 
       {allowance.plan === "free" && !paused && (
-        <button type="button" className={`${TEXT} mt-1 underline`} onClick={() => setDialog("premium")}>
-          Send more with Premium
-        </button>
+        <Link to="/premium" className={`${QUIET} mt-4`}>
+          Upgrade to Premium
+        </Link>
       )}
 
       {paused && (
@@ -899,7 +842,6 @@ export default function Emails({
             </section>
           )
       )}
-      {premium}
     </div>
   );
 }
