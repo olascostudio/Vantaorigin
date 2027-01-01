@@ -50,6 +50,7 @@ const writing = z.object({
   subject: z.string().max(200).optional(),
   preheader: z.string().max(200).optional(),
   blocks: z.array(block).max(200).optional(),
+  banner: z.boolean().optional(),
   // Start this letter from a template rather than from an empty page.
   fromTemplate: z.string().uuid().optional(),
 });
@@ -100,6 +101,7 @@ export default async function newsletterAdminRoutes(app) {
         preheader: body.preheader ?? start?.preheader ?? "",
         // A new draft opens on something to type over, not on nothing.
         blocks: body.blocks ?? start?.blocks ?? startingBlocks(),
+        banner: body.banner ?? start?.banner ?? true,
         authorId: request.user.id,
       })
       .returning();
@@ -140,6 +142,7 @@ export default async function newsletterAdminRoutes(app) {
         ...(body.subject === undefined ? {} : { subject: body.subject }),
         ...(body.preheader === undefined ? {} : { preheader: body.preheader }),
         ...(body.blocks === undefined ? {} : { blocks: body.blocks }),
+        ...(body.banner === undefined ? {} : { banner: body.banner }),
         updatedAt: new Date(),
       })
       .where(eq(newsletterIssues.id, request.params.id))
@@ -175,7 +178,7 @@ export default async function newsletterAdminRoutes(app) {
   app.post("/admin/newsletter/preview", { preHandler: requireAdmin() }, async (request) => {
     const body = writing.parse(request.body ?? {});
     return renderIssue(
-      { subject: body.subject, preheader: body.preheader, blocks: body.blocks ?? [] },
+      { subject: body.subject, preheader: body.preheader, blocks: body.blocks ?? [], banner: body.banner },
       { unsubscribeUrl: "https://www.vantaorigin.com/newsletter/unsubscribe?token=preview" }
     );
   });
@@ -357,6 +360,7 @@ export default async function newsletterAdminRoutes(app) {
 
     // Usually saved from a letter somebody has already written.
     let { subject = "", preheader = "", blocks = [] } = body;
+    let banner = true;
     if (body.fromIssue) {
       const [issue] = await db
         .select()
@@ -367,11 +371,12 @@ export default async function newsletterAdminRoutes(app) {
       subject = issue.subject;
       preheader = issue.preheader;
       blocks = issue.blocks;
+      banner = issue.banner;
     }
 
     const [template] = await db
       .insert(newsletterTemplates)
-      .values({ name: body.name, subject, preheader, blocks, authorId: request.user.id })
+      .values({ name: body.name, subject, preheader, blocks, banner, authorId: request.user.id })
       .returning();
 
     return reply.code(201).send(template);

@@ -30,6 +30,8 @@ import "tinymce/icons/default";
 import skinCss from "tinymce/skins/ui/oxide-dark/skin.min.css?inline";
 import contentUiCss from "tinymce/skins/ui/oxide-dark/content.min.css?inline";
 import contentBaseCss from "tinymce/skins/content/dark/content.min.css?inline";
+import lightSkinCss from "tinymce/skins/ui/oxide/skin.min.css?inline";
+import lightContentUiCss from "tinymce/skins/ui/oxide/content.min.css?inline";
 
 import "tinymce/plugins/advlist";
 import "tinymce/plugins/autolink";
@@ -98,6 +100,21 @@ const SIMPLE_STYLE = `
   blockquote { border-left-color: #fc187b; color: #d4d4d4 }
 `;
 
+// Letters and announcements land on white paper, so they are written on it.
+// Said after the article's styling, and in the colours the email uses.
+const LIGHT_STYLE = `
+  body { background: #ffffff; color: #39435a; font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.65; }
+  h1, h2, h3, h4, strong { color: #1b2233 }
+  body > :first-child { margin-top: 0 }
+  a { color: #df1871 }
+  blockquote { border-left-color: #df1871; color: #39435a }
+  figcaption { color: #677181 }
+  code, pre { background: #f4f5f7; border-color: #e4e7ec }
+  table td, table th { border-color: #e4e7ec }
+  hr { border-top-color: #e4e7ec }
+  .mce-content-body:not([dir=rtl])[data-mce-placeholder]:not(.mce-visualblocks)::before { color: #677181; left: 22px; right: 22px; }
+`;
+
 // The toolbar to match. Scoped to the wrapper, so an admin's editor on the
 // same visit keeps its own colours.
 const SIMPLE_SKIN = `
@@ -112,15 +129,22 @@ const SIMPLE_SKIN = `
   .simple-editor .tox .tox-tbtn:hover, .simple-editor .tox .tox-tbtn--enabled { background: #3c3c3c; }
 `;
 
-// The editor's own styling belongs to the page, not to one editor, so it goes
-// in once however many editors open.
+// The editor's own styling belongs to the page, not to one editor, so there
+// is one tag however many editors open. No screen shows a light editor beside
+// a dark one, so the tag wears whichever was opened last.
 const SKIN_TAG = "tinymce-skin";
-const wearTheSkin = () => {
-  if (typeof document === "undefined" || document.getElementById(SKIN_TAG)) return;
-  const tag = document.createElement("style");
-  tag.id = SKIN_TAG;
-  tag.textContent = skinCss + SIMPLE_SKIN;
-  document.head.appendChild(tag);
+const wearTheSkin = (light) => {
+  if (typeof document === "undefined") return;
+  const wanted = light ? "light" : "dark";
+  let tag = document.getElementById(SKIN_TAG);
+  if (tag?.dataset.skin === wanted) return;
+  if (!tag) {
+    tag = document.createElement("style");
+    tag.id = SKIN_TAG;
+    document.head.appendChild(tag);
+  }
+  tag.dataset.skin = wanted;
+  tag.textContent = (light ? lightSkinCss : skinCss) + SIMPLE_SKIN;
 };
 
 export default function RichText({
@@ -130,11 +154,12 @@ export default function RichText({
   height = 560,
   placeholder = "Start writing…",
   simple = false,
+  light = false,
   onPicture,
   label,
 }) {
   const ref = useRef(null);
-  wearTheSkin();
+  wearTheSkin(light);
 
   // A picture dropped into the article goes to the same place every other
   // upload goes, and comes back as a URL the post can keep.
@@ -175,9 +200,13 @@ export default function RichText({
         content_css: false,
         // Inside the editing frame: TinyMCE's own base styling first, then
         // the way an article actually looks on the site.
-        content_style: [contentBaseCss, contentUiCss, CONTENT_STYLE, simple ? SIMPLE_STYLE : ""].join(
-          "\n"
-        ),
+        content_style: [
+          contentBaseCss,
+          light ? lightContentUiCss : contentUiCss,
+          CONTENT_STYLE,
+          simple ? SIMPLE_STYLE : "",
+          light ? LIGHT_STYLE : "",
+        ].join("\n"),
         plugins: simple
           ? "autolink image link lists quickbars wordcount"
           : "advlist autolink code image link lists media quickbars searchreplace table wordcount",

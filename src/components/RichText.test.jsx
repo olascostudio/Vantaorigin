@@ -29,7 +29,7 @@ describe("The editor's skin", () => {
 
   it("is actually put on the page", () => {
     expect(source).toMatch(/document\.createElement\("style"\)/);
-    expect(source).toMatch(/textContent = skinCss/);
+    expect(source).toMatch(/textContent = \(light \? lightSkinCss : skinCss\)/);
     expect(source).toMatch(/document\.head\.appendChild/);
   });
 
@@ -37,7 +37,7 @@ describe("The editor's skin", () => {
     // Without these the writing area has none of TinyMCE's base styling.
     expect(source).toMatch(/contentBaseCss/);
     expect(source).toMatch(/contentUiCss/);
-    expect(source).toMatch(/content_style: \[contentBaseCss, contentUiCss/);
+    expect(source).toMatch(/content_style: \[\s*contentBaseCss,\s*light \? lightContentUiCss : contentUiCss/);
   });
 
   it("still tells TinyMCE not to fetch anything at runtime", () => {

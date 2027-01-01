@@ -8,6 +8,7 @@
 // Everything typed by a person is escaped before any markup is added, so a
 // subject or a paragraph can contain < and & without breaking the email, and
 // nothing typed into the editor can introduce HTML of its own.
+import sanitize from "sanitize-html";
 import { BODY, INK, PINK, RULE, escape, shell } from "./layout.js";
 import { noticeBand, whyThisArrived } from "./announcement.js";
 import { safeHtml } from "../html.js";
@@ -155,6 +156,43 @@ const blockHtml = (block, first) => {
   }
 };
 
+// Markup as plain words: a line break where a paragraph ended, and the
+// address kept beside a link, since there is nothing to press in plain text.
+//
+// Parsed first rather than matched as it was typed. The parser closes what was
+// left open, so broken markup cannot send a pattern hunting through the whole
+// letter, and it reads every entity: the editor writes an accent as &eacute;.
+const PLAIN = {
+  allowedTags: ["a", "br", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "table", "tr", "td", "th", "div",
+    "section", "article", "header", "footer", "main", "center", "figure", "figcaption", "dl", "dt", "dd", "pre"],
+  allowedAttributes: { a: ["href"] },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowProtocolRelative: false,
+};
+
+const plainFrom = (html) =>
+  sanitize(html, PLAIN)
+    .replace(/\s+/g, " ")
+    .replace(/<a(?: href="([^"]*)")?>(.*?)<\/a>/g, (whole, href = "", inside) => {
+      const words = inside.replace(/<[^>]+>/g, " ").trim();
+      const address = href.replace(/^mailto:/i, "");
+      if (!words) return "";
+      return !/^(https?:\/\/|mailto:)/i.test(href) || words === address ? words : `${words} (${address})`;
+    })
+    .replace(/<br ?\/?>/g, "\n")
+    .replace(/<li>/g, "\n- ")
+    .replace(/<\/(p|h[1-6]|ul|ol|blockquote|table|tr|div|section|article|header|footer|main|center|figure|figcaption|dt|dd|pre)>/g, "\n\n")
+    .replace(/<[^>]+>/g, " ")
+    // All the parser leaves escaped.
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/ +/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
 const blockText = (block) => {
   switch (block?.type) {
     case "heading":
@@ -173,11 +211,7 @@ const blockText = (block) => {
     case "html":
       // The plain part gets the words out of the markup, so a reader on a
       // text-only client still gets something.
-      return asWritten(block.code ?? block.html)
-        .replace(/<[^>]+>/g, " ")
-        .replace(/&nbsp;/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+      return plainFrom(asWritten(block.code ?? block.html));
     default:
       return "";
   }
@@ -224,6 +258,7 @@ export function renderIssue(
       unsubscribeUrl,
       preferencesUrl,
       newsletter,
+      banner: issue?.banner !== false,
     }),
     // The plain copy gets the same choices as the pretty one. Some people
     // read their mail this way, and offering them only "leave" is how a

@@ -52,19 +52,20 @@ describe("the link on a new character", () => {
     expect((await save()).linkUrl).toBe("https://heartline.example/hope");
   });
 
-  it("is still there after publishing straight away", async () => {
+  // One request, so there is no half done character to make twice.
+  it("is published in the same request that makes the character", async () => {
     await fillIn("https://heartline.example/hope");
-    await save({ publish: true });
-    await waitFor(() => expect(api.patch).toHaveBeenCalled());
-    expect(api.patch.mock.calls[0][1]).toMatchObject({
+    expect(await save({ publish: true })).toMatchObject({
       isPublic: true,
       linkUrl: "https://heartline.example/hope",
     });
+    expect(api.patch).not.toHaveBeenCalled();
   });
 
-  it("can be left out", async () => {
+  it("can be left out, like everything but a name and a picture", async () => {
     await fillIn();
-    expect((await save()).linkUrl).toBeNull();
+    expect([...document.querySelectorAll("form :required")].map((box) => box.id)).toEqual(["name"]);
+    expect(await save()).toMatchObject({ linkUrl: null, isPublic: false });
   });
 
   it("stops at a bad one and says why, beside the box", async () => {

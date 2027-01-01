@@ -55,7 +55,7 @@ const day = (value) =>
     ? new Date(value).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" })
     :"Not yet";
 
-const field ="w-full rounded-xl border border-[#e6e8ec] bg-black/25 px-4 py-2.5 font-ui text-sm text-white outline-none placeholder:text-[#677181] focus:border-[#6b8ff5]";
+const field ="w-full rounded-xl border border-[#e6e8ec] bg-white px-4 py-2.5 font-ui text-sm text-[#1b2233] outline-none placeholder:text-[#677181] focus:border-[#6b8ff5]";
 
 function BlockCard({ block, index, count, onChange, onMove, onRemove, onTrouble }) {
   const [uploading, setUploading] = useState(false);
@@ -487,6 +487,7 @@ function Editor({ id, onClose, onTrouble }) {
   const [subject, setSubject] = useState("");
   const [preheader, setPreheader] = useState("");
   const [blocks, setBlocks] = useState([]);
+  const [banner, setBanner] = useState(true);
   const [saved, setSaved] = useState("Saved");
   const [preview, setPreview] = useState("");
   const [keeping, setKeeping] = useState(false);
@@ -506,6 +507,7 @@ function Editor({ id, onClose, onTrouble }) {
         setSubject(next.subject);
         setPreheader(next.preheader);
         setBlocks((next.blocks || []).map(withKey));
+        setBanner(next.banner !== false);
       })
       .catch((error) => !cancelled && onTrouble(error.message));
     return () => {
@@ -515,8 +517,8 @@ function Editor({ id, onClose, onTrouble }) {
   }, [id]);
 
   const writing = useMemo(
-    () => ({ subject, preheader, blocks: withoutKeys(blocks) }),
-    [subject, preheader, blocks]
+    () => ({ subject, preheader, blocks: withoutKeys(blocks), banner }),
+    [subject, preheader, blocks, banner]
   );
   const sent = issue?.status ==="sent";
   const going = issue?.status ==="sending";
@@ -690,11 +692,23 @@ function Editor({ id, onClose, onTrouble }) {
                 className={`${field} disabled:opacity-60`}
               />
             </label>
+
+            <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                checked={banner}
+                disabled={closed}
+                onChange={(event) => change(() => setBanner(event.target.checked))}
+                className="size-5 accent-[#c2185b]"
+              />
+              <span className="font-ui text-sm text-[#1b2233]">Daily banner at the top</span>
+            </label>
           </div>
 
           {!closed && written && (
             <section className="rounded-xl border border-[#e6e8ec] bg-white p-1.5">
               <Writing
+                light
                 value={blocks[0]?.html ||""}
                 onChange={setWriting}
                 folder="newsletter"
@@ -750,6 +764,7 @@ function Editor({ id, onClose, onTrouble }) {
           <iframe
             title="What this letter will look like"
             srcDoc={preview}
+            sandbox=""
             className="h-[560px] w-full rounded-xl border border-[#e6e8ec] bg-white"
           />
         </div>

@@ -15,7 +15,7 @@ vi.mock("../data/admin", () => ({
   loadIssues: async () => [answers.issue],
   loadIssue: async () => answers.issue,
   startIssue: async () => answers.issue,
-  saveIssue: async () => answers.issue,
+  saveIssue: vi.fn(async () => answers.issue),
   discardIssue: async () => ({ ok: true }),
   previewIssue: async () => ({ html: "<p>the letter</p>" }),
   countWaiting: async () => answers.waiting,
@@ -39,7 +39,7 @@ vi.mock("../data/api", () => ({
 }));
 
 const { default: NewsletterLetters } = await import("./NewsletterEditor.jsx");
-const { sendIssue, saveTemplate, loadTemplates, startFromTemplate } = await import("../data/admin");
+const { saveIssue, sendIssue, saveTemplate, loadTemplates, startFromTemplate } = await import("../data/admin");
 
 const anIssue = (extra) => ({
   id: "letter-1",
@@ -211,5 +211,27 @@ describe("Bringing your own email in", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
     await waitFor(() => expect(startFromTemplate).toHaveBeenCalledWith("t1"));
+  });
+});
+
+describe("the Daily banner", () => {
+  it("can be taken off a letter, and that is saved", async () => {
+    answers.issue = anIssue({ banner: true });
+    await open();
+    const box = await screen.findByLabelText("Daily banner at the top");
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    await waitFor(
+      () => expect(saveIssue).toHaveBeenCalledWith("letter-1", expect.objectContaining({ banner: false })),
+      { timeout: 3000 }
+    );
+  });
+
+  it("stays as it was sent once the letter has gone", async () => {
+    answers.issue = anIssue({ banner: false, status: "sent", sentAt: "2026-10-01T10:00:00.000Z", sentCount: 3 });
+    await open();
+    const box = await screen.findByLabelText("Daily banner at the top");
+    expect(box).not.toBeChecked();
+    expect(box).toBeDisabled();
   });
 });

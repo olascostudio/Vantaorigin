@@ -264,6 +264,8 @@ export const newsletterIssues = pgTable(
     subject: text("subject").default("").notNull(),
     preheader: text("preheader").default("").notNull(),
     blocks: jsonb("blocks").$type().default([]).notNull(),
+    // Whether it opens with the Daily banner.
+    banner: boolean("banner").default(true).notNull(),
     status: text("status").default("draft").notNull(), // draft | sending | sent
     authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
@@ -293,6 +295,7 @@ export const newsletterTemplates = pgTable(
     subject: text("subject").default("").notNull(),
     preheader: text("preheader").default("").notNull(),
     blocks: jsonb("blocks").$type().default([]).notNull(),
+    banner: boolean("banner").default(true).notNull(),
     authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

@@ -68,3 +68,42 @@ test("letters written the old way still render", () => {
   assert.match(html, /Still here/);
   assert.match(text, /Assembled out of blocks/);
 });
+
+test("the plain part keeps its paragraphs, lists and addresses", () => {
+  const { text } = written(
+    '<h2>Hello &amp; welcome</h2><p>Read <a href="https://www.vantaorigin.com/x?a=1&amp;b=2">this</a> or write to <a href="mailto:hello@vantaorigin.com">hello@vantaorigin.com</a>.</p><ul><li>One</li><li>Two</li></ul>'
+  );
+  assert.equal(
+    text,
+    "Hello & welcome\n\nRead this (https://www.vantaorigin.com/x?a=1&b=2) or write to hello@vantaorigin.com.\n\n- One\n- Two"
+  );
+});
+
+test("the banner is there unless it was taken off", () => {
+  const blocks = [{ type: "rich", html: "<p>Hi</p>" }];
+  assert.match(renderIssue({ blocks }).html, /daily\.jpg/);
+  assert.match(renderIssue({ blocks, banner: true }).html, /daily\.jpg/);
+  const bare = renderIssue({ blocks, banner: false }).html;
+  assert.doesNotMatch(bare, /daily\.jpg|masthead\.png|VantaOrigin Daily/);
+  assert.match(bare, /Connect with us/);
+});
+
+test("the plain part reads accents and keeps an odd address whole", () => {
+  const { text } = written(
+    '<p>Caf&eacute; &ldquo;terms&rdquo;, we&rsquo;re adding a &pound;5 fee&hellip;&nbsp;See <a href="https://x.test/it\'s-here">this</a>, 3 &lt; 5.</p>'
+  );
+  assert.equal(text, "Café “terms”, we’re adding a £5 fee… See this (https://x.test/it's-here), 3 < 5.");
+});
+
+test("the plain part keeps the parts of pasted code apart", () => {
+  const { text } = written("<section>One</section><section>Two</section><center>Three</center><dl><dt>Four</dt><dd>Five</dd></dl>");
+  assert.equal(text, "One\n\nTwo\n\nThree\n\nFour\n\nFive");
+});
+
+test("broken markup does not hold the server up", () => {
+  for (const broken of ['<a href="', '<a href="https://x.test">', "<a <b"]) {
+    const start = Date.now();
+    written(broken.repeat(Math.ceil(12_000 / broken.length)));
+    assert.ok(Date.now() - start < 1500, `${broken} took ${Date.now() - start}ms`);
+  }
+});

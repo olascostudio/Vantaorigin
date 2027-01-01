@@ -17,6 +17,7 @@ import {
   startAnnouncement,
   testAnnouncement,
 } from"../data/announcements";
+import Writing from"./Writing.jsx";
 
 const CARD ="rounded-xl border border-[#e6e8ec] bg-[#f6f7f9] p-5 sm:p-6";
 
@@ -52,19 +53,32 @@ const REASONS = {
 const day = (value) =>
   value ? new Date(value).toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" }) :"";
 
-// One textarea, split into paragraphs on blank lines. An announcement is
-// plain by nature: nobody needs image blocks and buttons to say that the
-// terms are changing, and the fewer ways there are to decorate this, the
-// more likely it reads like a person wrote it.
-const toBlocks = (text) =>
-  String(text ||"")
-    .split(/\n{2,}/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => ({ type:"text", text: part }));
+// Written in the same editor as the letters, and kept as one piece.
+const toBlocks = (html) => (html ? [{ type:"rich", html }] : []);
 
+const safe = (text) =>
+  String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+// Drafts from before the editor are plain paragraphs, with **bold** and
+// [words](address) in them, so they open as what they would have sent.
 const fromBlocks = (blocks) =>
-  (blocks || []).map((b) => b.text || b.html ||"").filter(Boolean).join("\n\n");
+  (blocks || [])
+    .map((b) =>
+      b.type ==="rich"
+        ? b.html ||""
+        : String(b.text ||"")
+            .split(/\n{2,}/)
+            .filter((part) => part.trim())
+            .map(
+              (part) =>
+                `<p>${safe(part.trim())
+                  .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
+                  .replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)/gi,'<a href="$2">$1</a>')
+                  .replace(/\n/g,"<br>")}</p>`
+            )
+            .join("")
+    )
+    .join("");
 
 function Sent({ row }) {
   return (
@@ -167,19 +181,22 @@ function Editor({ row, versions, onChanged, onTrouble }) {
         value={subject}
         onChange={(event) => setSubject(event.target.value)}
         placeholder="We are changing the terms"
-        className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-black/30 px-4 py-3 font-ui text-base text-[#1b2233] outline-none placeholder:text-[#677181] focus:border-[#e6e8ec]"
+        className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-white px-4 py-3 font-ui text-base text-[#1b2233] outline-none placeholder:text-[#677181] focus:border-[#e6e8ec]"
       />
 
-      <label className="mt-5 block font-ui text-xs font-bold uppercase tracking-wide text-[#677181]">
+      <p className="mt-5 block font-ui text-xs font-bold uppercase tracking-wide text-[#677181]">
         What it says
-      </label>
-      <textarea
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        rows={8}
-        placeholder={"Leave a blank line between paragraphs.\n\nSay what is changing, when, and what somebody has to do about it."}
-        className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-black/30 px-4 py-3 font-ui text-base leading-relaxed text-[#1b2233] outline-none placeholder:text-[#677181] focus:border-[#e6e8ec]"
-      />
+      </p>
+      <div className="mt-2 rounded-xl border border-[#e6e8ec] bg-white p-1.5">
+        <Writing
+          light
+          value={text}
+          onChange={setText}
+          folder="newsletter"
+          height={420}
+          placeholder="Say what is changing, when, and what somebody has to do about it."
+        />
+      </div>
 
       <label
         htmlFor={`why-${row.id}`}
@@ -191,7 +208,7 @@ function Editor({ row, versions, onChanged, onTrouble }) {
         id={`why-${row.id}`}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
-        className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-black/30 px-4 py-3 font-ui text-base text-[#1b2233] outline-none focus:border-[#e6e8ec]"
+        className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-white px-4 py-3 font-ui text-base text-[#1b2233] outline-none focus:border-[#e6e8ec]"
       >
         <option value="">Choose a reason</option>
         {Object.entries(REASONS).map(([value, { label }]) => (
@@ -207,7 +224,7 @@ function Editor({ row, versions, onChanged, onTrouble }) {
         <p
           className={`mt-2 rounded-xl p-3 font-ui text-sm leading-relaxed ${
             chosen.unavoidable
-              ?"bg-amber-400/10 text-amber-200"
+              ?"bg-amber-400/10 text-[#7a4b00]"
               :"bg-[#f6f7f9] text-[#677181]"
           }`}
         >
@@ -227,7 +244,7 @@ function Editor({ row, versions, onChanged, onTrouble }) {
             id={`version-${row.id}`}
             value={version}
             onChange={(event) => setVersion(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-black/30 px-4 py-3 font-ui text-base text-[#1b2233] outline-none focus:border-[#e6e8ec]"
+            className="mt-2 w-full rounded-xl border border-[#e6e8ec] bg-white px-4 py-3 font-ui text-base text-[#1b2233] outline-none focus:border-[#e6e8ec]"
           >
             <option value="">Choose a version</option>
             {versions.map((v) => (
@@ -302,6 +319,7 @@ function Editor({ row, versions, onChanged, onTrouble }) {
           <iframe
             title="Preview"
             srcDoc={preview.html}
+            sandbox=""
             className="mt-3 h-[420px] w-full rounded-xl border border-[#e6e8ec] bg-white"
           />
         </details>

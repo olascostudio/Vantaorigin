@@ -512,36 +512,41 @@ export default function CharacterView({ owner = false }) {
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setStoryOpen((open) => !open)}
-                  aria-expanded={storyOpen}
-                  className="mt-3 px-3 py-2 font-ui text-base font-bold text-[#6b8ff5] hover:underline"
-                >
-                  Origin Backstory
-                </button>
+                {/* No story written yet, so nothing to open. */}
+                {character.backstory && (
+                  <button
+                    type="button"
+                    onClick={() => setStoryOpen((open) => !open)}
+                    aria-expanded={storyOpen}
+                    className="mt-3 px-3 py-2 font-ui text-base font-bold text-[#6b8ff5] hover:underline"
+                  >
+                    Origin Backstory
+                  </button>
+                )}
 
-                {storyOpen && (
+                {storyOpen && character.backstory && (
                   <p className="mt-3 whitespace-pre-line rounded-lg bg-black/25 px-4 py-3 text-left font-ui text-sm leading-relaxed text-white">
                     {character.backstory}
                   </p>
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setStoryOpen((open) => !open)}
-                aria-label={storyOpen ? "Collapse origin story" : "Expand origin story"}
-                className="absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full text-white hover:bg-white/10"
-              >
-                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  {storyOpen ? (
-                    <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
-                  ) : (
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
-                  )}
-                </svg>
-              </button>
+              {character.backstory && (
+                <button
+                  type="button"
+                  onClick={() => setStoryOpen((open) => !open)}
+                  aria-label={storyOpen ? "Collapse origin story" : "Expand origin story"}
+                  className="absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full text-white hover:bg-white/10"
+                >
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    {storyOpen ? (
+                      <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
+                    ) : (
+                      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                  </svg>
+                </button>
+              )}
             </section>
           </div>
 
@@ -581,13 +586,17 @@ export default function CharacterView({ owner = false }) {
 
                 <ExploreButton link={character.link} className="mb-6 mt-5" />
 
-                <p className="mt-3 flex items-center gap-2 font-ui text-lg font-bold text-[#4ea1ff]">
-                  Origin Story {owner && <span aria-hidden="true">🥇🎖️🛡️</span>}
-                </p>
+                {character.backstory && (
+                  <>
+                    <p className="mt-3 flex items-center gap-2 font-ui text-lg font-bold text-[#4ea1ff]">
+                      Origin Story {owner && <span aria-hidden="true">🥇🎖️🛡️</span>}
+                    </p>
 
-                <p className="mt-3 whitespace-pre-line font-ui text-sm leading-relaxed text-white">
-                  {character.backstory}
-                </p>
+                    <p className="mt-3 whitespace-pre-line font-ui text-sm leading-relaxed text-white">
+                      {character.backstory}
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </section>

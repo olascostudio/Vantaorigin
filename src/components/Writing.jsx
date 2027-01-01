@@ -31,10 +31,16 @@ class Rescue extends Component {
   }
 }
 
-const tab = (on) =>
-  `rounded-full px-4 py-1.5 font-ui text-sm transition-colors ${
-    on ? "bg-white text-black" : "bg-white/10 text-neutral-300 hover:text-white"
-  }`;
+const tab = (on, light) => {
+  const colours = light
+    ? on
+      ? "bg-[#1b2233] text-white"
+      : "bg-[#f1f2f5] text-[#1b2233] hover:bg-[#e6e8ec]"
+    : on
+      ? "bg-white text-black"
+      : "bg-white/10 text-neutral-300 hover:text-white";
+  return `rounded-full px-4 py-1.5 font-ui text-sm transition-colors ${colours}`;
+};
 
 export default function Writing({
   value,
@@ -45,6 +51,8 @@ export default function Writing({
   // For creators: the same editor with fewer buttons and no HTML box, since
   // somebody writing to their readers has no reason to meet either.
   simple = false,
+  // For the white admin pages.
+  light = false,
   onPicture,
   label,
 }) {
@@ -73,7 +81,7 @@ export default function Writing({
           onClick={() => setWanted("rich")}
           aria-pressed={showing === "rich"}
           disabled={broken}
-          className={`${tab(showing === "rich")} disabled:opacity-40`}
+          className={`${tab(showing === "rich", light)} disabled:opacity-40`}
         >
           Write
         </button>
@@ -81,14 +89,14 @@ export default function Writing({
           type="button"
           onClick={() => setWanted("html")}
           aria-pressed={showing === "html"}
-          className={tab(showing === "html")}
+          className={tab(showing === "html", light)}
         >
           Paste HTML
         </button>
       </div>
 
       {broken && (
-        <p role="alert" className="mb-2 font-ui text-sm text-[#ffb4c4]">
+        <p role="alert" className={`mb-2 font-ui text-sm ${light ? "text-[#9b1c44]" : "text-[#ffb4c4]"}`}>
           The editor would not load, so here is the plain box instead. Your writing is safe;
           paste or type HTML and save as normal. Reloading the page often fixes the editor.
         </p>
@@ -102,7 +110,11 @@ export default function Writing({
           style={{ height }}
           placeholder="<h2>A heading</h2>&#10;<p>And a paragraph under it.</p>"
           aria-label="The article, as HTML"
-          className="w-full resize-y rounded-xl border border-white/15 bg-[#0b0f18] p-4 font-mono text-[13px] leading-relaxed text-neutral-200 focus:border-primary focus:outline-none"
+          className={`w-full resize-y rounded-xl border p-4 font-mono text-[13px] leading-relaxed focus:border-primary focus:outline-none ${
+            light
+              ? "border-[#e6e8ec] bg-white text-[#1b2233]"
+              : "border-white/15 bg-[#0b0f18] text-neutral-200"
+          }`}
         />
       ) : (
         <Rescue onBroken={() => setBroken(true)}>
@@ -112,8 +124,8 @@ export default function Writing({
                 className="flex flex-col items-center justify-center gap-2 text-center"
                 style={{ height }}
               >
-                <p className="font-ui text-base text-white">Getting the editor ready…</p>
-                <p className="font-ui text-sm text-neutral-400">
+                <p className={`font-ui text-base ${light ? "text-[#1b2233]" : "text-white"}`}>Getting the editor ready…</p>
+                <p className={`font-ui text-sm ${light ? "text-[#677181]" : "text-neutral-400"}`}>
                   {simple
                     ? "This can take a moment the first time."
                     : "It is a large download the first time. Paste HTML works straight away."}
@@ -128,6 +140,7 @@ export default function Writing({
               height={height}
               placeholder={placeholder}
               simple={simple}
+              light={light}
               onPicture={onPicture}
               label={label}
             />

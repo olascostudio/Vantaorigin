@@ -142,7 +142,7 @@ export const factLines = (rows) =>
 // The newsletter flag picks the header, and changes the footer's reason line:
 // an issue goes to people who joined a list, which is not the same as having
 // an account.
-export function shell({ preview = "", body, unsubscribeUrl = "", preferencesUrl = "", newsletter = false }) {
+export function shell({ preview = "", body, unsubscribeUrl = "", preferencesUrl = "", newsletter = false, banner = true }) {
   const year = new Date().getFullYear();
   const socials = SOCIALS.map(
     ([label, href, file, width]) =>
@@ -172,11 +172,15 @@ export function shell({ preview = "", body, unsubscribeUrl = "", preferencesUrl 
       <tr>
         <td align="center" style="padding:24px 0 32px;">
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${PANEL};border:1px solid ${RULE};border-radius:14px;overflow:hidden;">
-            <tr>
+            ${
+              banner
+                ? `<tr>
               <td style="padding:0;font-size:0;line-height:0;background:${PANEL};">
                 <img src="${headerFor(newsletter)}" width="600" alt="${headerAlt}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
               </td>
-            </tr>
+            </tr>`
+                : ""
+            }
 
             <tr>
               <td style="padding:34px 34px 40px;background:${PANEL};font-family:Helvetica,Arial,sans-serif;">

@@ -30,6 +30,10 @@ function missingFields(form, cover) {
   return missing;
 }
 
+const Optional = () => (
+  <span className="text-base font-medium text-neutral-400">Optional</span>
+);
+
 function PersonIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-24 text-[#9aa3b5]" fill="currentColor" aria-hidden="true">
@@ -240,7 +244,7 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
         />
 
         <label className="mb-3 mt-8 block font-ui text-xl font-bold text-white" htmlFor="origin">
-          Character Origin
+          Character Origin <Optional />
         </label>
         <textarea
           id="origin"
@@ -251,7 +255,6 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
           placeholder="Tell us more of what that inspired your character"
           rows={6}
           maxLength={ORIGIN_CHAR_LIMIT}
-          required
           aria-describedby="origin-count"
           className={`${field} py-6 text-center placeholder:text-center`}
         />
@@ -264,7 +267,7 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
 
         <div className="mb-3 mt-8 flex items-center justify-between gap-4">
           <label className="block font-ui text-xl font-bold text-white" htmlFor="universe">
-            Which universe do they belong to?
+            Which universe do they belong to? <Optional />
           </label>
           <span className="rounded-full bg-primary px-3 py-0.5 font-ui text-xs font-bold text-white">
             New
@@ -275,27 +278,24 @@ function DetailsStep({ form, setForm, cover, setCover, onSubmit }) {
           value={form.universe}
           onChange={(event) => setForm({ ...form, universe: event.target.value })}
           placeholder="e.g. The Vantaverse"
-          required
           maxLength={60}
           className={`${field} h-[60px]`}
         />
 
         <label className="mb-3 mt-8 block font-ui text-xl font-bold text-white" htmlFor="tagline">
-          Tagline
+          Tagline <Optional />
         </label>
         <input
           id="tagline"
           value={form.tagline}
           onChange={(event) => setForm({ ...form, tagline: event.target.value })}
           placeholder="Enter tagline"
-          required
           maxLength={80}
           className={`${field} h-[60px]`}
         />
 
         <label className="mb-3 mt-8 block font-ui text-xl font-bold text-white" htmlFor="link">
-          Where can people find more?{" "}
-          <span className="text-base font-medium text-neutral-400">Optional</span>
+          Where can people find more? <Optional />
         </label>
         {/* Plain text, not type="url": the browser would refuse an address
             typed without https://, which readLink adds. */}
@@ -449,11 +449,10 @@ export default function CreateCharacter() {
               origin: form.origin.trim(),
               cover,
               link: form.link.trim() ? readLink(form.link).url : null,
+              // In the same request. Publishing used to be a second one, and
+              // when only that failed, trying again made a second character.
+              isPublic: visibility === "public",
             });
-            // Publishing is a separate flag on the character.
-            if (visibility === "public") {
-              await saveCharacter({ ...character, visibility: "public" });
-            }
             // Remembered as it now is, so the screen that follows knows
             // whether there is a link to hand over.
             setCreated({ ...character, visibility });

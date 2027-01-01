@@ -21,6 +21,12 @@ vi.mock("../data/announcements", () => ({
   sendAnnouncement: vi.fn(),
 }));
 
+vi.mock("./RichText.jsx", () => ({
+  default: ({ value, onChange }) => (
+    <textarea aria-label="rich" value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}));
+
 const api = await import("../data/announcements");
 const { default: AnnouncementsPanel } = await import("./AnnouncementsPanel.jsx");
 
@@ -198,5 +204,33 @@ describe("the copy", () => {
     await screen.findByLabelText(/which version/i);
 
     expect(document.body.textContent).not.toMatch(/[—–]/);
+  });
+});
+
+describe("writing it", () => {
+  it("opens an old plain draft as what it would have sent", async () => {
+    api.startAnnouncement.mockResolvedValue({
+      ...DRAFT,
+      blocks: [{ type: "text", text: "From **1 December** & on.\n\nRead [the terms](https://vantaorigin.com/terms)." }],
+    });
+    show();
+    await openEditor();
+    expect(await screen.findByLabelText("rich")).toHaveValue(
+      '<p>From <strong>1 December</strong> &amp; on.</p><p>Read <a href="https://vantaorigin.com/terms">the terms</a>.</p>'
+    );
+  });
+
+  it("takes pasted HTML and saves it as one piece of writing", async () => {
+    show();
+    await openEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Paste HTML" }));
+    fireEvent.change(screen.getByLabelText("The article, as HTML"), { target: { value: "<p>New</p>" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.saveAnnouncement).toHaveBeenCalledWith(
+        "b1",
+        expect.objectContaining({ blocks: [{ type: "rich", html: "<p>New</p>" }] })
+      )
+    );
   });
 });

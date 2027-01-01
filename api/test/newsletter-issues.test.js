@@ -420,7 +420,7 @@ test("a letter can carry code written elsewhere, as it was written", async () =>
   // And still inside the VantaOrigin shell, with the way out.
   assert.match(html, /Unsubscribe/);
   // The plain part gets the words out of the markup.
-  assert.match(text, /Hand-built Straight from my template\./);
+  assert.match(text, /Hand-built\n\nStraight from my template\./);
 });
 
 test("what cannot safely run is taken out, and nothing else is", async () => {
@@ -540,4 +540,24 @@ test("templates are closed to everybody but an admin", async () => {
     headers: { cookie: outsider },
   });
   assert.equal(res.statusCode, 404);
+});
+
+test("a letter remembers that its banner was taken off, and so does its template", async () => {
+  const ask = async (method, url, payload) =>
+    (await app.inject({ method, url, headers: { cookie: editor }, payload })).json();
+
+  const made = await ask("POST", "/admin/newsletter/issues", { subject: "Bare" });
+  assert.equal(made.banner, true);
+  assert.equal((await ask("PATCH", `/admin/newsletter/issues/${made.id}`, { banner: false })).banner, false);
+  // Saving something else does not put it back.
+  await ask("PATCH", `/admin/newsletter/issues/${made.id}`, { subject: "Still bare" });
+  assert.equal((await ask("GET", `/admin/newsletter/issues/${made.id}`)).banner, false);
+
+  const template = await ask("POST", "/admin/newsletter/templates", { name: "Bare", fromIssue: made.id });
+  const next = await ask("POST", "/admin/newsletter/issues", { fromTemplate: template.id });
+  assert.equal(next.banner, false);
+
+  const blocks = [{ type: "rich", html: "<p>Hi</p>" }];
+  const seen = await ask("POST", "/admin/newsletter/preview", { blocks, banner: false });
+  assert.doesNotMatch(seen.html, /daily\.jpg/);
 });
