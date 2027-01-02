@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stopPaying } from "../premium.js";
 import { config, devValuesAllowed } from "../config.js";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
@@ -378,6 +379,15 @@ export default async function authRoutes(app) {
     // Ask for the password, so a borrowed session cannot delete an account.
     if (!(await verifyPassword(request.user.passwordHash, password))) {
       return reply.code(400).send({ error: "That password is not right" });
+    }
+
+    try {
+      await stopPaying(request.user.id, request.log);
+    } catch (err) {
+      request.log.error({ err }, "could not end Premium before deleting an account");
+      return reply.code(502).send({
+        error: "We couldn’t stop your Premium payments, so nothing was deleted. Try again in a minute.",
+      });
     }
 
     await db.delete(users).where(eq(users.id, request.user.id));

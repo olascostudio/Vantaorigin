@@ -30,6 +30,7 @@ import googleRoutes, { googleConfigNote } from "./routes/google.js";
 import newsletterRoutes from "./routes/newsletter.js";
 import preferenceRoutes from "./routes/preferences.js";
 import newsletterAdminRoutes from "./routes/newsletter-admin.js";
+import premiumRoutes from "./routes/premium.js";
 import previewRoutes from "./routes/preview.js";
 import creatorRoutes from "./routes/creator.js";
 import reportRoutes from "./routes/reports.js";
@@ -285,6 +286,7 @@ export async function buildApp() {
   await app.register(printerApplicationRoutes);
   await app.register(studioRoutes);
   await app.register(preferenceRoutes);
+  await app.register(premiumRoutes);
   await app.register(previewRoutes);
   await app.register(creatorRoutes);
   await app.register(reportRoutes);

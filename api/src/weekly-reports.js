@@ -11,6 +11,7 @@ import { users, weeklyReports } from "./db/schema.js";
 import { mailer } from "./adapters/email.js";
 import { sesState } from "./adapters/ses.js";
 import { PLANS, isOpen as creatorsCanSend, refusedUs, roomToday } from "./creator-emails.js";
+import { paysFor } from "./premium.js";
 import { PRODUCT_NOTIFICATION } from "./email-classes.js";
 import { weeklyReport } from "./emails/weekly-report.js";
 import { goal } from "./emails/weekly-report-copy.js";
@@ -96,7 +97,8 @@ const figuresFor = async ({ week, from, until }) => {
       coalesce(liked.every, 0)::int AS likes, liked.name AS "topCharacter",
       coalesce(liked.likes, 0)::int AS "topLikes",
       coalesce(made.n, 0)::int AS characters, coalesce(posted.n, 0)::int AS highlights,
-      m.plan, (m.paused_at IS NOT NULL) AS "mailPaused",
+      CASE WHEN m.plan = 'premium' OR ${paysFor(sql`u.id`)} THEN 'premium' ELSE 'free' END AS plan,
+      (m.paused_at IS NOT NULL) AS "mailPaused",
       (SELECT count(*) FROM creator_emails e
         WHERE e.creator_id = u.id AND e.queued_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS used,
       (SELECT count(*) FROM weekly_reports w
@@ -135,7 +137,7 @@ const reportOn = (row, range) => {
     topCharacter,
     topLikes,
     // Never asked to send more than their plan lets them.
-    updatesLeft: canSend ? Math.max(0, PLANS[row.plan ?? "free"].updates - row.used) : 0,
+    updatesLeft: canSend ? Math.max(0, PLANS[row.plan].updates - row.used) : 0,
   };
   return { ...report, goal: goal(report) };
 };

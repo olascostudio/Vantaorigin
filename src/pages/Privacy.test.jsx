@@ -104,7 +104,7 @@ describe("the shape of the page", () => {
 
   it("says when it was last updated and promises to announce material changes", () => {
     show();
-    expect(screen.getByText(/31 December 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/2 January 2027/)).toBeInTheDocument();
     expect(screen.getByText(/we will tell you about it rather than leaving you to notice/i)).toBeInTheDocument();
   });
 

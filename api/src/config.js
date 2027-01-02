@@ -93,6 +93,19 @@ const schema = z.object({
   // to send from.
   SES_TOPIC_ARN: z.string().default(""),
 
+  // Polar, which takes the money for Premium. Payments stay closed until the
+  // token, both products and the webhook secret are all here.
+  POLAR_ACCESS_TOKEN: z.string().default(""),
+  POLAR_WEBHOOK_SECRET: z.string().default(""),
+  POLAR_PRODUCT_MONTH: z.string().default(""),
+  POLAR_PRODUCT_YEAR: z.string().default(""),
+  // "sandbox" is pretend money. Refused in production, where a made-up card
+  // would buy real Premium.
+  POLAR_SERVER: z
+    .string()
+    .default("production")
+    .transform((value) => (/^sandbox$/i.test(value.trim()) ? "sandbox" : "production")),
+
   // Who may open the admin dashboard, by email, comma separated. Kept in
   // the environment rather than a column, so granting or taking away access
   // needs neither a deploy nor a migration.

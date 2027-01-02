@@ -60,6 +60,17 @@ services:
       - key: SES_TOPIC_ARN
         sync: false
 
+      # Polar, which sells Premium. Payments stay closed until all four are
+      # here. Only ever keys from the real Polar, never the sandbox.
+      - key: POLAR_ACCESS_TOKEN
+        sync: false
+      - key: POLAR_WEBHOOK_SECRET
+        sync: false
+      - key: POLAR_PRODUCT_MONTH
+        sync: false
+      - key: POLAR_PRODUCT_YEAR
+        sync: false
+
       # Cloudflare R2 (S3-compatible). Swap the endpoint for MinIO on a VPS.
       - key: STORAGE_DRIVER
         value: s3

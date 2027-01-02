@@ -19,6 +19,7 @@ import {
   webhookEvents,
   weeklyReports,
 } from "./db/schema.js";
+import { planOf } from "./premium.js";
 import { mailer } from "./adapters/email.js";
 import { sesState } from "./adapters/ses.js";
 import { CREATOR_EMAIL, TRANSACTIONAL } from "./email-classes.js";
@@ -91,7 +92,7 @@ export async function standing(creatorId) {
         .where(reachable(creatorId))
     ),
   ]);
-  const plan = mail?.plan ?? "free";
+  const plan = await planOf(creatorId, mail);
   return {
     open: isOpen(),
     paused: Boolean(mail?.pausedAt),
@@ -276,7 +277,7 @@ export async function queue(creator, id) {
     const problem = notReady(row);
     if (problem) throw refuse(400, problem);
 
-    const plan = PLANS[mail.plan];
+    const plan = PLANS[await planOf(creator.id, mail, tx)];
     if ((await usedThisMonth(creator.id, tx)) >= plan.updates) {
       throw refuse(409, `You’ve sent all ${plan.updates} emails for this month.`);
     }

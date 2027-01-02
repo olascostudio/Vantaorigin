@@ -1,21 +1,37 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../data/AuthContext.jsx";
 import { usePageMeta } from "../data/pageMeta";
-import { loadEmails, loadInterest, registerInterest } from "../data/creatorDashboard";
+import { loadInterest, registerInterest } from "../data/creatorDashboard";
+import {
+  checkPremium,
+  goTo,
+  loadPremium,
+  managePremium,
+  premiumOpen,
+  startCheckout,
+} from "../data/premium";
 import logoMark from "../assets/landing/hero/logo-mark.svg";
 import logoWordmark from "../assets/landing/hero/logo-wordmark.svg";
 
 // What Premium costs and what it gives.
 //
-// Nothing is charged here yet. Until a payment provider is connected the
-// button takes a name down, and the page says so, rather than pretending to
-// sell something. The limits are the ones in api/src/creator-emails.js.
+// The paying happens on Polar's pages. Until payments are switched on at the
+// server, the button takes a name down instead and the page says so. The
+// limits are the ones in api/src/creator-emails.js, and the prices have to
+// match the two products at Polar.
 
 const PRICES = {
   month: { price: "$5", per: "a month", note: "Billed monthly." },
   year: { price: "$50", per: "a year", note: "Two months free." },
 };
+
+const day = (value) =>
+  new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+
+// How long to wait for the money to show up, before saying it is slow.
+const LOOKS = 6;
+const BETWEEN_LOOKS = 2500;
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
@@ -55,7 +71,11 @@ export default function Premium() {
   const [every, setEvery] = useState("month");
   // undefined while asking, null when the answer never came. Only a plan the
   // server named is ever shown as theirs.
-  const [plan, setPlan] = useState();
+  const [mine, setMine] = useState();
+  const [open, setOpen] = useState(false);
+  // Back from paying: "waiting", then "done" or "slow".
+  const [params, setParams] = useSearchParams();
+  const [arriving, setArriving] = useState(params.has("paid") ? "waiting" : "");
   const [listed, setListed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -68,21 +88,76 @@ export default function Premium() {
   }, []);
 
   useEffect(() => {
-    setPlan(undefined);
+    setMine(undefined);
     setListed(false);
-    if (!user) return undefined;
+    if (loading) return undefined;
     let cancelled = false;
-    // Refused until the creator rules are accepted, whichever plan it is.
-    loadEmails()
-      .then((answer) => !cancelled && setPlan(answer.allowance.plan))
-      .catch(() => !cancelled && setPlan(null));
+    if (!user) {
+      premiumOpen()
+        .then((answer) => !cancelled && setOpen(answer.open))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }
+    let confirmed = false;
+    const show = (answer) => {
+      // A slow first answer, from before the payment, must not undo it.
+      if (cancelled || confirmed) return;
+      setMine(answer);
+      setOpen(answer.open);
+      if (answer.paid) setEvery(answer.paid.every);
+    };
+    loadPremium()
+      .then(show)
+      .catch(() => !cancelled && setMine(null));
     loadInterest()
       .then(({ features }) => !cancelled && features.includes("premium") && setListed(true))
       .catch(() => {});
+
+    if (params.has("paid")) {
+      (async () => {
+        for (let look = 0; look < LOOKS && !cancelled; look += 1) {
+          const answer = await checkPremium().catch(() => null);
+          if (cancelled) return;
+          if (answer?.plan === "premium") {
+            show(answer);
+            confirmed = true;
+            setArriving("done");
+            // So a reload, or the address sent to somebody, does not say it again.
+            setParams({}, { replace: true });
+            return;
+          }
+          await new Promise((wake) => setTimeout(wake, BETWEEN_LOOKS));
+        }
+        if (!cancelled) setArriving("slow");
+      })();
+    }
     return () => {
       cancelled = true;
     };
-  }, [user]);
+    // Only who is here decides this. The address is read once, on arrival.
+  }, [user?.id, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Coming back with the browser's Back button can show this page exactly as
+  // it was left, with the button still busy.
+  useEffect(() => {
+    const back = (event) => event.persisted && setBusy(false);
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+
+  const leaveFor = (ask) => async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      goTo((await ask()).url);
+    } catch (error) {
+      setProblem(error.message || "That did not work. Try again.");
+      setBusy(false);
+    }
+  };
 
   const putMeDown = async () => {
     if (busy || listed) return;
@@ -98,8 +173,29 @@ export default function Premium() {
     }
   };
 
-  const onPremium = plan === "premium";
-  const asking = loading || (user && plan === undefined);
+  const onPremium = mine?.plan === "premium";
+  const paid = mine?.paid;
+  const asking = loading || (user && mine === undefined) || (user && arriving === "waiting" && !onPremium);
+
+  const unknown = user && mine === null;
+
+  const line = asking
+    ? ""
+    : unknown
+      ? "We couldn’t check your plan."
+    : paid && !onPremium && !paid.late
+      ? "Your Premium is paused."
+    : paid?.late
+      ? "Your last payment didn’t go through. Update your card to keep Premium."
+      : paid?.ending
+        ? `You cancelled. Premium is yours until ${day(paid.until)}.`
+        : paid?.until && onPremium
+          ? `Renews on ${day(paid.until)}.`
+          : onPremium
+            ? ""
+            : open
+              ? "Renews until you cancel. Tax may be added at checkout."
+              : "Premium opens soon. Nothing to pay yet.";
 
   return (
     <div className="min-h-svh bg-white">
@@ -123,6 +219,18 @@ export default function Premium() {
         <p className="mt-4 max-w-[520px] font-ui text-lg text-neutral-800">
           Premium lets you write to more of your readers, more often.
         </p>
+
+        <div role="status">
+          {user && arriving && !(arriving === "slow" && onPremium) && (
+            <p className="mt-6 max-w-[620px] rounded-[20px] border-2 border-black p-5 font-ui text-lg font-bold text-black">
+              {arriving === "waiting"
+                ? "Turning on Premium…"
+                : arriving === "done"
+                  ? "You’re on Premium. Go make some noise."
+                  : "Premium isn’t on yet. If you paid, don’t pay again. Check again in a minute, or write to us below."}
+            </p>
+          )}
+        </div>
 
         <fieldset className="mt-8">
           <legend className="sr-only">How to pay</legend>
@@ -161,14 +269,40 @@ export default function Premium() {
           >
             {asking ? (
               <div aria-hidden="true" className="min-h-[60px] bg-black" />
+            ) : paid ? (
+              <button
+                type="button"
+                onClick={leaveFor(managePremium)}
+                aria-disabled={busy}
+                className={`${BUTTON} bg-black text-white`}
+              >
+                {busy ? "Opening…" : "Manage Premium"}
+              </button>
             ) : onPremium ? (
               <Link to="/creators-hub/subscribers" className={`${BUTTON} bg-black text-white`}>
                 You’re on Premium
               </Link>
             ) : !user ? (
               <Link to="/signin?next=/premium" className={`${BUTTON} bg-black text-white`}>
-                Log in to join the list
+                {open ? "Log in to upgrade" : "Log in to join the list"}
               </Link>
+            ) : unknown || arriving === "slow" ? (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className={`${BUTTON} bg-black text-white`}
+              >
+                Check again
+              </button>
+            ) : open ? (
+              <button
+                type="button"
+                onClick={leaveFor(() => startCheckout(every))}
+                aria-disabled={busy}
+                className={`${BUTTON} bg-black text-white aria-disabled:cursor-default`}
+              >
+                {busy ? "Opening…" : "Upgrade to Premium"}
+              </button>
             ) : (
               <button
                 type="button"
@@ -179,11 +313,9 @@ export default function Premium() {
                 {listed ? "You’re on the list" : busy ? "Saving…" : "Tell me when it opens"}
               </button>
             )}
-            {!onPremium && (
-              <p className="mt-3 text-center font-ui text-base">Premium opens soon. Nothing to pay yet.</p>
-            )}
+            {line && <p className="mt-3 text-center font-ui text-base">{line}</p>}
             <p role="status" className="sr-only">
-              {listed ? "You’re on the list." : ""}
+              {listed && !open ? "You’re on the list." : ""}
             </p>
             {problem && (
               <p role="alert" className="mt-3 text-center font-ui text-base font-bold text-[#991b1b]">
@@ -207,7 +339,7 @@ export default function Premium() {
               to={user ? "/creators-hub" : "/signup"}
               className={`${BUTTON} border-2 border-black text-black ${asking ? "invisible" : ""}`}
             >
-              {!user ? "Start free" : plan === "free" ? "You’re on Free" : "Go to your hub"}
+              {!user ? "Start free" : mine?.plan === "free" ? "You’re on Free" : "Go to your hub"}
             </Link>
           </Plan>
         </div>

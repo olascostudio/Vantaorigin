@@ -31,6 +31,12 @@ const keyFrom = (secret) => {
   return Buffer.from(body, "base64");
 };
 
+// Polar changed its key in September 2026: before, the bytes of the whole
+// secret; since, the decoded part after the prefix. Both need the secret, so
+// both are tried. A decoded key too short to be one is never used.
+export const polarKeys = (secret) =>
+  [Buffer.from(String(secret), "utf8"), keyFrom(secret)].filter((key) => key.length >= 16);
+
 // Length-independent, so a comparison never reveals how much of a guess was
 // right. timingSafeEqual throws on a length mismatch, which would itself be
 // a timing signal, so the lengths are checked first and a mismatch simply
@@ -48,6 +54,7 @@ const sameSignature = (a, b) => {
 // is telling them how to fix it.
 export function whyNotSigned({
   secret,
+  keys = [keyFrom(secret)],
   id,
   timestamp,
   signature,
@@ -69,9 +76,9 @@ export function whyNotSigned({
     return `the timestamp is ${Math.round(drift)}s away, outside the ${toleranceSeconds}s window`;
   }
 
-  const expected = createHmac("sha256", keyFrom(secret))
-    .update(`${id}.${timestamp}.${body}`)
-    .digest("base64");
+  const expected = keys.map((key) =>
+    createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64")
+  );
 
   // The header may carry several, because a secret being rotated means both
   // the old and the new one are signed for a while. Any one matching is a
@@ -94,7 +101,7 @@ export function whyNotSigned({
 
   for (const candidate of offered) {
     try {
-      if (sameSignature(expected, candidate)) return null;
+      if (expected.some((one) => sameSignature(one, candidate))) return null;
     } catch {
       // A candidate that is not base64 is simply not a match.
     }

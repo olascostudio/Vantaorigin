@@ -6,6 +6,7 @@ import { migrate } from "./db/migrate.js";
 import { endConnection } from "./db/client.js";
 import { startKeepAwake } from "./keep-awake.js";
 import { startCreatorEmails } from "./creator-emails.js";
+import { startPremium } from "./premium.js";
 import { startWeeklyReports } from "./weekly-reports.js";
 import { sesState } from "./adapters/ses.js";
 
@@ -32,6 +33,7 @@ startKeepAwake({ url: config.API_PUBLIC_URL, enabled: isProduction });
 // switched off.
 startCreatorEmails(app.log);
 startWeeklyReports(app.log);
+startPremium(app.log);
 if (sesState() === "incomplete") {
   console.warn(
     "[config] Amazon SES is half set up, so creators' emails are waiting. It needs " +

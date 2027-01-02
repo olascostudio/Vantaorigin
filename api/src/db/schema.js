@@ -524,6 +524,34 @@ export const creatorMail = pgTable("creator_mail", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+// What Polar last told us about each paid subscription.
+export const premiumSubscriptions = pgTable(
+  "premium_subscriptions",
+  {
+    polarId: text("polar_id").primaryKey(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    customerId: text("customer_id").notNull(),
+    productId: text("product_id").notNull(),
+    status: text("status").notNull(),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => ({
+    userIdx: index("premium_subscriptions_user_idx").on(table.userId),
+  })
+);
+
+// Accounts deleted lately, so a payment that arrives after them is stopped.
+export const premiumGone = pgTable("premium_gone", {
+  userId: uuid("user_id").primaryKey(),
+  goneAt: timestamp("gone_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const creatorEmails = pgTable(
   "creator_emails",
   {

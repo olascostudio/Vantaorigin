@@ -3,7 +3,7 @@ import Navbar from "../components/Navbar";
 import { usePageMeta } from "../data/pageMeta";
 
 // Same shape as the Terms page: a string is a paragraph, an array is a list.
-const UPDATED = "31 December 2026";
+const UPDATED = "2 January 2027";
 
 const SECTIONS = [
   {
@@ -173,6 +173,7 @@ const SECTIONS = [
       [
         "Resend, which delivers our email",
         "Amazon Web Services, which delivers the emails creators send to their subscribers, and the weekly report we send to creators",
+        "Polar, which takes payment for Premium. It receives your email address, billing details and card, and we never see your card number",
         "Cloudflare R2, which stores uploaded images",
         "Cloudflare Web Analytics, which counts visits to the site without using cookies",
         "Our hosting and database providers, which run the site and hold its records",
