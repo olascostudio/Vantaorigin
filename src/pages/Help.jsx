@@ -197,7 +197,7 @@ const SECTIONS = [
       {
         q: "Can I publish adult creative content?",
         a: [
-          "VantaOrigin is an 18+ platform and may support lawful adult creative work, subject to our content rules and applicable law.",
+          "No. VantaOrigin does not allow nudity, pornography or sexually explicit work, on public or private pages. Dark themes, romance, and violence are fine when they serve the story. If you are not sure about a piece, ask us before you publish it.",
         ],
       },
       {

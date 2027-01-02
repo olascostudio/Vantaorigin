@@ -4,7 +4,7 @@ import { usePageMeta } from "../data/pageMeta";
 
 // Kept as data so the wording stays easy to edit without touching layout.
 // A paragraph is a string; a list is an array.
-const UPDATED = "24 September 2026";
+const UPDATED = "2 January 2027";
 
 const SECTIONS = [
   {
@@ -59,11 +59,19 @@ const SECTIONS = [
     ],
   },
   {
-    title: "6. Adult and sensitive creative content",
+    title: "6. Mature themes and adult content",
     body: [
-      "VantaOrigin is an 18+ platform and permits creators to publish lawful adult-oriented creative artwork within the limits of applicable law and VantaOrigin's content rules.",
-      "Creators remain responsible for ensuring that their content is lawful and appropriately represented on the platform.",
-      "Nothing in this section permits illegal, exploitative, or otherwise prohibited material.",
+      "VantaOrigin accounts are for people aged 18 and over. That does not make VantaOrigin a place for adult content.",
+      "You must not upload, publish, email, or link to:",
+      [
+        "Pornography, or artwork or writing that shows or describes sexual acts.",
+        "Nudity of any kind, or poses meant to be sexually arousing.",
+        "Any sexual or suggestive content about a character who is, or looks, under 18. This applies whatever age the character is said to be.",
+        "Sexual content about a real person.",
+        "Offers of sexual services, or links to adult content on another site.",
+      ],
+      "Stories can still be dark. Romance, violence, horror, and difficult subjects are allowed when they serve the character or the story, contain no nudity, and are not sexually explicit.",
+      "These rules apply to both public and private content, including pictures, text, highlights, and emails to subscribers. We may remove content that breaks them, and suspend or close the account. Sexual content involving minors leads to immediate removal and account closure, and we may report it to the authorities.",
     ],
   },
   {
